@@ -1,0 +1,129 @@
+// Real pointer/geometry regression test. Run with PLAYWRIGHT_TEST_PACKAGE and
+// BLOCKLY_TEST_DIR pointing to installed playwright and blockly@13.2.1 packages.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const http = require('node:http');
+const {chromium} = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '/tmp/shieldio-test-deps/node_modules/playwright');
+const root = path.resolve(__dirname, '..');
+const blocklyDir = process.env.BLOCKLY_TEST_DIR || '/tmp/shieldio-test-deps/node_modules/blockly';
+const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+(async () => {
+ const server = http.createServer(async (req,res) => {
+  try {
+   let file = path.resolve(root, '.' + new URL(req.url,'http://localhost').pathname);
+   if (!file.startsWith(root + path.sep)) throw Error('Invalid path');
+   if ((await fs.stat(file)).isDirectory()) file = path.join(file,'index.html');
+   res.setHeader('Content-Type',mime[path.extname(file)] || 'application/octet-stream');
+   res.end(await fs.readFile(file));
+  } catch {res.writeHead(404);res.end();}
+ });
+ await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+ const browser = await chromium.launch({headless:true,...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
+ try {
+  const page = await browser.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
+  const url=`http://127.0.0.1:${server.address().port}/instructions/blokovy-editor.html`;
+  await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
+  // Open/close categories and resize without changing a single saved block coordinate.
+  let previousFont=0;
+  for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
+   await page.setViewportSize({width,height});
+   for (const mode of ['closed','open']) {
+    if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator('#toggleToolsBtn').click();
+    await page.waitForTimeout(150);
+    const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
+    for (const category of [0,6,7]) {
+     await page.locator('.blocklyToolboxCategory').nth(category).click();
+     await page.waitForTimeout(100);
+     const result=await page.evaluate(()=>{
+      const ws=Blockly.getMainWorkspace(), m=ws.getMetrics(), div=document.getElementById('blocklyDiv').getBoundingClientRect();
+      const b=ws.getTopBlocks(true)[0].getSvgRoot().getBoundingClientRect();
+      return {viewWidth:m.viewWidth,absoluteLeft:m.absoluteLeft,blockLeft:b.left,divLeft:div.left,
+       width:div.width,height:div.height,bottom:div.bottom,overflow:document.documentElement.scrollWidth>innerWidth,
+       font:parseFloat(getComputedStyle(document.querySelector('.blocklyToolboxCategoryLabel')).fontSize)};
+     });
+     assert.equal(result.overflow,false,`${width}/${mode} no page overflow`);
+     assert.ok(result.width>=width-2,`${width}/${mode} edge to edge`);
+     assert.ok(result.height>height*.45,`${width}/${mode} usable workspace height: ${result.height}`);
+     assert.ok(result.bottom<=height,`${width}/${mode} workspace fits viewport`);
+     assert.ok(result.blockLeft>=result.divLeft+result.absoluteLeft-1,`${width}/${mode} program outside flyout`);
+     assert.ok(result.viewWidth>=80,`${width}/${mode} workspace remains visible: ${result.viewWidth}`);
+     if (mode==='closed') {assert.ok(result.font>=previousFont);previousFont=result.font;}
+     await page.evaluate(()=>Blockly.getMainWorkspace().getToolbox().clearSelection());
+    }
+    assert.equal(await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace()))),before,'opening toolbox preserves coordinates');
+   }
+  }
+  console.log('Layout: Basic/Advanced at 390, 768, 1024, 1366, 1920 and 2560 px; toolbox, adaptive labels and coordinates passed.');
+  await page.setViewportSize({width:1366,height:900});
+  if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#toggleToolsBtn').click();
+  await page.waitForTimeout(100);
+  for (const nested of [false,true]) for (const index of [0,1,2]) for (const shift of [false,true]) {
+   const ids=await page.evaluate(({nested,index})=>{
+    const ws=Blockly.getMainWorkspace();ws.clear();
+    const make=state=>Blockly.serialization.blocks.append(state,ws);
+    const statement=()=>({type:'shieldio_wait_seconds',inputs:{SECONDS:{shadow:{type:'math_number',fields:{NUM:.5}}}}});
+    const selected=()=>({type:'shieldio_if',inputs:{IF0:{block:{type:'logic_boolean'}},DO0:{block:statement()}}});
+    const state=[0,1,2].map(i=>i===index?selected():statement());
+    state[0].next={block:state[1]};state[1].next={block:state[2]};
+    const parent= nested?make({type:'shieldio_loop',inputs:{LOOP:{block:{type:'controls_repeat_ext',inputs:{TIMES:{shadow:{type:'math_number',fields:{NUM:3}}},DO:{block:state[0]}}}}}}):null;
+    const first=parent?parent.getInputTargetBlock('LOOP').getInputTargetBlock('DO'):make(state[0]);
+    const blocks=[first,first.getNextBlock(),first.getNextBlock().getNextBlock()];
+    if(parent)parent.moveBy(50,40);else first.moveBy(50,40);
+    ws.scroll(0,0);ws.clearUndo();
+    return {blocks:blocks.map(b=>b.id),selected:blocks[index].id,children:blocks[index].getChildren(false).filter(b=>b!==blocks[index].getNextBlock()).map(b=>b.id),parent:blocks[0].previousConnection.targetBlock()?.id||null};
+   },{nested,index});
+   await page.waitForTimeout(100);await page.evaluate(()=>Blockly.getMainWorkspace().clearUndo());
+   const bounds=await page.evaluate(id=>{const r=Blockly.getMainWorkspace().getBlockById(id).getSvgRoot().getBoundingClientRect();return{x:r.x+35,y:r.y+18};},ids.selected);
+   if(shift)await page.keyboard.down('Shift');
+   await page.mouse.move(bounds.x,bounds.y);await page.mouse.down();await page.mouse.move(bounds.x+420,bounds.y+60,{steps:12});await page.mouse.up();
+   if(shift)await page.keyboard.up('Shift');await page.waitForTimeout(180);
+   const check=()=>page.evaluate(({ids,index,shift})=>{
+    const ws=Blockly.getMainWorkspace(),b=ids.blocks.map(id=>ws.getBlockById(id)),selected=b[index];
+    return {selectedParent:selected.getParent()?.id||null,next:selected.getNextBlock()?.id||null,
+     priorNext:index?b[index-1].getNextBlock()?.id||null:null,
+     headParent:b[index===0&&shift?1:0].getParent()?.id||null,
+     children:ids.children.every(id=>ws.getBlockById(id).getParent()===selected),count:ws.getAllBlocks().length};
+   },{ids,index,shift});
+   const after=await check();
+   assert.equal(after.selectedParent,null,'selected detached');
+   assert.equal(after.next,shift?null:ids.blocks[index+1]||null,`tail follows only normal drag (${nested}/${index}/${shift})`);
+   assert.equal(after.children,true,'nested inputs retained');
+   if(index)assert.equal(after.priorNext,shift?ids.blocks[index+1]||null:null,'prior healed');
+   if(nested&&index===0)assert.equal(after.headParent,shift?ids.parent:null,'first statement healed inside loop');
+   await page.evaluate(()=>Blockly.getMainWorkspace().undo(false));await page.waitForTimeout(150);
+   assert.equal(await page.evaluate(({ids,index})=>{
+    const ws=Blockly.getMainWorkspace(),b=ids.blocks.map(id=>ws.getBlockById(id));
+    return b[0].getNextBlock()===b[1]&&b[1].getNextBlock()===b[2]&&b[0].getParent()?.id===(ids.parent||undefined);
+   },{ids,index}),true,'one undo restores stack');
+   await page.evaluate(()=>Blockly.getMainWorkspace().undo(true));await page.waitForTimeout(150);
+   assert.deepEqual(await check(),after,'one redo restores drag');
+   assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null,'valid generated workspace');
+  }
+  console.log('Pointer drags: normal/Shift × first/middle/last × top level/nested loop, retained input trees, single undo/redo and generation passed.');
+  // A Shift click must not detach anything before the drag threshold.
+  const clickId=await page.evaluate(()=>{
+   const ws=Blockly.getMainWorkspace();ws.clear();
+   const root=Blockly.serialization.blocks.append({type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}},ws);
+   root.moveBy(50,40);ws.scroll(0,0);return root.getInputTargetBlock('LOOP').id;
+  });
+  await page.waitForTimeout(100);
+  const clickBefore=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
+  const clickPos=await page.evaluate(id=>{const r=Blockly.getMainWorkspace().getBlockById(id).getSvgRoot().getBoundingClientRect();return{x:r.x+30,y:r.y+18};},clickId);
+  await page.keyboard.down('Shift');await page.mouse.click(clickPos.x,clickPos.y);await page.keyboard.up('Shift');
+  assert.equal(await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace()))),clickBefore);
+  // Opening/resizing at a different zoom must still preserve stored coordinates.
+  await page.evaluate(()=>Blockly.getMainWorkspace().setScale(1.5));
+  await page.locator('.blocklyToolboxCategory').nth(6).click();
+  await page.setViewportSize({width:768,height:700});await page.waitForTimeout(150);
+  const zoomed=await page.evaluate(()=>{
+   const ws=Blockly.getMainWorkspace();return {width:ws.getMetrics().viewWidth,state:JSON.stringify(Blockly.serialization.workspaces.save(ws))};
+  });
+  assert.ok(zoomed.width>=100);assert.equal(zoomed.state,clickBefore);
+  await page.evaluate(()=>Blockly.getMainWorkspace().getToolbox().clearSelection());
+  console.log('Shift click and resizing an open toolbox at 150% zoom preserve the workspace.');
+  assert.deepEqual(errors,[],'no browser errors');
+ } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e);process.exitCode=1;});

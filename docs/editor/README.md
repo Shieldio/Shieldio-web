@@ -20,6 +20,22 @@ Návody na webu, průvodci projektů a textové verze odkazují na tento společ
   Opětovné otevření pokročilého režimu obnoví předchozí pro nastavení a desku.
   Import univerzálního/pokročilého projektu otevře odpovídající režim.
 
+## Práce s bloky a velikost okna
+
+Tažení přesouvá blok i zásobník pod ním. **Shift + tažení** vyjme pouze vybraný
+příkaz: předchozí a následující blok se spojí i uvnitř smyčky. Vnořené vstupy
+vybraného bloku cestují s ním. Celý přesun lze vrátit nebo obnovit jedním undo/redo.
+
+Oba režimy využívají dostupný viewport bez bočních okrajů a úvodního banneru.
+Otevřená kategorie rezervuje místo v metrikách Blockly; uložené souřadnice bloků
+se nemění. Nabídka se na úzké obrazovce zmenší tak, aby zůstal dostupný i workspace.
+
+Prohlížečový regresní test `tests/arduino-blocks-browser.test.cjs` ověřuje skutečné
+tažení, undo/redo, vstupní podstromy a oba režimy na šířkách 390–2560 px.
+Běží v CI v jobu `browser`; lokálně potřebuje balíčky Blockly 13.2.1 a Playwright
+(zadané přes `BLOCKLY_TEST_DIR` a `PLAYWRIGHT_TEST_PACKAGE`) a nainstalovaný Chromium.
+Volitelný `CHROME_PATH` umožňuje použít místní Chrome.
+
 ## Desky a USB
 
 | Volba Deska | Procesor | Analogové vstupy | Limit aplikace | Bootloader |

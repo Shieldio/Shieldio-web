@@ -58,15 +58,61 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const isDarkNow = document.documentElement.dataset.theme === "dark";
 
+  // Reserve the flyout in Blockly's own metrics. This changes the viewport origin,
+  // never block coordinates, so hit testing, scrollbars, zoom and saved work agree.
+  class ShieldioMetrics extends Blockly.MetricsManager {
+    flyoutWidth() {
+      const flyout = this.workspace_.getFlyout();
+      return flyout?.autoClose && flyout.isVisible() ? flyout.getWidth() : 0;
+    }
+    getAbsoluteMetrics() {
+      const metrics = super.getAbsoluteMetrics();
+      metrics.left += this.flyoutWidth();
+      return metrics;
+    }
+    getViewMetrics(inWorkspaceCoordinates = false) {
+      const metrics = super.getViewMetrics(inWorkspaceCoordinates);
+      metrics.width = Math.max(1, metrics.width - this.flyoutWidth() /
+        (inWorkspaceCoordinates ? this.workspace_.scale : 1));
+      return metrics;
+    }
+  }
+
+  class ShieldioFlyout extends Blockly.VerticalFlyout {
+    getFlyoutScale() {
+      const metrics = this.targetWorkspace.getMetricsManager();
+      const width = metrics.getSvgMetrics().width;
+      // Leave a usable strip of canvas even on phones and at high workspace zoom.
+      const available = width - metrics.getToolboxMetrics().width - Math.max(100, width * .3);
+      const contentWidth = this.getContents().reduce((max, item) =>
+        Math.max(max, item.getElement().getBoundingRectangle().getWidth()), 0);
+      const naturalWidth = contentWidth + this.MARGIN * 1.5 + this.tabWidth_;
+      return Math.min(super.getFlyoutScale(), Math.max(.1,
+        (available - Blockly.Scrollbar.scrollbarThickness) / Math.max(1, naturalWidth)));
+    }
+  }
+
   const workspace = Blockly.inject(container, {
     toolbox: window.SHIELDIO_TOOLBOX,
     renderer: "zelos",
+    plugins: {metricsManager: ShieldioMetrics, flyoutsVerticalToolbox: ShieldioFlyout},
     theme: buildShieldioTheme(isDarkNow),
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 0.95, minScale: 0.35, maxScale: 2, scaleSpeed: 1.1 },
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#3a3a3c" : "#e5e5ea", snap: true },
   });
+
+  // Blockly 13.2.1 already handles healing, drag event grouping and cancellation.
+  // Add Shift to that decision for statement blocks in this workspace only.
+  // In particular, do not heal value inputs: their nested expression must travel.
+  const dragPrototype = Blockly.dragging.BlockDragStrategy.prototype;
+  const shouldHealStack = dragPrototype.shouldHealStack;
+  dragPrototype.shouldHealStack = function(event) {
+    if (this.block.workspace === workspace && typeof PointerEvent !== "undefined" &&
+        event instanceof PointerEvent && event.shiftKey && this.block.previousConnection) return true;
+    return shouldHealStack.call(this, event);
+  };
 
   window.addEventListener("shieldio:theme-change", (e) => {
     workspace.setTheme(buildShieldioTheme(e.detail.theme === "dark"));
@@ -201,7 +247,10 @@ document.addEventListener("DOMContentLoaded", () => {
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", updateToolbox);
   document.addEventListener("shieldio-lang-change", updateToolbox);
   document.getElementById("fitBlocksBtn").addEventListener("click", () => workspace.zoomToFit());
-  new ResizeObserver(() => Blockly.svgResize(workspace)).observe(container);
+  new ResizeObserver(() => {
+    Blockly.svgResize(workspace);
+    workspace.getFlyout?.()?.reflow();
+  }).observe(container);
   updateToolbox();
 
   // Imported files and autosaved work are untrusted until validated. Blockly

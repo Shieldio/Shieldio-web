@@ -59,6 +59,7 @@ on:
       - 'tests/zemepisny-kviz.test.py'
       - 'assets/css/arduino-programming.css'
       - 'tests/arduino-*.mjs'
+      - 'tests/arduino-blocks-browser.test.cjs'
       - 'instructions/blokovy-editor.html'
       - '.github/workflows/test-arduino.yml'
   pull_request:
@@ -119,6 +120,7 @@ on:
       - 'tests/zemepisny-kviz.test.py'
       - 'assets/css/arduino-programming.css'
       - 'tests/arduino-*.mjs'
+      - 'tests/arduino-blocks-browser.test.cjs'
       - 'instructions/blokovy-editor.html'
 permissions:
   contents: read
@@ -180,4 +182,17 @@ jobs:
           tar -xzf "/tmp/shieldio-avr.tgz" -C "/tmp/shieldio-avr"
       - run: node --test tests/arduino-compiler.test.mjs
 
-
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BLOCKLY_TEST_DIR: /tmp/shieldio-browser-deps/node_modules/blockly
+      PLAYWRIGHT_TEST_PACKAGE: /tmp/shieldio-browser-deps/node_modules/playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/shieldio-browser-deps --ignore-scripts --no-audit --no-fund --no-save blockly@13.2.1 playwright@1.65.1
+      - run: node /tmp/shieldio-browser-deps/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node tests/arduino-blocks-browser.test.cjs
