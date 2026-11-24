@@ -39,6 +39,21 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const config=api.SHIELDIO_CREATE_TOOLBOX({profile,advanced:true}).contents.flatMap(c=>c.contents||[]).find(b=>b.type===type) || {type,inputs:Object.fromEntries(Object.entries(api.SHIELDIO_INPUT_DEFAULTS[type] || {}).map(([name,shadow])=>[name,{shadow}]))};
     return Blockly.serialization.blocks.append(config,workspace);
   };
+  {
+    const categories=api.SHIELDIO_CREATE_TOOLBOX({advanced:false}).contents;
+    const items=name=>categories.find(c=>c.name===name).contents;
+    assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
+    assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
+    assert.deepEqual(Array.from(items('Servo').slice(0,3),b=>b.inputs.ANGLE.shadow.fields.NUM),[0,90,180]);
+    assert.equal(items('Servo')[3].type,'shieldio_servo_slow');
+    assert.equal(items('Zvuk').length,3);
+    for (const btn of ['BUTTON1','BUTTON2']) {
+      const b=workspace.newBlock('shieldio_button'); b.setFieldValue(btn,'BTN');
+      assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(b)[0],new RegExp('digitalRead\\(' + btn + '\\) == LOW')); b.dispose();
+    }
+    assert.ok(items('Řízení').some(b=>b.type==='controls_whileUntil'));
+    assert.ok(items('Operátory').some(b=>b.type==='math_arithmetic'));
+  }
   for (const category of api.SHIELDIO_CREATE_TOOLBOX({advanced:true}).contents) {
     for (const item of category.contents || []) {
       if(item.kind !== "block") continue;
@@ -74,7 +89,19 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   }
   const roots=()=>{workspace.clear();const setup=make('shieldio_setup'),loop=make('shieldio_loop');return {setup,loop};};
   const regenerate=()=>{workspace.fireChangeListener({isUiEvent:false});assert.equal(api.SHIELDIO_EDITOR.getError(),null);return api.SHIELDIO_EDITOR.getCode();};
-  const fixtures={};
+  let servoSlowFixture;
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
+    const {loop}=roots();
+    const slow=make('shieldio_servo_slow');
+    loop.getInput('LOOP').connection.connect(slow.previousConnection);
+    const code=regenerate(); servoSlowFixture=code;
+    assert.match(code,/void shieldioMoveServo\(int target, float seconds\)/);
+    assert.match(code,/shieldioMoveServo\(90, 1\)/);
+    assert.match(code,/#include <Servo.h>/);
+    workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
+  }
+  const fixtures={servoSlow:servoSlowFixture};
   if(search.includes('preset=zviratko')) {
     fixtures.animalStarter=api.SHIELDIO_EDITOR.getCode();
     assert.match(fixtures.animalStarter,/ShieldioDisplay shieldioDisplay;/);

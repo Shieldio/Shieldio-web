@@ -36,6 +36,11 @@ Běží v CI v jobu `browser`; lokálně potřebuje balíčky Blockly 13.2.1 a P
 (zadané přes `BLOCKLY_TEST_DIR` a `PLAYWRIGHT_TEST_PACKAGE`) a nainstalovaný Chromium.
 Volitelný `CHROME_PATH` umožňuje použít místní Chrome.
 
+V kategoriích LED, Tlačítka, Servo a Zvuk jsou připravené varianty se změnitelnými
+hodnotami. Blok pomalého serva přechází z posledního nastaveného úhlu do cílového
+úhlu po zadaný čas a během pohybu čeká; údaj Servo.read() není měření skutečné
+polohy. Výchozí úhly i čas lze změnit.
+
 ## Desky a USB
 
 | Volba Deska | Procesor | Analogové vstupy | Limit aplikace | Bootloader |

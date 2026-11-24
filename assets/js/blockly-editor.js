@@ -351,7 +351,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return {
       leds,
       buttons,
-      servo: types.has("shieldio_servo"),
+      servo: types.has("shieldio_servo") || types.has("shieldio_servo_slow"),
+      servoSlow: types.has("shieldio_servo_slow"),
       buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds"),
       distance: types.has("shieldio_distance") || types.has("shieldio_distance_valid"),
       display: [...types].some(type => type.startsWith("shieldio_oled_")),
@@ -371,6 +372,21 @@ document.addEventListener("DOMContentLoaded", () => {
       defines.push("#define SERVO_PIN 9");
       globals.push("Servo shieldioServo;");
       setup.push("shieldioServo.attach(SERVO_PIN);");
+    }
+    if (features.servoSlow) {
+      helpers.push(`void shieldioMoveServo(int target, float seconds) {
+  target = constrain(target, 0, 180);
+  int start = shieldioServo.read();
+  unsigned long duration = (unsigned long)(constrain(seconds, 0.0f, 3600.0f) * 1000.0f);
+  if (!duration) { shieldioServo.write(target); return; }
+  unsigned long began = millis();
+  while ((unsigned long)(millis() - began) < duration) {
+    unsigned long elapsed = millis() - began;
+    shieldioServo.write(start + (int)((target - start) * ((float)elapsed / duration)));
+    delay(15);
+  }
+  shieldioServo.write(target);
+}`);
     }
     if (features.display) {
       includes.push("#include <ShieldioDisplay.h>");

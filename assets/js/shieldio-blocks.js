@@ -63,6 +63,18 @@
     },
   };
 
+  Blockly.Blocks.shieldio_servo_slow = {
+    init() {
+      const en = document.documentElement.lang === "en";
+      this.appendValueInput("ANGLE").setCheck("Number").appendField(en ? "move servo to" : "přesuň servo na úhel");
+      this.appendValueInput("SECONDS").setCheck("Number").appendField(en ? "° over" : "° po dobu");
+      this.appendDummyInput().appendField("s");
+      this.setPreviousStatement(true); this.setNextStatement(true);
+      this.setStyle("shieldio_hardware"); this.setInputsInline(true);
+      this.setTooltip(en ? "Moves from the last commanded angle and waits until finished." : "Pohybuje se od posledního nastaveného úhlu a počká na dokončení.");
+    }
+  };
+
   Blockly.Blocks["shieldio_buzzer"] = {
     init: function () {
       this.appendValueInput("FREQ").setCheck("Number").appendField("zahraj tón");
@@ -262,6 +274,12 @@
     return `shieldioServo.write(${angle});\n`;
   };
 
+  arduino.forBlock.shieldio_servo_slow = block => {
+    const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
+    const seconds = arduino.valueToCode(block, "SECONDS", arduino.ORDER_NONE) || "1";
+    return `shieldioMoveServo(${angle}, ${seconds});\n`;
+  };
+
   arduino.forBlock["shieldio_buzzer"] = function (block) {
     const freq = arduino.valueToCode(block, "FREQ", arduino.ORDER_NONE) || "440";
     const dur = arduino.valueToCode(block, "DURATION", arduino.ORDER_NONE) || "200";
@@ -448,7 +466,7 @@
   const text = value => ({type:"text",fields:{TEXT:value}});
   const pinA0 = {type:"arduino_pin",fields:{PIN:"A0"}};
   const defaults = {
-    shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)},
+    shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},
     shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:text("Ahoj!")},
     shieldio_oled_pixel:{X:number(64),Y:number(32)},
     shieldio_oled_line:{X:number(0),Y:number(0),X2:number(127),Y2:number(63)},
@@ -464,9 +482,20 @@
   };
   window.SHIELDIO_INPUT_DEFAULTS = defaults;
   const block = type => ({kind:"block",type,...(defaults[type] ? {inputs:Object.fromEntries(Object.entries(defaults[type]).map(([name,shadow])=>[name,{shadow}]))} : {})});
-  const category = (name,colour,types) => ({kind:"category",name,colour,contents:types.map(block)});
+  const category = (name,colour,types) => ({kind:"category",name,colour,contents:types.map(item => typeof item === "string" ? block(item) : item)});
   window.SHIELDIO_CREATE_TOOLBOX = ({profile="red",module="all",advanced=false} = {}) => {
-    const modules = {led:["shieldio_led"],buttons:["shieldio_button"],distance:["shieldio_distance","shieldio_distance_valid"],servo:["shieldio_servo"],buzzer:[advanced?"shieldio_buzzer":"shieldio_buzzer_seconds"]};
+    const variant = (type, fields = {}, inputs = {}) => {
+      const base = block(type);
+      return {...base, fields, inputs:{...base.inputs,...Object.fromEntries(Object.entries(inputs).map(([name,n]) => [name,{shadow:number(n)}]))}};
+    };
+    const toneType = advanced ? "shieldio_buzzer" : "shieldio_buzzer_seconds";
+    const modules = {
+      led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_RED",STATE:"LOW"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"LOW"})],
+      buttons:[variant("shieldio_button",{BTN:"BUTTON1"}),variant("shieldio_button",{BTN:"BUTTON2"})],
+      distance:["shieldio_distance","shieldio_distance_valid"],
+      servo:[variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"],
+      buzzer:[variant(toneType,{}, {FREQ:440}),variant(toneType,{}, {FREQ:262}),variant(toneType,{}, {FREQ:523})]
+    };
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
     const contents = [category(L("Události","Events"),GOLD,["shieldio_setup"])];
     if(profile === "red") {
@@ -478,8 +507,8 @@
       ]});
     }
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin"]));
-    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext","shieldio_if","shieldio_if_else",...(advanced?["controls_whileUntil","shieldio_if_elseif_else","arduino_millis"]:[])]));
-    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","math_number",...(advanced?["text","logic_operation","logic_negate","logic_boolean","math_arithmetic"]:[])]));
+    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
+    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic",...(advanced?["text"]:[])]));
     if(advanced) {
       contents.push({kind:"category",name:L("Proměnné (čísla)","Variables (numbers)"),colour:palette.variables,custom:"VARIABLE"});
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print"]));
