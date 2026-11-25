@@ -118,7 +118,7 @@ export function renderOverview(stats, filters) {
   <section><h2>Přehled</h2><div class="cards">
     ${card("upload", "Nahrávání")}${card("compile", "Kompilace")}
     <article class="card"><h3>Vstupy do režimů</h3><strong>${integer.format(totals.view)}</strong><p>Basic ${integer.format(views.basic)} · Advanced ${integer.format(views.advanced)}</p></article>
-    </div><p class="hint">Statistiky vycházejí z dobrovolného měření. Kompilace z mezipaměti a zrušené pokusy se do úspěšnosti nezapočítávají.</p></section>
+    </div><p class="hint">Statistiky vycházejí z dobrovolného měření. Každá ruční kontrola spustí novou kompilaci. Zrušené pokusy a opětovné použití výsledku při nahrávání nezvyšují počet kompilací.</p></section>
   <section><h2>Vývoj v čase</h2><div class="charts">
     ${chart("Nahrávání", outcomes(stats.trend, "upload"), filters, green, ["Úspěch", "Selhání"])}
     ${chart("Kompilace", outcomes(stats.trend, "compile"), filters, green, ["Úspěch", "Selhání"])}

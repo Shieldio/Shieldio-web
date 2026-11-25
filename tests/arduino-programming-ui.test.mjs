@@ -87,6 +87,15 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   assert.equal(m.get('downloadHexBtn').disabled,true,'Stale HEX must not be downloadable');
 }
 {
+  const m = model({ serial: true, flashSuccess: true });
+  await m.get('compileBtn').click();
+  await m.get('compileBtn').click();
+  assert.equal(m.counts().compilations, 2, 'Each explicit check compiles even an unchanged sketch');
+  await m.get('uploadBtn').click();
+  assert.equal(m.counts().compilations, 2, 'Uploading can reuse the verified build');
+  assert.equal(m.counts().uploads, 1);
+}
+{
   const m=model({serial:true});
   assert.equal(m.get('usbCompatibility').hidden,true);assert.equal(m.get('uploadBtn').disabled,false);
   assert.equal(m.get('uploadBtn').getAttribute('aria-describedby'),'uploadStatus','Supported upload must not announce the hidden unsupported-browser instructions');

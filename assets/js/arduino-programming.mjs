@@ -711,13 +711,13 @@ function compileInWorker(text, signal) {
     worker.postMessage({ source: text, libraries, board: selectedBoard() });
   });
 }
-async function compile(signal, onBuild) {
+async function compile(signal, { reuseCached, onBuild }) {
   const text = source(), board = selectedBoard();
   lastCompile={source:text,mode:mode()};
   if (mode() === "blocks" && !window.SHIELDIO_EDITOR) throw new Error("codeUnavailable");
   if (mode() === "blocks" && window.SHIELDIO_EDITOR.getError()) throw new Error("errorGenerated");
   if (!text.trim()) throw new Error("HEX_EMPTY");
-  if (cached?.source === text && cached.board === board) {
+  if (reuseCached && cached?.source === text && cached.board === board) {
     const result=cached.result,oled=result.oledBufferBytes??(/Adafruit_SSD1306\.h/.test(text)?1024:0);
     memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oled,oled};status("compiled");return result;
   }
@@ -775,7 +775,10 @@ async function run(upload) {
       catch (error) { if (error.name === "NotFoundError") { status("noPort"); return; } throw error; }
     }
     stage = "compile";
-    const result = await compile(controller.signal, () => { freshBuild = true; });
+    const result = await compile(controller.signal, {
+      reuseCached: upload,
+      onBuild: () => { freshBuild = true; },
+    });
     if (freshBuild) attempt?.compileSucceeded();
     stage = "connect";
     if (upload) {

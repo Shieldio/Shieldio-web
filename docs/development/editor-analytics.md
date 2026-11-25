@@ -1,8 +1,9 @@
 # Statistiky editoru a hlášení chyb
 
 Editor kompiluje místně ve Web Workeru. Analytics dostane výsledek čerstvé
-kompilace nebo chybu při přípravě programu. Použití uložené kompilace se
-nepočítá znovu. Nahrávání uspěje po dokončení `flashArduino`, která ověřuje
+kompilace nebo chybu při přípravě programu. Ruční kontrola vždy spustí
+novou kompilaci. Nahrávání může použít uložený výsledek, což nezvyšuje
+počet kompilací. Nahrávání uspěje po dokončení `flashArduino`, která ověřuje
 obsah všech zapsaných stránek. Zrušení volby portu a zrušené pokusy se
 nezapočítávají. Selhání kompilace při nahrávání je neúspěch v obou KPI,
 ale v žebříčku příčin je jedna chyba.
