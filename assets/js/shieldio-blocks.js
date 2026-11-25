@@ -201,6 +201,22 @@
     },
   };
 
+  Blockly.Blocks["shieldio_oled_text_at"] = {
+    init: function () {
+      const en = document.documentElement.lang === "en";
+      this.appendDummyInput()
+        .appendField(en ? "write text" : "napiš text")
+        .appendField(new Blockly.FieldTextInput("Ahoj!"), "TEXT");
+      this.appendValueInput("X").setCheck("Number").appendField(en ? "column X" : "sloupec X");
+      this.appendValueInput("Y").setCheck("Number").appendField(en ? "row Y" : "řádek Y");
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setStyle("shieldio_hardware");
+      this.setInputsInline(true);
+      this.setTooltip(en ? "Text grid: X 0–15, Y 0–7. Writes at the chosen position without clearing the rest of the display. ASCII only." : "Mřížka znaků: X 0–15, Y 0–7. Napíše text na zvolené místo bez vymazání zbytku displeje. Bez diakritiky.");
+    },
+  };
+
   Blockly.Blocks["shieldio_oled_clear"] = {
     init: function () {
       this.appendDummyInput().appendField("vymaž displej");
@@ -331,6 +347,12 @@
   };
   const coord = (b, name, fallback = "0") => arduino.valueToCode(b, name, arduino.ORDER_NONE) || fallback;
   const draw = code => code + ";\nshieldioDisplay.render();\n";
+  arduino.forBlock.shieldio_oled_text_at = b => {
+    const quoted = arduino.forBlock["text"](b)[0];
+    const x = coord(b, "X");
+    const y = coord(b, "Y");
+    return draw(`shieldioDisplay.text(constrain((int)(${x}), 0, 15), constrain((int)(${y}), 0, 7), ${quoted})`);
+  };
   arduino.forBlock.shieldio_oled_pixel = b => draw(`shieldioDisplay.pixel(${coord(b,"X")}, ${coord(b,"Y")})`);
   arduino.forBlock.shieldio_oled_line = b => draw(`shieldioDisplay.line(${coord(b,"X")}, ${coord(b,"Y")}, ${coord(b,"X2")}, ${coord(b,"Y2")})`);
   arduino.forBlock.shieldio_oled_rect = b => draw(`shieldioDisplay.rect(${coord(b,"X")}, ${coord(b,"Y")}, ${coord(b,"WIDTH","32")}, ${coord(b,"HEIGHT","16")}, ${b.getFieldValue("FILL") === "true"})`);
@@ -468,6 +490,7 @@
   const defaults = {
     shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},
     shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:text("Ahoj!")},
+    shieldio_oled_text_at:{X:number(0),Y:number(0)},
     shieldio_oled_pixel:{X:number(64),Y:number(32)},
     shieldio_oled_line:{X:number(0),Y:number(0),X2:number(127),Y2:number(63)},
     shieldio_oled_square:{X:number(8),Y:number(8),SIZE:number(20)},
@@ -501,7 +524,7 @@
     if(profile === "red") {
       for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
-        {kind:"label",text:L("Text","Text")},... ["shieldio_oled_text",...(advanced?["shieldio_oled_print"]:[]),"shieldio_oled_clear"].map(block),
+        {kind:"label",text:L("Text","Text")},... ["shieldio_oled_text","shieldio_oled_text_at","shieldio_oled_print","shieldio_oled_clear"].map(block),
         {kind:"label",text:L("Zvířátka","Animals")},block("shieldio_oled_face"),
         {kind:"label",text:L("Kreslení","Drawing")},... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)
       ]});
@@ -509,8 +532,8 @@
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin"]));
     contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic",...(advanced?["text"]:[])]));
+    contents.push({kind:"category",name:L("Proměnné (čísla)","Variables (numbers)"),colour:palette.variables,custom:"VARIABLE"});
     if(advanced) {
-      contents.push({kind:"category",name:L("Proměnné (čísla)","Variables (numbers)"),colour:palette.variables,custom:"VARIABLE"});
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print"]));
     }
     return {kind:"categoryToolbox",contents};
