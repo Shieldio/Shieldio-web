@@ -22,6 +22,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
  const browser = await chromium.launch({headless:true,...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {})});
  try {
   const page = await browser.newPage();
+  await page.addInitScript(() => localStorage.setItem('shieldio-analytics-choice-v1','off'));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
   const url=`http://127.0.0.1:${server.address().port}/instructions/blokovy-editor.html`;
