@@ -18,6 +18,10 @@ async function read(path, project) {
 }
 const result = { checkedAt: new Date().toISOString(), limitations: "Only metadata accessible to the existing deployment token. Missing permissions are not a passing result." };
 result.token = await read("user/tokens/verify", data => ({ status: data.status, not_before: data.not_before, expires_on: data.expires_on }));
+result.userSecurity = await read("user", data => ({
+  two_factor_authentication_enabled: typeof data.two_factor_authentication_enabled === "boolean" ? data.two_factor_authentication_enabled : "not returned",
+  two_factor_authentication_locked: typeof data.two_factor_authentication_locked === "boolean" ? data.two_factor_authentication_locked : "not returned",
+}));
 result.members = await read(`accounts/${account}/members`, data => ({ count: data.length, roles: data.map(item => item.roles?.map(role => role.name) || []), mfaState: "not verified by this endpoint" }));
 for (const name of ["shieldio-web", "shieldio-learn", "shieldio-learn-stage", "shieldio-simulation"]) {
   result[name] = {
