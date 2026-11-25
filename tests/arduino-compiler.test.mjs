@@ -32,6 +32,7 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
       const result = await buildFirmware({ source:'#include <Arduino.h>\n'+sketch, sensors: sketch.includes('Adafruit_SSD1306.h') ? [SENSOR.OLED] : [], libraries:sketch.includes('ShieldioDisplay.h')?[display]:[] });
       assert.ok(result.fitsTarget && result.hex.endsWith(':00000001FF\r\n'),name);
       assert.ok(result.ramBytes + (sketch.includes('SSD1306.h') ? 1024 : 0) < 2048,name);
+      if (name === 'blocks_mixedDisplay') assert.ok(result.ramBytes <= 1792, 'Mixed graphics and numeric output must leave at least 256 bytes for runtime stack');
       assert.equal(result.target.board,'arduino:avr:nano:cpu=atmega328');
       console.log(`${name}: ${result.flashBytes} B flash, ${result.ramBytes} B static RAM`);
     }

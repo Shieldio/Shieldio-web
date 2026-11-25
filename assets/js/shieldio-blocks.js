@@ -333,7 +333,10 @@
 
   arduino.forBlock["shieldio_oled_print"] = function (block) {
     const text = arduino.valueToCode(block, "TEXT", arduino.ORDER_NONE) || '\"\"';
-    return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, String(${text}).c_str());\nshieldioDisplay.render();\n`;
+    // Text literals need no allocation. Numeric expressions use a bounded stack buffer (AVR float max: 39 integer digits).
+    const input = block.getInputTargetBlock("TEXT");
+    if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, ${text});\nshieldioDisplay.render();\n`;
+    return `{\n  char shieldioValue[48];\n  dtostrf((float)(${text}), 0, 2, shieldioValue);\n  shieldioDisplay.clear();\n  shieldioDisplay.text(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock["shieldio_oled_text"] = function (block) {
     const quoted = arduino.forBlock["text"](block)[0];

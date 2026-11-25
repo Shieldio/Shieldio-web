@@ -6,7 +6,7 @@ self.onmessage = async ({ data }) => {
     const libraries = [...validateLibraries(data.libraries || [])];
     const combined = resolveLibraries(data.source, libraries).dependencySource;
     if (/ShieldioDisplay\.h/.test(combined)) {
-      const response = await fetch(new URL("../arduino/ShieldioDisplay.json", import.meta.url));
+      const response = await fetch(new URL("../arduino/ShieldioDisplay.json?v=20261125-ram", import.meta.url));
       if (!response.ok) throw new Error("loadFailure");
       libraries.push(await response.json());
     }
