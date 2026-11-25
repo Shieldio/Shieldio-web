@@ -1,5 +1,15 @@
 [
   {
+    "title": "Projekty Shieldio RED",
+    "desc": "Semafor, alarm, závora, kvíz, časomíra, inspirace a kreativní kombinátor.",
+    "url": "/projekty/"
+  },
+  {
+    "title": "Pro učitele – vyučovací hodiny",
+    "desc": "Přípravy na 45 nebo 2 × 45 minut, vzorová řešení a zadání pro žáky.",
+    "url": "/pro-ucitele/"
+  },
+  {
     "title": "Beta testování RED: pro učitele a vedoucí kroužků",
     "desc": "Onboarding vedoucích beta testerů: aktuální stav RED V4, příprava, první hodina, bezpečnost a zpětná vazba.",
     "url": "/company/beta-testovani.html"

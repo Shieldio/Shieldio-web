@@ -17,6 +17,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="../assets/icons/favicon-16.png">
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/css/creative.css">
 </head>
 
 <body class="programming-page" data-i18n-title="programming.title">
@@ -26,13 +27,11 @@
     <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
     <div class="nav-links">
       <nav>
-        <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
-        <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
-        <a href="/company/pro-ucitele.html" data-i18n="nav.teachers">Pro učitele</a>
-        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
-        <a href="/instructions/blokovy-editor.html" class="nav-code-link" data-i18n="nav.code_editor">Programování</a>
+        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link" aria-current="page">Programování</a>
+        <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
+        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+        <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
       </nav>
-      <a class="cta-small" href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
       <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -51,6 +50,7 @@
 
 <section class="programming-studio" id="programmingStudio" data-tools="closed">
   <div class="wrap blockly-editor-wrap">
+    <div class="creative-dock" id="creativeDock">
     <div class="programming-workspace">
     <div class="programming-toolbar">
       <div class="programming-tabs" role="tablist" aria-label="Způsob programování" data-i18n-aria-label="programming.modes">
@@ -67,6 +67,7 @@
       </div>
     </div>
     <div class="programming-utilitybar">
+      <div class="creative-editor-actions" id="creativeEditorActions"></div>
       <button type="button" disabled id="feedbackOpen" class="btn btn-ghost" data-i18n="analytics.open">Nahlásit chybu</button>
       <details class="programming-project-menu" id="projectMenu">
         <summary data-i18n="programming.projectMenu">Projekt</summary>
@@ -257,6 +258,8 @@
       <p class="programming-plot-help" data-i18n="programming.plotHelp">Posílej číslo na každém řádku, více hodnot oddělených mezerami, nebo dvojice jako A:12 B:34. Graf a monitor přijímají stejná data.</p>
     </details>
     </div>
+    <aside class="creative-panel" id="creativePanel" aria-labelledby="creativePanelTitle" hidden></aside>
+    </div>
     <details class="programming-guide">
       <summary data-i18n="programming.guide">Jak připojit desku a pracovat s editorem</summary>
     <div class="programming-help">
@@ -334,10 +337,12 @@
 <script src="https://unpkg.com/blockly@13.2.1/blockly_compressed.js" integrity="sha384-VxwXRQkavBp4XV+ByOYDl0rVvcn2UCYbQI3R1JGMoghZj2PY4GjXxMHTd3ulAzUt" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/blockly@13.2.1/blocks_compressed.js" integrity="sha384-qNEwxTFkUw2WdEHHnst5rH5H4tL/72gOR+mhBkC/cPK+Ny9zbo8IauaXx4l+CJLR" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/blockly@13.2.1/msg/cs.js" integrity="sha384-YNw7heMVKkaJ/OCIbmIYRlD+UpudnHNv19BZda716FM7XVK9JiNP5o9teEB7Us/3" crossorigin="anonymous"></script>
+<script src="../assets/js/creative-entry.js"></script>
 <script src="../assets/js/shieldio-blocks.js?v=20261125-ram"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
-<script src="../assets/js/blockly-editor.js?v=20261125-analytics"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261125-consent-contrast"></script>
+<script src="../assets/js/blockly-editor.js?v=20261125-creations"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261125-creations"></script>
+<script type="module" src="../assets/js/creative-editor.mjs"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js"></script>
 <script src="../assets/js/theme.js?v=20261104-interactions1"></script>

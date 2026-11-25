@@ -13,6 +13,11 @@ on:
       - 'company/**'
       - 'instructions/**'
       - 'start/**'
+      - 'projekty/**'
+      - 'pro-ucitele/**'
+      - 'moje-vytvory/**'
+      - 'assets/js/creative-*'
+      - 'assets/css/creative.css'
       - 'edu/**'
       - 'aktuality/**'
       - 'assets/data/i18n.json'
@@ -76,6 +81,11 @@ on:
       - 'company/**'
       - 'instructions/**'
       - 'start/**'
+      - 'projekty/**'
+      - 'pro-ucitele/**'
+      - 'moje-vytvory/**'
+      - 'assets/js/creative-*'
+      - 'assets/css/creative.css'
       - 'edu/**'
       - 'aktuality/**'
       - 'assets/data/i18n.json'
@@ -175,6 +185,7 @@ jobs:
       - run: node tests/site-interactions.test.mjs
       - run: node tests/site-learning.test.mjs
       - run: node tests/site-journeys.test.mjs
+      - run: node tests/site-creative-model.test.mjs
       - run: node tests/arduino-distance.test.mjs
       - name: Download pinned AVR toolchain for real compilation tests
         run: curl --fail --location --retry 2 https://registry.npmjs.org/@horang-corp/avr-gcc-wasm/-/avr-gcc-wasm-0.2.0.tgz --output "/tmp/shieldio-avr.tgz"

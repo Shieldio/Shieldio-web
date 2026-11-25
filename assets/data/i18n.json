@@ -1,5 +1,8 @@
 {
-  "programming.shiftDrag": {"cs": "Shift + tažení: jen jeden blok", "en": "Shift + drag: just one block"},
+  "programming.shiftDrag": {
+    "cs": "Shift + tažení: jen jeden blok",
+    "en": "Shift + drag: just one block"
+  },
   "nav.home": {
     "cs": "Domů",
     "en": "Home"
@@ -5173,8 +5176,8 @@
     "en": "Prepare the program"
   },
   "home.simple.start.step2.p": {
-    "cs": "V <a href=\"/instructions/blokovy-editor.html\">editoru Shieldio</a> lze pracovat s bloky nebo C++. K projektům jsou připravené programy.",
-    "en": "The <a href=\"/instructions/blokovy-editor.html\">Shieldio editor</a> supports blocks and C++. The project guides include prepared programs."
+    "cs": "V <a href=\"/instructions/blokovy-editor.html\">editoru Shieldio</a> lze pracovat s bloky nebo C++. V projektech najdeš cíle a nápovědy.",
+    "en": "Use blocks or C++ in the <a href=\"/instructions/blokovy-editor.html\">Shieldio editor</a>. Projects give you goals and hints."
   },
   "home.simple.start.step3.h3": {
     "cs": "Nahrání a kontrola",
@@ -5225,8 +5228,8 @@
     "en": "For teachers"
   },
   "home.simple.teachers.p": {
-    "cs": "K projektu závory je návrh hodiny na 45 nebo 90 minut, pracovní list a hodnoticí rubrika.",
-    "en": "The barrier project includes a draft 45- or 90-minute lesson plan, a worksheet and an assessment rubric."
+    "cs": "Přípravy hodin na 45 nebo 2 × 45 minut s pomůckami, zadáním pro žáky a kritérii hodnocení.",
+    "en": "Plans for 45-minute or two-part 90-minute lessons, with materials, student assignments and assessment criteria."
   },
   "home.simple.teachers.usb": {
     "cs": "Před hodinou je potřeba na školním účtu ověřit přístup k USB portu.",
@@ -6855,5 +6858,45 @@
   "analytics.decline": {
     "cs": "Pokračovat bez statistik",
     "en": "Continue without statistics"
+  },
+  "nav.creativeProjects": {
+    "cs": "Projekty",
+    "en": "Projects"
+  },
+  "nav.creations": {
+    "cs": "Moje výtvory",
+    "en": "My creations"
+  },
+  "creative.title.library": {
+    "cs": "Projekty | Shieldio",
+    "en": "Projects | Shieldio"
+  },
+  "creative.title.teachers": {
+    "cs": "Pro učitele | Shieldio",
+    "en": "For teachers | Shieldio"
+  },
+  "creative.title.creations": {
+    "cs": "Moje výtvory | Shieldio",
+    "en": "My creations | Shieldio"
+  },
+  "welcome.headingPlain": {
+    "cs": "První spuštění",
+    "en": "Getting started"
+  },
+  "creative.home.cycle": {
+    "cs": "Vymysli → Naprogramuj → Vyzkoušej → Vylepši.",
+    "en": "Imagine → Program → Test → Improve."
+  },
+  "creative.home.projects": {
+    "cs": "Postav automatickou závoru, vymysli kvíz nebo si vyber součástky a najdi vlastní nápad.",
+    "en": "Build an automatic barrier, write a quiz or pick some components and make something of your own."
+  },
+  "creative.home.combiner": {
+    "cs": "Vyzkoušet kombinátor",
+    "en": "Try the combiner"
+  },
+  "creative.home.lesson": {
+    "cs": "Vybrat vyučovací hodinu",
+    "en": "Choose a lesson plan"
   }
 }
