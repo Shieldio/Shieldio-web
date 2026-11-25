@@ -7,7 +7,7 @@ Hlavní web na Cloudflare Workers poskytuje dvě reprezentace stejné HTML strá
 
 Základem zůstávají české texty v HTML (stejné jako fallback v i18n). Worker v `workers/main-web.mjs` převádí odpověď jen při požadavku na Markdown. Změny obsahu nevyžadují ruční aktualizaci zvláštních `.md` souborů. Worker nevolá externí API, nepřidává placené balíčky a nezpracovává CSS, JS ani jiná než HTML data.
 
-Pro Cloudflare nasazení musí konfigurace `wrangler.jsonc` mířit na Worker `shieldio-web`, který obsluhuje `shieldio.cz`. GitHub Pages workflow je nadále samostatné a samotné GitHub Pages neumí vyjednávat formát podle hlavičky `Accept`.
+Pro Cloudflare nasazení musí konfigurace `wrangler.jsonc` mířit na Worker `shieldio-web`, který obsluhuje `shieldio.cz`. GitHub Pages nasazení je vyřazené; hlavní produkční cesta je Cloudflare Worker.
 
 ## Ověření
 
@@ -28,7 +28,7 @@ Alternativa: placená funkce Cloudflare *Markdown for Agents* v dashboardu přev
 
 Pět vydaných návodů RED (sestavení V3, závora, parkovací asistent, časovač a theremin) má statickou textovou alternativu v samotném HTML, vygenerovanou z `assets/js/guide-data-*.js`.
 
-Při nasazení Cloudflare Workers i GitHub Pages se spouští:
+Při nasazení hlavního Cloudflare Workeru se spouští:
 
 ```sh
 node scripts/generate-readable-guides.mjs

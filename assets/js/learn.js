@@ -211,10 +211,10 @@
     document.head.appendChild(css);
     if (!document.querySelector('link[href*="katex.min.css"]')) {
       const mathCss = document.createElement("link");
-      mathCss.rel = "stylesheet"; mathCss.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
+      mathCss.rel = "stylesheet"; mathCss.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css";
       document.head.appendChild(mathCss);
     }
-    const mathReady = window.katex ? Promise.resolve() : load("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js");
+    const mathReady = window.katex ? Promise.resolve() : load("https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js");
     mathReady.then(() => load("/assets/js/learn-rlc-data-v3.js?v=4"))
       .then(() => load("/assets/js/resistor-calculator.js?v=2"))
       .then(() => load("/assets/js/learn-rlc-v2.js?v=5"))
@@ -237,10 +237,10 @@
     document.head.appendChild(css);
     if (!document.querySelector('link[href*="katex.min.css"]')) {
       const mathCss = document.createElement("link");
-      mathCss.rel = "stylesheet"; mathCss.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
+      mathCss.rel = "stylesheet"; mathCss.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css";
       document.head.appendChild(mathCss);
     }
-    const mathReady = window.katex ? Promise.resolve() : load("https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js");
+    const mathReady = window.katex ? Promise.resolve() : load("https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js");
     mathReady.then(() => load("/assets/js/learn-transient-data-v1.js?v=3"))
       .then(() => load("/assets/js/learn-transient-schematics-v3.js?v=3"))
       .then(() => load("/assets/js/learn-transient-v1.js?v=3"))

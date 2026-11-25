@@ -1,0 +1,38 @@
+name: Kontrolovat tajemství a zranitelné závislosti
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Stáhnout ověřený skener tajemství
+        run: |
+          curl -fsSL --retry 2 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz' | sha256sum --check
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+      - name: Kontrolovat historii a aktuální soubory bez vypsání tajemství
+        run: |
+          /tmp/gitleaks git . --log-opts=--all --redact=100 --no-banner
+          /tmp/gitleaks dir . --redact=100 --no-banner
+      - name: Nainstalovat přesně zamčené testovací závislosti
+        run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
+      - name: Ověřit zranitelnosti včetně nepřímých závislostí
+        run: npm audit --prefix security --audit-level=low
+      - name: Ověřit publikované CDN a nástroje proti OSV
+        run: node scripts/security-dependencies.mjs

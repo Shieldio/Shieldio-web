@@ -5017,8 +5017,8 @@
     "en": "6. Your rights"
   },
   "legal2026.privacy.scope": {
-    "cs": "Chcete se na zpracování údajů zeptat? Napište na <a href=\"mailto:info@shieldio.cz\">info@shieldio.cz</a>. Pravidla ochrany osobních údajů stanoví <a href=\"https://eur-lex.europa.eu/legal-content/CS/TXT/?uri=CELEX:32016R0679\">GDPR, zejména čl. 5, 6, 12, 13 a 15–22</a>.",
-    "en": "Questions about how data is processed? Email <a href=\"mailto:info@shieldio.cz\">info@shieldio.cz</a>. Personal data protection rules are set out in the <a href=\"https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679\">GDPR, particularly Articles 5, 6, 12, 13 and 15–22</a>."
+    "cs": "Shieldio Learn je mimo provoz. Starší postup uložený v prohlížeči na learn.shieldio.cz můžete smazat v nastavení dat této domény; ukončení služby jej automaticky nemaže. Dotazy ke zpracování údajů posílejte na <a href=\"mailto:info@shieldio.cz\">info@shieldio.cz</a>. Pravidla stanoví <a href=\"https://eur-lex.europa.eu/legal-content/CS/TXT/?uri=CELEX:32016R0679\">GDPR, zejména čl. 5, 6, 12, 13 a 15–22</a>.",
+    "en": "Shieldio Learn is no longer in service. You can delete earlier progress stored in your browser using the site-data settings for learn.shieldio.cz; retiring the service does not erase it automatically. Send data-protection questions to <a href=\"mailto:info@shieldio.cz\">info@shieldio.cz</a>. The rules are set out in the <a href=\"https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679\">GDPR, particularly Articles 5, 6, 12, 13 and 15–22</a>."
   },
   "legal2026.privacy.sources_h": {
     "cs": "7. Další informace",
@@ -5037,8 +5037,8 @@
     "en": "Privacy policy"
   },
   "legal2026.privacy.lead": {
-    "cs": "Jak fungují formuláře, editor a externí služby. Aktualizováno 3. listopadu 2026.",
-    "en": "How forms, the editor and external services work. Updated 3 November 2026."
+    "cs": "Jak fungují formuláře, editor a externí služby. Aktualizováno 25. listopadu 2026.",
+    "en": "How forms, the editor and external services work. Updated 25 November 2026."
   },
   "home.simple.title": {
     "cs": "Shieldio RED – elektronická deska",

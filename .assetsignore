@@ -6,9 +6,8 @@
 **/.DS_Store
 AGENTS.md
 README.md
-wrangler.jsonc
-wrangler.learn.jsonc
-wrangler.stage.jsonc
+wrangler*.jsonc
+wrangler*.toml
 learn/worker.js
 learn/CONTENT.md
 /esp32/
@@ -21,3 +20,14 @@ node_modules
 **/node_modules
 package.json
 package-lock.json
+security
+learn
+/assets/js/learn*.js
+/assets/css/learn*.css
+/assets/data/learn-*.json
+/assets/images/learn/
+/assets/js/plus-*.js
+.env
+.env.*
+.dev.vars
+.dev.vars.*

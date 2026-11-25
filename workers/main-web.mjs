@@ -170,6 +170,8 @@ export function addSecurityHeaders(headers, contentType = "") {
     // Blocks framed copies, <base> injection and plugin execution without
     // interfering with the script/style paths of existing learning tools.
     ensure("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+    // Observe compatibility before enforcing script restrictions on the editor.
+    ensure("Content-Security-Policy-Report-Only", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://api.web3forms.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://api.web3forms.com; frame-ancestors 'none'");
   }
   return headers;
 }
@@ -204,6 +206,7 @@ const API_CATALOG = JSON.stringify({
 });
 
 const NONPUBLIC_PATH = /^\/(?:learn|services|esp32|api\/esp32)(?:\/|$)/i;
+const INTERNAL_ASSET = /^\/(?:wrangler[^/]*\.(?:jsonc?|toml)|(?:\.env|\.dev\.vars)(?:\.[^/]*)?|(?:security|workers|scripts|docs|tests)(?:\/.*)?|assets\/(?:js\/(?:learn[^/]*|plus-[^/]*)\.js|css\/learn[^/]*\.css|data\/learn-[^/]*\.json|images\/learn(?:\/.*)?))$/i;
 
 function deniedAsset() {
   return new Response("Not found", {
@@ -227,7 +230,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // Keep Learn beta, compiler sources and ESP32 Studio off this public deployment.
-    if (NONPUBLIC_PATH.test(url.pathname)) return deniedAsset();
+    if (NONPUBLIC_PATH.test(url.pathname) || INTERNAL_ASSET.test(url.pathname)) return deniedAsset();
     // Auth.md discovery for public, anonymous agent access. Pin Markdown MIME
     // without inventing OAuth/registration endpoints that do not exist.
     if (url.pathname === "/auth.md") {

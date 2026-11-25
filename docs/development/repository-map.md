@@ -18,7 +18,7 @@ Rozcestník současných cest a aplikací. Podrobnosti nasazení udržuje [Nasaz
 - `assets/data/i18n.json` a `assets/js/lang.js`: překlady hlavního webu za běhu; český fallback v HTML odpovídá slovníku.
 - `assets/css/style.css`, další styly a `assets/js/`: vzhled, navigace, editor a společné ovládání.
 - `tests/`: testy obsahu, hledání, průchodů návody, programování a dalších aplikací.
-- `.github/workflows/`: automatické testy, GitHub Pages a vybraná nasazení Workers; přesné rozdělení popisuje [Nasazení](../deployment/README.md).
+- `.github/workflows/`: automatické a bezpečnostní testy a nasazení Workers; přesné rozdělení popisuje [Nasazení](../deployment/README.md).
 - `docs/`: technické podklady a kontroly; `AGENTS.md` v kořeni a `docs/development/brand.md` obsahují pravidla úprav.
 
 Při práci v konkrétní aplikaci čti také její místní pokyny. Dokumentace je rozdělená podle témat; provozní cesty aplikací zůstávají stejné.

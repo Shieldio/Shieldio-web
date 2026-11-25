@@ -1,6 +1,8 @@
+> **Learn je vyřazený.** Konfigurace Learn a stagingu nasazují pouze odpověď 410. Starý `learn/worker.js` je archiv, nikoli veřejný vstup. Data se tím nemažou. Viz [bezpečnostní provoz](../security-operations.md).
+
 # Nasazení
 
-Hlavní web publikuje GitHub Pages workflow. Cloudflare integrace nasazuje hlavní Worker, pokud je zapnutá v účtu. Hlavní Worker používá [Markdown content negotiation](markdown-for-agents.md): běžně HTML, na výslovné `Accept: text/markdown` odpovídá Markdownem. Learn, Light a ostatní aplikace mají vlastní konfigurace; příkazy níže spouštěj z kořene repozitáře.
+Hlavní web publikuje workflow `deploy-main-worker.yml` do Cloudflare Workers. GitHub Pages nasazení bylo odstraněno. Hlavní Worker používá [Markdown content negotiation](markdown-for-agents.md): běžně HTML, na výslovné `Accept: text/markdown` odpovídá Markdownem. Learn, Light a ostatní aplikace mají vlastní konfigurace; příkazy níže spouštěj z kořene repozitáře.
 
 ## Konfigurace Workers
 
@@ -24,16 +26,16 @@ Příprava pro autentizované MCP rozhraní přes Cloudflare Access Managed OAut
 
 | Workflow | Automatické spuštění | Ruční spuštění / výsledek |
 |---|---|---|
-| [deploy.yml](../../.github/workflows/deploy.yml) | Každý push na `main` | `workflow_dispatch`; celý kořen → GitHub Pages |
+| GitHub Pages | Vyřazeno 25. 11. 2026 | Nasazuje se pouze hlavní Cloudflare Worker |
 | [deploy-simulation.yml](../../.github/workflows/deploy-simulation.yml) | Push na `main`, pokud změna odpovídá `experiments/simulation/**`, `workers/simulation.mjs`, `wrangler.simulation.jsonc`, `tests/simulation-worker.test.mjs` nebo `.github/workflows/deploy-simulation.yml` | `workflow_dispatch`; příprava ngspice, výpočetní a browser testy → Worker Simulation |
 | [deploy-flight360.yml](../../.github/workflows/deploy-flight360.yml) | Push na `main`, pokud změna odpovídá `experiments/flight360/**`, `workers/flight360.mjs`, `wrangler.flight360.jsonc`, `tests/flight360-embed.test.mjs` nebo `.github/workflows/deploy-flight360.yml` | `workflow_dispatch`; test embed směrování a hlaviček → Worker Flight360 |
-| [deploy-learn.yml](../../.github/workflows/deploy-learn.yml) | Změny `learn/**`, katalogu otázek nebo sdíleného Markdown modulu na `main` | PR jen ověřuje testy; push po úspěšných testech nasazuje Learn a kontroluje produkci včetně beta brány |
+| [retire-learn.yml](../../.github/workflows/retire-learn.yml) | Změny vyřazovacího Workeru, konfigurací a testů na `main` | Testy a bezpečnostní kontroly → odpověď 410 na Learn i stagingu, bez assets a beta API |
 | [deploy-luxmaxing.yml](../../.github/workflows/deploy-luxmaxing.yml) | Push na `main`, pokud změna odpovídá `luxmaxing/**`, `wrangler.luxmaxing.jsonc` nebo `.github/workflows/deploy-luxmaxing.yml` | `workflow_dispatch`; Worker Luxmaxing |
 | [test-arduino.yml](../../.github/workflows/test-arduino.yml) | Push na `main` či `codex/site-audit-fixes-20261103` a událost `pull_request`, vždy s filtry `paths` uvedenými ve workflow | Pouze testy obsahu, navigace, UI, Blockly a AVR; bez nasazení |
 
 Při úpravě spouštěčů aktualizuj tuto tabulku. Úplný seznam cest testovacího workflow udržuj přímo v jeho `on.push.paths` a `on.pull_request.paths`.
 
-Cloudflare workflow potřebují secret `CLOUDFLARE_API_TOKEN`. Luxmaxing, Simulation a Flight360 používají stejné Cloudflare Account ID uvedené ve svých workflows. Learn má vlastní [testovací a nasazovací workflow](../../.github/workflows/deploy-learn.yml) pro bezpečnou publikaci SEO, Markdown a public sitemap; Light nemá samostatný deploy workflow a nasazuje se níže uvedeným příkazem.
+Cloudflare workflow potřebují secret `CLOUDFLARE_API_TOKEN`. Luxmaxing, Simulation a Flight360 používají stejné Cloudflare Account ID uvedené ve svých workflows. Learn má vlastní [vyřazovací workflow](../../.github/workflows/retire-learn.yml) pro vyřazení služby a zamezení opětovnému zveřejnění obsahu; Light nemá samostatný deploy workflow a nasazuje se níže uvedeným příkazem.
 
 ## Learn a Light: lokální kontrola a nasazení
 

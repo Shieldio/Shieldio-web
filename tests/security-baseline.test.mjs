@@ -61,6 +61,10 @@ test("noncanonical source trees are not served on the primary website", async ()
     "/learn/", "/learn/maturita/elektronika/",
     "/services/", "/services/esp32-compiler/server.py",
     "/esp32", "/esp32/", "/esp32/index.html", "/esp32/studio.mjs", "/api/esp32/status", "/api/esp32/compile",
+    "/wrangler.light.jsonc", "/wrangler.simulation.jsonc", "/wrangler.toml", "/.env", "/.env.production", "/.dev.vars",
+    "/security/package-lock.json", "/workers/main-web.mjs", "/docs/security-operations.md",
+    "/assets/js/learn.js", "/assets/js/learn-electronics-explorer-v1.js", "/assets/js/plus-safe-note.js",
+    "/assets/css/learn.css", "/assets/data/learn-questions.json", "/assets/images/learn/example.jpg",
   ]) {
     const runtime = env();
     const reply = await worker.fetch(new Request("https://shieldio.cz" + path), runtime);

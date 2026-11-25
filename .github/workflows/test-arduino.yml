@@ -62,8 +62,10 @@ on:
       - 'tests/arduino-blocks-browser.test.cjs'
       - 'instructions/blokovy-editor.html'
       - '.github/workflows/test-arduino.yml'
+      - 'security/**'
   pull_request:
     paths:
+      - 'security/**'
       - 'esp32/**'
       - 'tests/esp32*.mjs'
       - 'services/esp32-compiler/**'
@@ -129,15 +131,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      BLOCKLY_TEST_DIR: /tmp/shieldio-test-deps/node_modules/blockly
-      JSDOM_TEST_PACKAGE: /tmp/shieldio-test-deps/node_modules/jsdom
-      KATEX_TEST_PACKAGE: /tmp/shieldio-test-deps/node_modules/katex
-      XMLDOM_TEST_PACKAGE: /tmp/shieldio-test-deps/node_modules/@xmldom/xmldom/lib/index.js
+      BLOCKLY_TEST_DIR: ${{ github.workspace }}/security/node_modules/blockly
+      JSDOM_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/jsdom
+      KATEX_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/katex
+      XMLDOM_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/@xmldom/xmldom/lib/index.js
       BLOCKLY_FIXTURES: /tmp/shieldio-block-fixtures.json
       AVR_TOOLCHAIN_DIR: /tmp/shieldio-avr/package
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: node scripts/generate-readable-guides.mjs
@@ -168,7 +170,7 @@ jobs:
       - run: node tests/arduino-libraries.test.mjs
       - run: node tests/arduino-compiler-worker.test.mjs
       - name: Install headless Blockly test dependencies
-        run: npm install --prefix "/tmp/shieldio-test-deps" --ignore-scripts --no-audit --no-fund --no-save blockly@13.2.1 @xmldom/xmldom@0.8.11 jsdom@27.4.0 katex@0.16.11
+        run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
       - run: node tests/arduino-blocks.test.mjs
       - run: node tests/site-interactions.test.mjs
       - run: node tests/site-learning.test.mjs
@@ -186,13 +188,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      BLOCKLY_TEST_DIR: /tmp/shieldio-browser-deps/node_modules/blockly
-      PLAYWRIGHT_TEST_PACKAGE: /tmp/shieldio-browser-deps/node_modules/playwright
+      BLOCKLY_TEST_DIR: ${{ github.workspace }}/security/node_modules/blockly
+      PLAYWRIGHT_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/playwright
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - run: npm install --prefix /tmp/shieldio-browser-deps --ignore-scripts --no-audit --no-fund --no-save blockly@13.2.1 playwright@1.65.1
-      - run: node /tmp/shieldio-browser-deps/node_modules/playwright/cli.js install --with-deps chromium
+      - run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
+      - run: node ${{ github.workspace }}/security/node_modules/playwright/cli.js install --with-deps chromium
       - run: node tests/arduino-blocks-browser.test.cjs
