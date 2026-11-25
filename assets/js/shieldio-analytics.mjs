@@ -4,6 +4,7 @@ const PREFERENCE = "shieldio-analytics-choice-v1";
 const endpoint = "/api/editor-feedback/";
 const knownTypes = new Set(BLOCK_TYPES);
 const byId = id => document.getElementById(id);
+const parsePreference = value => value === "on" || value === "off" ? value : null;
 const send = (path, data) => fetch(endpoint + path, {
   method: "POST", headers: { "Content-Type": "application/json" },
   body: JSON.stringify(data), credentials: "omit", keepalive: true, redirect: "error",
@@ -53,6 +54,7 @@ export function createEditorAnalytics({ context, supported }) {
   const dialog = byId("feedbackDialog");
   const form = byId("feedbackForm");
   const choice = byId("analyticsChoice");
+  const banner = byId("analyticsBanner");
   const indicator = byId("analyticsIndicator");
   const delivery = byId("analyticsDelivery");
   const feedbackAfterError = byId("feedbackAfterError");
@@ -63,18 +65,20 @@ export function createEditorAnalytics({ context, supported }) {
   const isEnglish = () => document.documentElement.lang === "en";
   const text = (cs, en) => isEnglish() ? en : cs;
   const privacySignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1";
-  let optedIn = false;
+  let preference = null;
   let lastMode, lastError, draft, pending;
   let consentRevision = 0;
   let lastDelivery = 0;
   let deliveryState = "idle";
   let seenUnsupported = false;
-  try { optedIn = !privacySignal && localStorage.getItem(PREFERENCE) === "on"; } catch {}
-  choice.checked = optedIn;
+  try { if (!privacySignal) preference = parsePreference(localStorage.getItem(PREFERENCE)); } catch {}
+  let optedIn = preference === "on";
   choice.disabled = privacySignal;
   byId("analyticsPrivacySignal").hidden = !privacySignal;
 
   function paintMeasurement() {
+    banner.hidden = privacySignal || preference !== null;
+    choice.checked = optedIn;
     indicator.textContent = optedIn ? text("zapnuto", "on") : text("vypnuto", "off");
     const messages = {
       idle: ["Čekám na novou událost.", "Waiting for a new event."],
@@ -130,28 +134,30 @@ export function createEditorAnalytics({ context, supported }) {
     } catch {}
   }
 
-  choice.addEventListener("change", () => {
-    optedIn = choice.checked && !privacySignal;
-    try {
-      if (optedIn) localStorage.setItem(PREFERENCE, "on");
-      else localStorage.removeItem(PREFERENCE);
-    } catch {}
+  function applyPreference(next, persist = false) {
+    if (privacySignal || next === preference) return;
+    preference = next;
+    optedIn = preference === "on";
+    if (persist) {
+      try { localStorage.setItem(PREFERENCE, preference); } catch {}
+    }
     consentRevision++;
     lastMode = undefined;
     deliveryState = "idle";
     paintMeasurement();
     modeChanged();
-  });
+  }
+
+  function chooseFromBanner(value) {
+    applyPreference(value, true);
+    byId("analyticsSettings").focus();
+  }
+
+  byId("analyticsAccept").addEventListener("click", () => chooseFromBanner("on"));
+  byId("analyticsDecline").addEventListener("click", () => chooseFromBanner("off"));
+  choice.addEventListener("change", () => applyPreference(choice.checked ? "on" : "off", true));
   window.addEventListener("storage", event => {
-    if (event.key !== PREFERENCE && event.key !== null) return;
-    const next = !privacySignal && event.newValue === "on";
-    if (next === optedIn) return;
-    optedIn = choice.checked = next;
-    consentRevision++;
-    lastMode = undefined;
-    deliveryState = "idle";
-    paintMeasurement();
-    modeChanged();
+    if (event.key === PREFERENCE || event.key === null) applyPreference(parsePreference(event.newValue));
   });
 
   function setError(category, stage, snapshot) {

@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261125-analytics-status">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261125-consent">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -69,7 +69,7 @@
     <div class="programming-utilitybar">
       <button type="button" disabled id="feedbackOpen" class="btn btn-ghost" data-i18n="analytics.open">Nahlásit chybu</button>
       <details class="programming-project-menu programming-analytics-settings">
-        <summary><span data-i18n="analytics.settings">Statistiky editoru</span><span id="analyticsIndicator" class="programming-analytics-indicator"></span></summary>
+        <summary id="analyticsSettings"><span data-i18n="analytics.settings">Statistiky editoru</span><span id="analyticsIndicator" class="programming-analytics-indicator"></span></summary>
         <div class="programming-popover programming-analytics-panel">
           <label><input id="analyticsChoice" type="checkbox" disabled> <span data-i18n="analytics.optIn">Sdílet anonymní statistiky používání editoru</span></label>
           <p data-i18n="analytics.optInfo">Měří výsledky kompilací a nahrávání, režim a počty typů bloků. Nastavení můžeš kdykoli vypnout.</p>
@@ -134,6 +134,17 @@
       </details>
     </div>
     </div>
+    <section id="analyticsBanner" class="programming-analytics-banner" aria-labelledby="analyticsBannerTitle" hidden>
+      <div>
+        <h2 id="analyticsBannerTitle" data-i18n="analytics.bannerTitle">Pomoz vylepšit editor</h2>
+        <p data-i18n="analytics.bannerDescription">Sdílej výsledky kompilací a nahrávání a počty typů bloků. Kód programu se neodesílá.</p>
+        <a href="/company/privacy.html#editor" data-i18n="analytics.privacy">Ochrana údajů</a>
+      </div>
+      <div class="programming-analytics-actions">
+        <button type="button" class="btn btn-ghost" id="analyticsAccept" data-i18n="analytics.accept">Povolit statistiky</button>
+        <button type="button" class="btn btn-ghost" id="analyticsDecline" data-i18n="analytics.decline">Pokračovat bez statistik</button>
+      </div>
+    </section>
     <div id="usbCompatibility" class="programming-compatibility" hidden>
       <strong data-i18n="programming.browserTitle">Pro nahrávání použij Chrome nebo Edge na počítači.</strong>
       <details class="programming-browser-help"><summary data-i18n="programming.browserWhy">Podrobnosti</summary>
@@ -327,7 +338,7 @@
 <script src="../assets/js/shieldio-blocks.js?v=20261125-ram"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
 <script src="../assets/js/blockly-editor.js?v=20261125-analytics"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261125-analytics-compile"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261125-consent"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js"></script>
 <script src="../assets/js/theme.js?v=20261104-interactions1"></script>

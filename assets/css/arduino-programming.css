@@ -394,14 +394,15 @@
 /* Basic needs one shared command row, with the project menu beside run actions. */
 .programming-page .programming-studio[data-tools="closed"] .programming-workspace {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(140px, 1fr) auto auto;
+  grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto;
 }
 .programming-page .programming-studio[data-tools="closed"] .programming-toolbar { grid-column: 2; grid-row: 1; }
 .programming-page .programming-studio[data-tools="closed"] .programming-utilitybar { grid-column: 1; grid-row: 1; border: 0; }
-.programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-column: 1 / -1; grid-row: 2; }
-.programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-column: 1 / -1; grid-row: 3; }
-.programming-page .programming-studio[data-tools="closed"] .programming-status { grid-column: 1 / -1; grid-row: 4; }
-.programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-column: 1 / -1; grid-row: 5; }
+.programming-page .programming-studio[data-tools="closed"] #analyticsBanner { grid-column: 1 / -1; grid-row: 2; }
+.programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-column: 1 / -1; grid-row: 3; }
+.programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-column: 1 / -1; grid-row: 4; }
+.programming-page .programming-studio[data-tools="closed"] .programming-status { grid-column: 1 / -1; grid-row: 5; }
+.programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-column: 1 / -1; grid-row: 6; }
 .programming-page .programming-studio[data-tools="closed"] .programming-utilitybar .programming-popover { max-width: calc(100vw - 16px); width: max-content; }
 
 .programming-drag-hint { order: 1; color: var(--ink-soft); font-size: 11px; }
@@ -457,14 +458,40 @@
 @media (max-width: 700px) {
   .programming-page .programming-studio[data-tools="closed"] .programming-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto;
+    grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto;
   }
   .programming-page .programming-studio[data-tools="closed"] .programming-toolbar { grid-column: 1; grid-row: 1; }
   .programming-page .programming-studio[data-tools="closed"] .programming-utilitybar { grid-row: 2; }
-  .programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-row: 3; }
-  .programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-row: 4; }
-  .programming-page .programming-studio[data-tools="closed"] .programming-status { grid-row: 5; }
-  .programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-row: 6; }
+  .programming-page .programming-studio[data-tools="closed"] #analyticsBanner { grid-row: 3; }
+  .programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-row: 4; }
+  .programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-row: 5; }
+  .programming-page .programming-studio[data-tools="closed"] .programming-status { grid-row: 6; }
+  .programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-row: 7; }
 }
 
 .programming-analytics-indicator:not(:empty)::before { content: " · "; }
+
+.programming-analytics-banner {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1.2rem;
+  padding: .55rem .85rem;
+  border-block: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .875rem;
+  line-height: 1.35;
+}
+.programming-analytics-banner h2 { margin: 0; font-size: .95rem; }
+.programming-analytics-banner p { display: inline; margin: 0; }
+.programming-analytics-banner a { white-space: nowrap; }
+.programming-analytics-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.programming-analytics-actions .btn {
+  min-height: 36px;
+  padding: .35rem .7rem;
+  border: 1px solid var(--line);
+  font-size: inherit;
+}

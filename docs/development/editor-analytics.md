@@ -8,7 +8,9 @@ obsah všech zapsaných stránek. Zrušení volby portu a zrušené pokusy se
 nezapočítávají. Selhání kompilace při nahrávání je neúspěch v obou KPI,
 ale v žebříčku příčin je jedna chyba.
 
-Volitelná analytika je výchozím nastavením vypnutá. Po zapnutí zaznamenává
+Volitelná analytika je výchozím nastavením vypnutá. Editor nabídne volbu v liště
+a pamatuje si povolení i odmítnutí. Volbu lze změnit v nabídce Statistiky editoru.
+Po zapnutí analytika zaznamenává
 vstup do Basic či Advanced, výsledky operací a předem vyjmenované diagnostické
 kategorie. Každý požadavek má náhodné ID jedné operace kvůli opakovanému
 doručení. Editor nevyužívá účty, fingerprinting ani trvalá identifikační čísla.

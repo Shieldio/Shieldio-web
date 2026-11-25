@@ -163,12 +163,13 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
   const document = Object.assign(new EventTarget(), {
     documentElement: { lang: "cs" },
     getElementById(id) {
-      if (!elements.has(id)) elements.set(id, new EventTarget());
+      if (!elements.has(id)) elements.set(id, Object.assign(new EventTarget(), { focus() {} }));
       return elements.get(id);
     },
   });
   const window = new EventTarget();
-  const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const preferences = new Map();
+  const localStorage = { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) };
   const submissions = [];
   const responses = [];
   const fetch = (url, init) => {
@@ -188,10 +189,12 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
     unmeasured.compileSucceeded();
     unmeasured.finish();
     assert.equal(submissions.length, 0);
+    assert.equal(elements.get("analyticsBanner").hidden, false);
+    assert.equal(elements.get("analyticsChoice").checked, false);
 
-    const choice = elements.get("analyticsChoice");
-    choice.checked = true;
-    choice.dispatchEvent(new Event("change"));
+    elements.get("analyticsAccept").dispatchEvent(new Event("click"));
+    assert.equal(elements.get("analyticsBanner").hidden, true);
+    assert.equal(preferences.get("shieldio-analytics-choice-v1"), "on");
     const measured = client.attempt(snapshot, false);
     measured.compileSucceeded();
     measured.finish();
@@ -206,6 +209,26 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
     const fragment = await response.text();
     assert.match(fragment, /Kompilace<\/h3><strong>100/);
     assert.doesNotMatch(fragment, /Nahlášené problémy/);
+
+    const choice = elements.get("analyticsChoice");
+    choice.checked = false;
+    choice.dispatchEvent(new Event("change"));
+    assert.equal(preferences.get("shieldio-analytics-choice-v1"), "off");
+    assert.equal(client.enabled, false);
+
+    elements.clear();
+    const returning = createEditorAnalytics({ supported: true, context: () => snapshot });
+    assert.equal(returning.enabled, false);
+    assert.equal(elements.get("analyticsBanner").hidden, true);
+
+    preferences.clear();
+    elements.clear();
+    const firstVisit = createEditorAnalytics({ supported: true, context: () => snapshot });
+    elements.get("analyticsDecline").dispatchEvent(new Event("click"));
+    assert.equal(preferences.get("shieldio-analytics-choice-v1"), "off");
+    assert.equal(elements.get("analyticsBanner").hidden, true);
+    assert.equal(firstVisit.enabled, false);
+    assert.equal(submissions.length, 2);
   } finally {
     for (const [key, descriptor] of Object.entries(original)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
