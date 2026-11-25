@@ -1,4 +1,4 @@
-import { capabilities, checkpoints, exercises, inspirations, lessons, levels, projects, references, statuses } from "./creative-content.mjs";
+import { capabilities, checkpoints, exercises, inspirations, lessons, levels, practicalResources, projects, references, statuses } from "./creative-content.mjs";
 import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, scope, teacherPath, workHref } from "./creative-state.mjs";
 import { button, details, el, fact, group, link, t } from "./creative-dom.mjs";
 
@@ -113,6 +113,14 @@ function combiner() {
   return el("div", { class: "creative-combiner" }, controls, message, results, group(create));
 }
 
+function resources(id) {
+  if (!practicalResources[id]) return null;
+  return el("section", { class: "creative-section" },
+    el("h2", {}, t("Ukázky a návody", "Examples and guides")),
+    el("ul", { class: "creative-reference-links" },
+      practicalResources[id].map(([title, path]) => el("li", {}, link(pick(title), path)))));
+}
+
 function projectPage(id, project) {
   const title = pick(project.title);
   document.title = title + " | Shieldio";
@@ -121,7 +129,9 @@ function projectPage(id, project) {
     el("div", { class: "creative-project-hero" }, el("div", {},
       header(title, pick(project.pitch), t("Projekt pro RED", "RED project")),
       meta(pick(levels[project.level]) + " · " + estimate(project) + " · " + pick(statuses[project.status])),
-      pills(project.cap), group(start({ project: id }))), art(project)),
+      pills(project.cap), group(start({ project: id }),
+        id === "kviz" ? secondary(t("Začít s jednou otázkou v blocích", "Start with one question in blocks"),
+          href(editorPath, { project: id, starter: "kviz" })) : null)), art(project)),
     el("div", { class: "creative-facts" },
       fact(t("K čemu to je", "Why make it"), pick(project.context)),
       fact(t("Cíl projektu", "Project goal"), pick(project.goal)),
@@ -132,7 +142,7 @@ function projectPage(id, project) {
         el("p", {}, pick(step.task)), details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
           details(t("Ještě jedna nápověda", "One more hint"), el("p", {}, pick(step.hints[1])))))))),
     el("section", { class: "creative-section" }, el("h2", {}, t("Vylepši výsledek", "Make it your own")),
-      el("p", {}, pick(project.extension)), group(start({ project: id })))
+      el("p", {}, pick(project.extension)), group(start({ project: id }))), resources(id)
   ];
 }
 
@@ -141,7 +151,12 @@ function inspirationPage(id, [title, pitch, extend, level, cap]) {
   return [link(t("← Inspirace", "← Ideas"), libraryPath + "#inspirace", "creative-back"),
     header(pick(title), pick(pitch), t("Inspirace pro RED", "Idea for RED")),
     meta(pick(levels[level])), pills(cap),
-    fact(t("Kam s nápadem dál", "Take it further"), pick(extend)), group(start({ idea: id }))];
+    fact(t("Kam s nápadem dál", "Take it further"), pick(extend)),
+    id === "mazlicek" ? el("p", {}, t(
+      "V editoru otevři Displej → Zvířátka. Blok pro výraz používá vestavěnou knihovnu ShieldioDisplay.",
+      "Open Display → Animals in the editor. The face block uses the bundled ShieldioDisplay library.")) : null,
+    group(start({ idea: id }), id === "mazlicek" ? secondary(t("Otevřít zvířátko v blocích", "Open a pet in blocks"),
+      href(editorPath, { idea: id, starter: "zviratko" })) : null), resources(id)].filter(Boolean);
 }
 
 function teachers() {
@@ -202,6 +217,8 @@ function lessonPage(id, lesson) {
     meta(minutes(lesson.duration) + " · " + pick(levels[projects[lesson.project].level]) + " · " + pick(statuses[lesson.status])),
     el("section", { class: "creative-share" }, el("h2", {}, t("Zadání pro žáky", "Student assignment")), address,
       group(copy, secondary(t("Otevřít jako žák", "Open as student"), assignment),
+        lesson.project === "kviz" ? secondary(t("Otevřít školní zadání s bloky", "Open the assignment with starter blocks"),
+          href(editorPath, { lesson: id, starter: "kviz" })) : null,
         link(t("Přehled projektu", "Project overview"), projectUrl(lesson.project))), status),
     el("div", { class: "creative-facts" },
       fact(t("Co už mají žáci umět", "Prior knowledge"), pick(lesson.prior)),
@@ -261,8 +278,7 @@ function workCard(work, refresh, status) {
   const project = projects[work.project];
   const keys = scope(work.id);
   const format = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium" });
-  const entries = group(secondary(t("Otevřít a upravit", "Open and edit"), workHref(work)));
-  const more = details(t("Další akce", "More actions"));
+  const entries = group(primary(t("Otevřít a upravit", "Open and edit"), workHref(work)));
   const act = operation => () => {
     try { operation(); } catch { status.textContent = t("Akci se nepodařilo dokončit.", "That action could not be completed."); }
   };
@@ -279,15 +295,15 @@ function workCard(work, refresh, status) {
     if (!text || text === "null") throw Error("No blocks");
     downloadProgram(work.title, text, ".shieldio.json");
   }));
-  more.append(group(duplicate, exportCode, exportBlocks));
+  entries.append(duplicate, exportBlocks, exportCode);
   if (work.report) entries.append(secondary(t("Výstup pro učitele", "Report for teacher"), href(creationsPath, { report: work.id })));
   return el("article", { class: "creative-card creative-card-body" },
     meta((lesson ? t("Školní", "School") : t("Vlastní", "Personal")) + " · " +
       (work.done ? t("Hotové", "Finished") : t("Rozpracované", "In progress")) + " · " + format.format(work.updated)),
-    el("h2", {}, link(work.title, workHref(work), "creative-card-link")),
+    el("h2", {}, work.title),
     lesson || project ? el("p", {}, pick(lesson?.title || project.title)) : null,
     project ? meta(t("Hotové kroky", "Completed steps") + " " + (work.checked?.length || 0) + " / " + project.steps.length) : null,
-    entries, more);
+    entries);
 }
 
 function reportPage(id) {
@@ -319,7 +335,7 @@ function reportPage(id) {
 
 function render() {
   const sections = { library, teachers, creations };
-  root.replaceChildren(...sections[root.dataset.page]());
+  root.replaceChildren(...sections[root.dataset.page]().filter(Boolean));
 }
 
 

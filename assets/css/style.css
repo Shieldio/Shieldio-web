@@ -27,6 +27,10 @@
   --accent:#0d9488;
   --accent-soft:#5eead4;
   --accent-deep:#0b7a70;
+  --button-fill:#087368;
+  --button-fill-hover:#065d55;
+  --button-on-fill:#fff;
+  --program-accent:#a31212;
   --accent-glow:rgba(13,148,136,.09);
   --tier-red-glow:rgba(247,35,56,.11);
   --guide-glass:rgba(251,251,253,.86);
@@ -130,12 +134,23 @@ img{ max-width:100%; height:auto; display:block; }
 .topbar nav a{ text-decoration:none; color:var(--ink-soft); transition:color .2s var(--ease); }
 .topbar nav a:hover{ color:var(--ink); }
 .topbar nav a.nav-code-link{
-  color:var(--tier-red-deep); border:1px solid var(--tier-red-deep);
-  padding:6px 14px; border-radius:var(--radius-pill);
-  white-space:nowrap;
-  transition:background .2s var(--ease), color .2s var(--ease), transform .2s var(--ease);
+  position:relative; isolation:isolate; overflow:hidden;
+  color:var(--program-accent); border:1px solid currentColor;
+  padding:7px 14px 9px; border-radius:var(--radius-pill);
+  background:var(--surface); white-space:nowrap;
 }
-.topbar nav a.nav-code-link:hover{ background:var(--tier-red-deep); color:#fff; transform:scale(1.03); }
+.topbar nav a.nav-code-link::after{
+  content:""; position:absolute; pointer-events:none; inset:auto 9px 3px;
+  height:2px; border-radius:2px;
+  background:repeating-linear-gradient(115deg, currentColor 0 4px, transparent 4px 9px);
+  background-size:20px 100%;
+  animation:program-stripes 1.15s linear 3;
+}
+.topbar nav a.nav-code-link:is(:hover,:focus-visible){
+  color:var(--program-accent); background:color-mix(in srgb,var(--program-accent) 8%,var(--surface));
+}
+@keyframes program-stripes{ to{ background-position:20px 0; } }
+@media (prefers-reduced-motion:reduce){ .topbar nav a.nav-code-link::after{ animation:none; } }
 .topbar .cta-small{
   background:var(--ink); color:var(--paper);
   padding:8px 18px; border-radius:var(--radius-pill); font-size:13px; font-weight:500;
@@ -312,10 +327,11 @@ img{ max-width:100%; height:auto; display:block; }
 }
 .btn:hover{ transform:scale(1.035); }
 .btn:active{ transform:scale(0.98); }
-.btn-primary{ background:var(--accent); color:#fff; }
-.btn-primary:hover{ background:var(--accent-deep); }
-.btn-ghost{ border-color:rgba(255,255,255,0.22); color:#f5f5f7; }
-.btn-ghost:hover{ border-color:rgba(255,255,255,0.5); }
+.btn-primary{ background:var(--button-fill); color:var(--button-on-fill); }
+.btn-primary:hover{ background:var(--button-fill-hover); }
+.btn-ghost{ border-color:var(--ink-soft); color:var(--ink); }
+.btn-ghost:hover{ border-color:var(--ink); }
+.cta-section .btn-ghost{ border-color:#b5b5ba; color:#f5f5f7; }
 
 .hero-stats{
   display:flex; gap:32px; margin-top:56px; padding-top:30px;
@@ -1588,6 +1604,7 @@ footer{ background:var(--paper-2); color:var(--ink-soft); padding:44px 0; }
   --tier-green-deep:var(--tier-green);
   --tier-yellow-deep:var(--tier-yellow);
   --tier-red-deep:var(--tier-red);
+  --program-accent:#ff8791;
 }
 :root[data-theme="dark"] .topbar{ background:rgba(0,0,0,0.72); border-bottom-color:rgba(255,255,255,0.08); }
 :root[data-theme="dark"] .topbar nav{ border-bottom-color:rgba(255,255,255,0.08); }
@@ -2152,3 +2169,16 @@ body.has-cookie-banner .back-to-top{ bottom:132px; }
 .guide-preparation-links { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin:20px 0 24px; }
 .guide-preparation-links .btn { min-height:40px; padding:9px 16px; font-size:14px; }
 .guide-language-note { padding:12px 16px; border-left:3px solid var(--accent); background:var(--paper-2); font-size:14px; line-height:1.6; }
+
+.shieldio-footer { padding: 30px 0 22px; border-top: 1px solid var(--line); }
+.shieldio-footer-main { display: flex; gap: 24px 42px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.shieldio-footer .logo-full { width: 126px; height: auto; }
+.shieldio-footer .footer-nav { gap: 12px 32px; font-size: .9rem; }
+.shieldio-footer .footer-nav > div { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 7px 18px; }
+.shieldio-footer-end { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .78rem; }
+.shieldio-footer-end p { margin: 0; }
+.shieldio-footer-end a { color: var(--ink); }
+@media (max-width: 620px) {
+  .shieldio-footer-main { display: grid; gap: 18px; }
+  .shieldio-footer .footer-nav { display:grid; }
+}

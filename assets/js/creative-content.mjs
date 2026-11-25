@@ -201,3 +201,23 @@ export const references = [
   [["Jak fungují součástky", "How components work"], "/instructions/jak-to-funguje/"],
   [["Cvičení a materiály", "Exercises and resources"], "/edu/"]
 ];
+
+export const practicalResources = {
+  zavora: [
+    [["Fotonávod k závoře", "Photo guide to the barrier"], "/instructions/baseline/red/zavora/"]
+  ],
+  parkovani: [
+    [["Návod a ukázka na desku", "Guide and board example"], "/instructions/baseline/red/parkovaci-asistent/"]
+  ],
+  hudba: [
+    [["Theremin: návod a ukázka", "Theremin guide and example"], "/instructions/baseline/red/theremin/"]
+  ],
+  mazlicek: [
+    [["Nastavení a nápady pro zvířátka", "Virtual pet setup and ideas"], "/instructions/baseline/red/zviratko/"],
+    [["ShieldioDisplay: zdroj a dokumentace", "ShieldioDisplay source and documentation"], "https://github.com/Shieldio/ShieldioDisplay"]
+  ],
+  kviz: [
+    [["Hotový zeměpisný kvíz", "Ready-made geography quiz"], "/instructions/baseline/red/zemepisny-kviz/"],
+    [["Arduino C++: otevřít zeměpisný kvíz v editoru", "Open the geography quiz in Arduino C++"], "/instructions/blokovy-editor.html?example=zemepisny_kviz"]
+  ]
+};
