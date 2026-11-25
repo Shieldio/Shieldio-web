@@ -163,7 +163,7 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
   const document = Object.assign(new EventTarget(), {
     documentElement: { lang: "cs" },
     getElementById(id) {
-      if (!elements.has(id)) elements.set(id, Object.assign(new EventTarget(), { focus() {} }));
+      if (!elements.has(id)) elements.set(id, Object.assign(new EventTarget(), { open: false, showModal() { this.open = true; }, close() { this.open = false; } }));
       return elements.get(id);
     },
   });
@@ -189,11 +189,11 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
     unmeasured.compileSucceeded();
     unmeasured.finish();
     assert.equal(submissions.length, 0);
-    assert.equal(elements.get("analyticsBanner").hidden, false);
+    assert.equal(!elements.get("analyticsPrompt").open, false);
     assert.equal(elements.get("analyticsChoice").checked, false);
 
     elements.get("analyticsAccept").dispatchEvent(new Event("click"));
-    assert.equal(elements.get("analyticsBanner").hidden, true);
+    assert.equal(!elements.get("analyticsPrompt").open, true);
     assert.equal(preferences.get("shieldio-analytics-choice-v1"), "on");
     const measured = client.attempt(snapshot, false);
     measured.compileSucceeded();
@@ -219,14 +219,14 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
     elements.clear();
     const returning = createEditorAnalytics({ supported: true, context: () => snapshot });
     assert.equal(returning.enabled, false);
-    assert.equal(elements.get("analyticsBanner").hidden, true);
+    assert.equal(!elements.get("analyticsPrompt").open, true);
 
     preferences.clear();
     elements.clear();
     const firstVisit = createEditorAnalytics({ supported: true, context: () => snapshot });
     elements.get("analyticsDecline").dispatchEvent(new Event("click"));
     assert.equal(preferences.get("shieldio-analytics-choice-v1"), "off");
-    assert.equal(elements.get("analyticsBanner").hidden, true);
+    assert.equal(!elements.get("analyticsPrompt").open, true);
     assert.equal(firstVisit.enabled, false);
     assert.equal(submissions.length, 2);
   } finally {

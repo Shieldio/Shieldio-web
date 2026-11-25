@@ -394,15 +394,14 @@
 /* Basic needs one shared command row, with the project menu beside run actions. */
 .programming-page .programming-studio[data-tools="closed"] .programming-workspace {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(140px, 1fr) auto auto;
 }
 .programming-page .programming-studio[data-tools="closed"] .programming-toolbar { grid-column: 2; grid-row: 1; }
 .programming-page .programming-studio[data-tools="closed"] .programming-utilitybar { grid-column: 1; grid-row: 1; border: 0; }
-.programming-page .programming-studio[data-tools="closed"] #analyticsBanner { grid-column: 1 / -1; grid-row: 2; }
-.programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-column: 1 / -1; grid-row: 3; }
-.programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-column: 1 / -1; grid-row: 4; }
-.programming-page .programming-studio[data-tools="closed"] .programming-status { grid-column: 1 / -1; grid-row: 5; }
-.programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-column: 1 / -1; grid-row: 6; }
+.programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-column: 1 / -1; grid-row: 2; }
+.programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-column: 1 / -1; grid-row: 3; }
+.programming-page .programming-studio[data-tools="closed"] .programming-status { grid-column: 1 / -1; grid-row: 4; }
+.programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-column: 1 / -1; grid-row: 5; }
 .programming-page .programming-studio[data-tools="closed"] .programming-utilitybar .programming-popover { max-width: calc(100vw - 16px); width: max-content; }
 
 .programming-drag-hint { order: 1; color: var(--ink-soft); font-size: 11px; }
@@ -413,7 +412,32 @@
   .programming-page .programming-utilitybar .programming-boardbar { flex: 1 1 auto; gap: 4px 8px; }
 }
 
-.programming-analytics-settings { position: relative; }
+#projectMenu { position: relative; }
+.programming-utilitybar .programming-project-actions {
+  inset-inline-start: 0;
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2rem);
+  flex-direction: column;
+  align-items: stretch;
+}
+.programming-project-actions button { text-align: start; }
+@media (max-width: 560px) {
+  .programming-utilitybar #projectMenu { position: static; }
+}
+
+.programming-analytics-settings { position: relative; margin-inline-start: auto; }
+.programming-analytics-settings > summary { cursor: pointer; font-size: 11px; color: var(--ink-soft); }
+.programming-analytics-settings > .programming-analytics-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + .45rem);
+  z-index: 12;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+  font-size: .8rem;
+}
 .programming-analytics-panel {
   width: min(19rem, calc(100vw - 2rem));
   padding: 1rem;
@@ -458,40 +482,48 @@
 @media (max-width: 700px) {
   .programming-page .programming-studio[data-tools="closed"] .programming-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto;
+    grid-template-rows: auto auto auto minmax(140px, 1fr) auto auto;
   }
   .programming-page .programming-studio[data-tools="closed"] .programming-toolbar { grid-column: 1; grid-row: 1; }
   .programming-page .programming-studio[data-tools="closed"] .programming-utilitybar { grid-row: 2; }
-  .programming-page .programming-studio[data-tools="closed"] #analyticsBanner { grid-row: 3; }
-  .programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-row: 4; }
-  .programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-row: 5; }
-  .programming-page .programming-studio[data-tools="closed"] .programming-status { grid-row: 6; }
-  .programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-row: 7; }
+  .programming-page .programming-studio[data-tools="closed"] #usbCompatibility { grid-row: 3; }
+  .programming-page .programming-studio[data-tools="closed"] #blocksPanel { grid-row: 4; }
+  .programming-page .programming-studio[data-tools="closed"] .programming-status { grid-row: 5; }
+  .programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-row: 6; }
 }
 
 .programming-analytics-indicator:not(:empty)::before { content: " · "; }
 
-.programming-analytics-banner {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .45rem 1.2rem;
-  padding: .55rem .85rem;
-  border-block: 1px solid var(--line);
+
+.programming-analytics-prompt {
+  box-sizing: border-box;
+  width: min(29rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
   background: var(--surface);
   color: var(--ink);
-  font-size: .875rem;
-  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / .22);
 }
-.programming-analytics-banner h2 { margin: 0; font-size: .95rem; }
-.programming-analytics-banner p { display: inline; margin: 0; }
-.programming-analytics-banner a { white-space: nowrap; }
-.programming-analytics-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.programming-analytics-prompt::backdrop { background: rgb(7 16 19 / .55); }
+.programming-analytics-prompt img { display: block; margin: 0 auto .7rem; }
+.programming-analytics-prompt h2 {
+  margin: 0 0 .45rem;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.programming-analytics-prompt p { margin: 0 auto; max-width: 34ch; color: var(--ink-soft); font-size: .9rem; }
+.programming-analytics-prompt a { font-size: .78rem; }
+.programming-analytics-actions { display: grid; gap: .45rem; margin: 1.15rem 0 .65rem; }
 .programming-analytics-actions .btn {
-  min-height: 36px;
-  padding: .35rem .7rem;
+  width: 100%;
+  min-height: 42px;
+  padding: .45rem .65rem;
   border: 1px solid var(--line);
-  font-size: inherit;
+  font-size: .86rem;
 }

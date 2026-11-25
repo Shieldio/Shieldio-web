@@ -54,7 +54,7 @@ export function createEditorAnalytics({ context, supported }) {
   const dialog = byId("feedbackDialog");
   const form = byId("feedbackForm");
   const choice = byId("analyticsChoice");
-  const banner = byId("analyticsBanner");
+  const prompt = byId("analyticsPrompt");
   const indicator = byId("analyticsIndicator");
   const delivery = byId("analyticsDelivery");
   const feedbackAfterError = byId("feedbackAfterError");
@@ -77,7 +77,6 @@ export function createEditorAnalytics({ context, supported }) {
   byId("analyticsPrivacySignal").hidden = !privacySignal;
 
   function paintMeasurement() {
-    banner.hidden = privacySignal || preference !== null;
     choice.checked = optedIn;
     indicator.textContent = optedIn ? text("zapnuto", "on") : text("vypnuto", "off");
     const messages = {
@@ -137,6 +136,7 @@ export function createEditorAnalytics({ context, supported }) {
   function applyPreference(next, persist = false) {
     if (privacySignal || next === preference) return;
     preference = next;
+    if (preference !== null && prompt.open) prompt.close();
     optedIn = preference === "on";
     if (persist) {
       try { localStorage.setItem(PREFERENCE, preference); } catch {}
@@ -148,13 +148,8 @@ export function createEditorAnalytics({ context, supported }) {
     modeChanged();
   }
 
-  function chooseFromBanner(value) {
-    applyPreference(value, true);
-    byId("analyticsSettings").focus();
-  }
-
-  byId("analyticsAccept").addEventListener("click", () => chooseFromBanner("on"));
-  byId("analyticsDecline").addEventListener("click", () => chooseFromBanner("off"));
+  byId("analyticsAccept").addEventListener("click", () => applyPreference("on", true));
+  byId("analyticsDecline").addEventListener("click", () => applyPreference("off", true));
   choice.addEventListener("change", () => applyPreference(choice.checked ? "on" : "off", true));
   window.addEventListener("storage", event => {
     if (event.key === PREFERENCE || event.key === null) applyPreference(parsePreference(event.newValue));
@@ -267,6 +262,7 @@ export function createEditorAnalytics({ context, supported }) {
     }
   });
   paintMeasurement();
+  if (!privacySignal && preference === null) prompt.showModal?.();
   modeChanged();
   return { attempt, modeChanged, diagnostic, clearError() { lastError = null; feedbackAfterError.hidden = true; }, get enabled() { return optedIn; } };
 }

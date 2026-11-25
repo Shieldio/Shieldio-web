@@ -103,7 +103,7 @@ const flashLimit = () => selectedBoard() === "uno" ? UNO_FLASH_BYTES : NANO_FLAS
 const mode = () => $("codeTab").getAttribute("aria-selected") === "true" ? "code" : "blocks";
 const analyticsContext = () => ({ mode: toolsOpen ? "advanced" : "basic", editor: mode() });
 let analytics, countProgramBlocks;
-void import("./shieldio-analytics.mjs?v=20261125-consent").then(module => {
+void import("./shieldio-analytics.mjs?v=20261125-consent-dialog").then(module => {
   countProgramBlocks = module.countProgramBlocks;
   analytics = module.createEditorAnalytics({ context: analyticsContext, supported });
 }).catch(() => {});

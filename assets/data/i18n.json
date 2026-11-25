@@ -4973,8 +4973,8 @@
     "en": "Local storage holds language (<code>shieldio-lang</code>), theme (<code>shieldio-theme</code>), guide progress and options (<code>shieldio-guide-*</code>), blocks (<code>shieldio-workspace-v1*</code>), source code (<code>shieldio-source-v1*</code>) and editor panel width (<code>shieldio-blockly-split</code>). The code sets no automatic expiry. Entries remain until overwritten or the browser’s site data is cleared. Clearing it also removes saved work and progress. On a shared computer, export your work and clear site data afterwards."
   },
   "legal2026.privacy.cookies": {
-    "cs": "Volitelné statistiky editoru se odesílají po povolení v liště editoru nebo v nabídce Statistiky editoru. Souhlas i odmítnutí si editor pamatuje místně pod klíčem <code>shieldio-analytics-choice-v1</code>. Volbu lze kdykoli změnit v nabídce Statistiky editoru. Vypnutí zastaví další odesílání. Měříme režim, verzi, výsledky operací, kategorie chyb a počty typů bloků bez hodnot. Analytika nepoužívá trvalý identifikátor uživatele ani zařízení. IP adresu Cloudflare využívá při omezení četnosti požadavků a do analytické databáze ji nezapisujeme. Události uchováváme nejdéle 180 dní.",
-    "en": "Optional editor statistics are sent once allowed in the editor banner or in Editor statistics. The editor remembers both choices locally under <code>shieldio-analytics-choice-v1</code>. You can change your choice at any time in Editor statistics. Turning it off stops future collection. We measure mode, version, operation outcomes, error categories and counts by block type without block values. Analytics uses no persistent user or device identifier. Cloudflare uses the IP address for request rate limiting and we do not write it to the analytics database. Events are retained for up to 180 days."
+    "cs": "Volitelné statistiky editoru se odesílají po povolení v úvodním okně editoru nebo v nabídce Statistiky editoru. Souhlas i odmítnutí si editor pamatuje místně pod klíčem <code>shieldio-analytics-choice-v1</code>. Volbu lze kdykoli změnit v nabídce Statistiky editoru. Vypnutí zastaví další odesílání. Měříme režim, verzi, výsledky operací, kategorie chyb a počty typů bloků bez hodnot. Analytika nepoužívá trvalý identifikátor uživatele ani zařízení. IP adresu Cloudflare využívá při omezení četnosti požadavků a do analytické databáze ji nezapisujeme. Události uchováváme nejdéle 180 dní.",
+    "en": "Optional editor statistics are sent once allowed in the editor welcome dialog or in Editor statistics. The editor remembers both choices locally under <code>shieldio-analytics-choice-v1</code>. You can change your choice at any time in Editor statistics. Turning it off stops future collection. We measure mode, version, operation outcomes, error categories and counts by block type without block values. Analytics uses no persistent user or device identifier. Cloudflare uses the IP address for request rate limiting and we do not write it to the analytics database. Events are retained for up to 180 days."
   },
   "legal2026.privacy.editor_h": {
     "cs": "4. Editor a údaje v prohlížeči",
@@ -6841,16 +6841,16 @@
     "en": "You can report an editor issue without an account or enabling analytics. We use the description, category and any technical details from the preview to investigate the issue and keep them for up to 90 days. If the description inadvertently contains personal data, we process it under our legitimate interest in resolving the issue. Please leave personal data and source code out of the description."
   },
   "analytics.bannerTitle": {
-    "cs": "Pomoz vylepšit editor",
-    "en": "Help improve the editor"
+    "cs": "Jdeme programovat",
+    "en": "Let’s start coding"
   },
   "analytics.bannerDescription": {
-    "cs": "Sdílej výsledky kompilací a nahrávání a počty typů bloků. Kód programu se neodesílá.",
-    "en": "Share compilation and upload results and counts by block type. Your program code stays in your browser."
+    "cs": "Pomoz nám vylepšit Shieldio sdílením výsledků kompilací, nahrávání a počtů typů bloků. Kód programu se neodesílá.",
+    "en": "Help improve Shieldio by sharing compilation and upload results and counts by block type. Your program code stays in your browser."
   },
   "analytics.accept": {
-    "cs": "Povolit statistiky",
-    "en": "Allow statistics"
+    "cs": "Povolit statistiky a pokračovat",
+    "en": "Allow statistics and continue"
   },
   "analytics.decline": {
     "cs": "Pokračovat bez statistik",
