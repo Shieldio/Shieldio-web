@@ -1,5 +1,5 @@
 import { BLOCK_TYPES, EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES } from "../assets/js/shieldio-analytics-schema.mjs";
-import { renderControlCenter, statsCsv } from "./editor-control-center.mjs";
+import { renderControlCenter, renderOverview, statsCsv } from "./editor-control-center.mjs";
 
 const DAYS = 86400000;
 const MODES = ["basic", "advanced"];
@@ -190,11 +190,16 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       });
       return result.ok ? respond(null, 303, { Location: CONTROL + url.search }) : respond(null, result.status);
     }
-    if (![CONTROL, CONTROL + "statistics.csv"].includes(pathname)) return respond(null, 404);
+    if (![CONTROL, CONTROL + "overview", CONTROL + "statistics.csv"].includes(pathname)) return respond(null, 404);
     if (!["GET", "HEAD"].includes(request.method)) return respond(null, 405, { Allow: "GET, HEAD" });
     const summaryRequest = analyticsStore(env, dataset + ":events").fetch("https://storage.internal/summary", {
       method: "POST", body: JSON.stringify(filters),
     });
+    if (pathname === CONTROL + "overview") {
+      const stats = await (await summaryRequest).json();
+      return respond(request.method === "HEAD" ? null : renderOverview(stats, filters), 200,
+        { "Content-Type": "text/html; charset=utf-8" });
+    }
     if (pathname.endsWith(".csv")) {
       const stats = await (await summaryRequest).json();
       return respond(request.method === "HEAD" ? null : statsCsv(stats, filters), 200, {
@@ -206,7 +211,10 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
     });
     const [stats, reports] = await Promise.all([summaryRequest, reportsRequest].map(async result => (await result).json()));
     return respond(request.method === "HEAD" ? null : renderControlCenter(stats, reports, filters, dataset), 200,
-      { "Content-Type": "text/html; charset=utf-8" });
+      {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      });
   } catch {
     return respond("Služba je dočasně nedostupná.", 503, { "Retry-After": "60", "Content-Type": "text/plain; charset=utf-8" });
   }

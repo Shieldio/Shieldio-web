@@ -6,7 +6,7 @@ const knownTypes = new Set(BLOCK_TYPES);
 const byId = id => document.getElementById(id);
 const send = (path, data) => fetch(endpoint + path, {
   method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(data), credentials: "omit", keepalive: true,
+  body: JSON.stringify(data), credentials: "omit", keepalive: true, redirect: "error",
   signal: AbortSignal.timeout(10000),
 });
 
@@ -53,6 +53,8 @@ export function createEditorAnalytics({ context, supported }) {
   const dialog = byId("feedbackDialog");
   const form = byId("feedbackForm");
   const choice = byId("analyticsChoice");
+  const indicator = byId("analyticsIndicator");
+  const delivery = byId("analyticsDelivery");
   const feedbackAfterError = byId("feedbackAfterError");
   const include = byId("feedbackInclude");
   const preview = byId("feedbackDiagnostic");
@@ -64,17 +66,54 @@ export function createEditorAnalytics({ context, supported }) {
   let optedIn = false;
   let lastMode, lastError, draft, pending;
   let consentRevision = 0;
+  let lastDelivery = 0;
+  let deliveryState = "idle";
   let seenUnsupported = false;
   try { optedIn = !privacySignal && localStorage.getItem(PREFERENCE) === "on"; } catch {}
   choice.checked = optedIn;
   choice.disabled = privacySignal;
   byId("analyticsPrivacySignal").hidden = !privacySignal;
 
-  function events(items, id = crypto.randomUUID()) {
-    try {
-      if (!optedIn || !items.length) return;
-      void send("events", { id, version: EDITOR_VERSION, events: items }).catch(() => {});
-    } catch {}
+  function paintMeasurement() {
+    indicator.textContent = optedIn ? text("zapnuto", "on") : text("vypnuto", "off");
+    const messages = {
+      idle: ["Čekám na novou událost.", "Waiting for a new event."],
+      sending: ["Odesílám statistiku…", "Sending statistics…"],
+      stored: ["Statistika uložena. V Control Center se zobrazí do 15 sekund.", "Statistics saved. They will appear in Control Center within 15 seconds."],
+      rejected: ["Server statistiku nepřijal. Obnov editor a zkus nový pokus.", "The server rejected the statistics. Reload the editor and try again."],
+      offline: ["Statistiku se nepodařilo potvrdit. Zkontroluj připojení a zkus nový pokus.", "The statistics could not be confirmed. Check your connection and try again."],
+      limited: ["Server omezil příjem statistik. Zkus nový pokus za minutu.", "The server rate-limited statistics. Try again in a minute."],
+    };
+    delivery.hidden = !optedIn;
+    delivery.textContent = optedIn ? text(...messages[deliveryState]) : "";
+  }
+
+  async function deliver(items) {
+    if (!optedIn || !items.length) return;
+    const revision = consentRevision;
+    const sequence = ++lastDelivery;
+    const data = { id: crypto.randomUUID(), version: EDITOR_VERSION, events: items };
+    const permitted = () => optedIn && revision === consentRevision;
+    function update(state) {
+      if (!permitted() || sequence !== lastDelivery) return;
+      deliveryState = state;
+      paintMeasurement();
+    }
+    update("sending");
+    for (let attempt = 0; attempt < 2 && permitted(); attempt++) {
+      try {
+        const response = await send("events", data);
+        if (response.status === 204) { update("stored"); return; }
+        if (response.status === 429) { update("limited"); return; }
+        if (response.status < 500) { update("rejected"); return; }
+      } catch {}
+      if (attempt === 0 && permitted()) await new Promise(resolve => setTimeout(resolve, 750));
+    }
+    update("offline");
+  }
+
+  function events(items) {
+    void deliver(items).catch(() => {});
   }
 
   function modeChanged() {
@@ -99,6 +138,8 @@ export function createEditorAnalytics({ context, supported }) {
     } catch {}
     consentRevision++;
     lastMode = undefined;
+    deliveryState = "idle";
+    paintMeasurement();
     modeChanged();
   });
   window.addEventListener("storage", event => {
@@ -108,6 +149,8 @@ export function createEditorAnalytics({ context, supported }) {
     optedIn = choice.checked = next;
     consentRevision++;
     lastMode = undefined;
+    deliveryState = "idle";
+    paintMeasurement();
     modeChanged();
   });
 
@@ -131,6 +174,7 @@ export function createEditorAnalytics({ context, supported }) {
     const permittedAtStart = optedIn;
     let compileResult;
     let uploadResult;
+    let finished = false;
     function outcome(kind, category, stage, blocks) {
       return { ...snapshot, kind, ...(category ? { category, stage } : {}), ...(blocks ? { blocks } : {}) };
     }
@@ -145,6 +189,8 @@ export function createEditorAnalytics({ context, supported }) {
         if (upload) uploadResult = outcome("upload_error", category, stage);
       },
       finish() {
+        if (finished) return;
+        finished = true;
         if (permittedAtStart && revisionAtStart === consentRevision) events([compileResult, uploadResult].filter(Boolean));
       },
     };
@@ -180,7 +226,10 @@ export function createEditorAnalytics({ context, supported }) {
   feedbackAfterError.addEventListener("click", () => open(true));
   byId("feedbackClose").addEventListener("click", () => dialog.close());
   include.addEventListener("change", drawPreview);
-  document.addEventListener("shieldio-lang-change", () => { if (dialog.open) drawPreview(); });
+  document.addEventListener("shieldio-lang-change", () => {
+    paintMeasurement();
+    if (dialog.open) drawPreview();
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const description = byId("feedbackDescription").value.trim();
@@ -195,7 +244,7 @@ export function createEditorAnalytics({ context, supported }) {
     if (pending?.signature !== signature) pending = { signature, id: crypto.randomUUID() };
     try {
       const response = await send("reports", { ...data, id: pending.id, website: byId("feedbackWebsite").value });
-      if (response.ok) {
+      if (response.status === 204) {
         form.reset();
         drawPreview();
         pending = null;
@@ -211,6 +260,7 @@ export function createEditorAnalytics({ context, supported }) {
       submit.disabled = false;
     }
   });
+  paintMeasurement();
   modeChanged();
   return { attempt, modeChanged, diagnostic, clearError() { lastError = null; feedbackAfterError.hidden = true; }, get enabled() { return optedIn; } };
 }

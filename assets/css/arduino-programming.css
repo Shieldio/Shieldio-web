@@ -466,3 +466,5 @@
   .programming-page .programming-studio[data-tools="closed"] .programming-status { grid-row: 5; }
   .programming-page .programming-studio[data-tools="closed"] .programming-serial { grid-row: 6; }
 }
+
+.programming-analytics-indicator:not(:empty)::before { content: " · "; }

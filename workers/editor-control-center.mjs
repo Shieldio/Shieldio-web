@@ -3,6 +3,7 @@ import { BLOCK_TYPES, EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES } from "
 const dayMs = 86400000;
 const integer = new Intl.NumberFormat("cs-CZ");
 const czechPercent = new Intl.NumberFormat("cs-CZ", { style: "percent", maximumFractionDigits: 1 });
+const refreshTime = new Intl.DateTimeFormat("cs-CZ", { timeStyle: "medium", timeZone: "Europe/Prague" });
 const timestamp = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Prague" });
 const eventLabels = {
   compile_ok: "Úspěšná kompilace", compile_error: "Neúspěšná kompilace",
@@ -95,13 +96,12 @@ a{color:var(--accent)}summary{cursor:pointer;color:var(--accent)}small,.hint,.ch
 .card strong{font-size:1.8rem;display:block;font-variant-numeric:tabular-nums}.card p{color:var(--muted);font-size:.9rem}
 .table{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:.9rem}tr+tr,tbody{border-top:1px solid var(--line)}td,th{padding:.4rem .65rem;vertical-align:top}thead th{color:var(--muted)}
 .chart{height:8rem;display:flex;align-items:stretch;gap:1px;border-bottom:1px solid var(--line);margin-top:.5rem}.chart>div{flex:1;display:flex;gap:1px;align-items:end}.chart i{flex:1;background:var(--bar)}.chart-axis,.legend{display:flex;justify-content:space-between;gap:.25rem;font-size:.78rem;margin:.3rem 0 .6rem}.legend{justify-content:start;gap:1rem;flex-wrap:wrap}.legend i{display:inline-block;width:.65rem;height:.65rem;background:var(--bar);margin-right:.35rem;border-radius:.15rem}
+.overview-toolbar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-top:.75rem;font-size:.85rem;color:var(--muted)}
 .hint,.report,.block-chart{margin-block:.65rem}.tier{display:inline-block;color:var(--accent);min-width:2rem;text-align:center;border:1px solid var(--line);border-radius:1rem;font-weight:700}.report p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.45rem 0}.report form,.pagination{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.65rem}.report details{margin:.4rem 0}.report h3{margin:0;font-size:1rem}
 `;
 
-export function renderControlCenter(stats, reports, filters, dataset) {
+export function renderOverview(stats, filters) {
   const { totals, views, blockRanks } = calculateStats(stats);
-  const query = esc(filterQuery(filters));
-  const versions = [...new Set([EDITOR_VERSION, filters.version, ...stats.versions])].filter(Boolean).sort().reverse();
   const card = (kind, title) => `<article class="card"><h3>${title}</h3><strong>${pct(totals[kind + "_ok"], totals[kind + "_ok"] + totals[kind + "_error"])}</strong>
     <p>${integer.format(totals[kind + "_ok"])} úspěšných · ${integer.format(totals[kind + "_error"])} neúspěšných</p></article>`;
   const byCategory = new Map();
@@ -113,30 +113,8 @@ export function renderControlCenter(stats, reports, filters, dataset) {
   const errorList = Array.from(byCategory, ([category, items]) => ({
     category, items, count: items.reduce((sum, item) => sum + item.count, 0),
   })).sort((a, b) => b.count - a.count);
-  const reportHTML = reports.rows.map(report => {
-    const diagnostic = report.diagnostic ? JSON.parse(report.diagnostic) : null;
-    return `<article class="report"><h3>${esc(REPORT_CATEGORIES[report.category][0])} · ${reportStates[report.state]}</h3>
-      <small>${timestamp.format(report.ts)}</small><p>${esc(report.description)}</p>
-      ${diagnostic ? `<details><summary>Technické údaje</summary>
-        <p>${esc([diagnostic.version, modeLabel(diagnostic.mode), diagnostic.editor === "blocks" ? "Bloky" : "C++",
-          ERRORS[diagnostic.category]?.[0], STAGES[diagnostic.stage]?.[0]].filter(Boolean).join(" · "))}</p></details>` : ""}
-      <form method="post" action="/control-center/reports?${query}"><input type="hidden" name="id" value="${esc(report.id)}">
-        <label>Stav <select name="state">${Object.entries(reportStates).map(([state, label]) => option(state, label, report.state)).join("")}</select></label>
-        <button type="submit">Uložit stav</button></form></article>`;
-  }).join("");
   const green = ["var(--teal)", "var(--red)"], blue = ["var(--teal)", "var(--blue)"];
-  return `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shieldio Control Center</title><style>${css}</style><main>
-  <header><img src="/assets/icons/favicon.svg" alt=""><div><h1>Shieldio Control Center</h1><small>${dataset === "production" ? "Produkční data" : "Testovací data"} · období v UTC</small></div></header>
-  <form class="filters" action="/control-center/" method="get">
-    <label>Od<input type="date" name="from" value="${date(filters.from)}"></label>
-    <label>Do<input type="date" name="to" value="${date(filters.to - dayMs)}"></label>
-    <label>Režim<select name="mode">${option("", "Všechny", filters.mode)}${["basic", "advanced"].map(value => option(value, modeLabel(value), filters.mode)).join("")}</select></label>
-    <label>Verze editoru<select name="version">${option("", "Všechny", filters.version)}${versions.map(value => option(value, value, filters.version)).join("")}</select></label>
-    <label>Stav hlášení<select name="state">${option("", "Všechny", filters.state)}${Object.entries(reportStates).map(([value, label]) => option(value, label, filters.state)).join("")}</select></label>
-    ${filters.block ? `<input type="hidden" name="block" value="${esc(filters.block)}">` : ""}
-    <button type="submit">Použít filtry</button><a class="export" href="/control-center/statistics.csv?${query}">Export CSV</a>
-  </form>
+  return `<div id="analyticsOverview">
   <section><h2>Přehled</h2><div class="cards">
     ${card("upload", "Nahrávání")}${card("compile", "Kompilace")}
     <article class="card"><h3>Vstupy do režimů</h3><strong>${integer.format(totals.view)}</strong><p>Basic ${integer.format(views.basic)} · Advanced ${integer.format(views.advanced)}</p></article>
@@ -163,6 +141,39 @@ export function renderControlCenter(stats, reports, filters, dataset) {
       ${items.map(item => `<tr><td>${esc(STAGES[item.stage][0])}</td><td>${modeLabel(item.mode)}</td><td>${esc(item.version)}</td>
       <td>${integer.format(item.count)}</td><td>${timestamp.format(item.first)}</td><td>${timestamp.format(item.last)}</td></tr>`).join("")}</tbody></table></details>`).join("") :
       '<p class="hint">Ve vybraném období nejsou zaznamenané chyby.</p>'}</section>
+  </div>`;
+}
+
+export function renderControlCenter(stats, reports, filters, dataset) {
+  const query = esc(filterQuery(filters));
+  const versions = [...new Set([EDITOR_VERSION, filters.version, ...stats.versions])].filter(Boolean).sort().reverse();
+  const reportHTML = reports.rows.map(report => {
+    const diagnostic = report.diagnostic ? JSON.parse(report.diagnostic) : null;
+    return `<article class="report"><h3>${esc(REPORT_CATEGORIES[report.category][0])} · ${reportStates[report.state]}</h3>
+      <small>${timestamp.format(report.ts)}</small><p>${esc(report.description)}</p>
+      ${diagnostic ? `<details><summary>Technické údaje</summary>
+        <p>${esc([diagnostic.version, modeLabel(diagnostic.mode), diagnostic.editor === "blocks" ? "Bloky" : "C++",
+          ERRORS[diagnostic.category]?.[0], STAGES[diagnostic.stage]?.[0]].filter(Boolean).join(" · "))}</p></details>` : ""}
+      <form method="post" action="/control-center/reports?${query}"><input type="hidden" name="id" value="${esc(report.id)}">
+        <label>Stav <select name="state">${Object.entries(reportStates).map(([state, label]) => option(state, label, report.state)).join("")}</select></label>
+        <button type="submit">Uložit stav</button></form></article>`;
+  }).join("");
+  return `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shieldio Control Center</title><style>${css}</style>
+  <script type="module" src="/assets/js/shieldio-control-center.mjs?v=20261125-live"></script><main>
+  <header><img src="/assets/icons/favicon.svg" alt=""><div><h1>Shieldio Control Center</h1><small>${dataset === "production" ? "Produkční data" : "Testovací data"} · období v UTC</small></div></header>
+  <form class="filters" action="/control-center/" method="get">
+    <label>Od<input type="date" name="from" value="${date(filters.from)}"></label>
+    <label>Do<input type="date" name="to" value="${date(filters.to - dayMs)}"></label>
+    <label>Režim<select name="mode">${option("", "Všechny", filters.mode)}${["basic", "advanced"].map(value => option(value, modeLabel(value), filters.mode)).join("")}</select></label>
+    <label>Verze editoru<select name="version">${option("", "Všechny", filters.version)}${versions.map(value => option(value, value, filters.version)).join("")}</select></label>
+    <label>Stav hlášení<select name="state">${option("", "Všechny", filters.state)}${Object.entries(reportStates).map(([value, label]) => option(value, label, filters.state)).join("")}</select></label>
+    ${filters.block ? `<input type="hidden" name="block" value="${esc(filters.block)}">` : ""}
+    <button type="submit">Použít filtry</button><a class="export" href="/control-center/statistics.csv?${query}">Export CSV</a>
+  </form>
+  <div class="overview-toolbar"><p id="analyticsUpdated">Aktualizováno <time datetime="${new Date().toISOString()}">${refreshTime.format(Date.now())}</time></p>
+    <a id="refreshAnalytics" href="/control-center/?${query}">Aktualizovat metriky</a></div>
+  ${renderOverview(stats, filters)}
   <section id="reports"><h2>Nahlášené problémy</h2>${reportHTML || '<p class="hint">Výběru neodpovídají žádná hlášení.</p>'}
     <div class="pagination">${filters.page > 1 ? `<a href="/control-center/?${esc(filterQuery(filters, { page: filters.page - 1 }))}#reports">Předchozí</a>` : ""}
     ${reports.more && filters.page < 500 ? `<a href="/control-center/?${esc(filterQuery(filters, { page: filters.page + 1 }))}#reports">Další</a>` : ""}</div></section>

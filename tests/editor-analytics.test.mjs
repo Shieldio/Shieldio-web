@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { EDITOR_VERSION, BLOCK_TYPES } from "../assets/js/shieldio-analytics-schema.mjs";
-import { classifyError, countProgramBlocks } from "../assets/js/shieldio-analytics.mjs";
+import { classifyError, countProgramBlocks, createEditorAnalytics } from "../assets/js/shieldio-analytics.mjs";
 import { EditorAnalyticsStore, readFilters, validateEventBatch, handleEditorAnalytics } from "../workers/editor-analytics.mjs";
 import { calculateStats } from "../workers/editor-control-center.mjs";
 
@@ -128,6 +128,7 @@ test("reports work independently, dashboard and export require auth, and states 
   assert.equal((await f.submit("reports", report)).status, 204);
   assert.equal((await f.request("/control-center/")).status, 401);
   assert.equal((await f.request("/control-center/statistics.csv")).status, 401);
+  assert.equal((await f.request("/control-center/overview")).status, 401);
   const headers = { Authorization: f.authorization };
   const dashboard = await f.request("/control-center/", { headers });
   assert.equal(dashboard.status, 200);
@@ -153,5 +154,62 @@ test("retention cleans reports, events and linked block counts", async () => {
   await reports.object.alarm();
   for (const [instance, table] of [[analytics, "events"], [analytics, "blocks"], [reports, "reports"]]) {
     assert.equal(instance.db.prepare("SELECT COUNT(*) AS count FROM " + table).get().count, 0);
+  }
+});
+
+test("the opted-in client reports a confirmed delivery and the authenticated overview reads it immediately", async () => {
+  const f = fixture();
+  const elements = new Map();
+  const document = Object.assign(new EventTarget(), {
+    documentElement: { lang: "cs" },
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, new EventTarget());
+      return elements.get(id);
+    },
+  });
+  const window = new EventTarget();
+  const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const submissions = [];
+  const responses = [];
+  const fetch = (url, init) => {
+    const data = JSON.parse(init.body);
+    submissions.push(data);
+    const response = f.submit("events", data);
+    responses.push(response);
+    return response;
+  };
+  const globals = { document, window, localStorage, fetch, navigator: {} };
+  const original = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { value, configurable: true });
+  try {
+    const snapshot = { mode: "basic", editor: "blocks" };
+    const client = createEditorAnalytics({ supported: true, context: () => snapshot });
+    const unmeasured = client.attempt(snapshot, false);
+    unmeasured.compileSucceeded();
+    unmeasured.finish();
+    assert.equal(submissions.length, 0);
+
+    const choice = elements.get("analyticsChoice");
+    choice.checked = true;
+    choice.dispatchEvent(new Event("change"));
+    const measured = client.attempt(snapshot, false);
+    measured.compileSucceeded();
+    measured.finish();
+    measured.finish();
+    await Promise.all(responses);
+
+    assert.deepEqual(submissions.map(batch => batch.events[0].kind), ["view", "compile_ok"]);
+    assert.match(elements.get("analyticsDelivery").textContent, /Statistika uložena/);
+    const response = await f.request("/control-center/overview", { headers: { Authorization: f.authorization } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    const fragment = await response.text();
+    assert.match(fragment, /Kompilace<\/h3><strong>100/);
+    assert.doesNotMatch(fragment, /Nahlášené problémy/);
+  } finally {
+    for (const [key, descriptor] of Object.entries(original)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
   }
 });
