@@ -138,7 +138,7 @@
 .creative-code { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
 .creative-dock { height: 100%; }
 .creative-dock-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 290px); grid-template-rows: minmax(0, 1fr); align-items: start; gap: 10px; }
-.creative-editor-actions { display: inline-flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap; gap: 7px; }
+.creative-editor-actions { display: inline-flex; flex: 0 1 auto; align-items: center; flex-wrap: wrap; gap: 5px; }
 .creative-panel {
   grid-area: 1 / 2;
   min-width: 0;
@@ -200,3 +200,10 @@
 
 /* The dock disappears entirely when the editor takes over the screen. */
 .programming-focus .creative-dock { display: block; }
+
+.creative-mobile-save { display: none; }
+@media (max-width: 700px) {
+  .creative-mobile-save { display: contents; }
+  .creative-desktop-save { display: none !important; }
+  .creative-editor-actions:not(:has(.creative-panel-toggle, a, .creative-edit-status:not(:empty))) { display: none; }
+}

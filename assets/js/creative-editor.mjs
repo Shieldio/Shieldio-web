@@ -34,7 +34,7 @@ function start() {
   else if (context.project === "casomira") adapter.restore({ tools: true, mode: "code" });
   const defaultTitle = () => record?.title || pick(project?.title || idea?.[0] || ["Můj výtvor", "My creation"]);
 
-  function persist(title = defaultTitle(), finish = false, reflection = null) {
+  function persist(title = defaultTitle(), finish, reflection = null) {
     if (!blocks && document.querySelector("#codeTab")?.getAttribute("aria-selected") !== "true") {
       notify.textContent = t("Editor bloků se nenačetl.", "The blocks editor did not load.");
       return false;
@@ -44,7 +44,7 @@ function start() {
       const id = entry.id || crypto.randomUUID();
       const next = {
         id, title, ...context, checked: [...checked],
-        done: finish || Boolean(record?.done), report: reflection || record?.report || null,
+        done: finish ?? Boolean(record?.done), report: reflection || record?.report || null,
         mode: snapshot.mode, tools: snapshot.tools, board: snapshot.board, libraries: snapshot.libraries,
         preview: snapshot.preview, updated: Date.now()
       };
@@ -83,6 +83,11 @@ function start() {
     const status = el("p", { class: "creative-edit-status", role: "status" });
     const choices = new Map();
     const questions = new Map();
+    const done = el("input", { type: "checkbox" });
+    if (!lesson) {
+      done.checked = Boolean(record?.done);
+      form.append(el("label", { class: "creative-check" }, done, t("Označit jako hotové", "Mark as finished")));
+    }
     if (finish && lesson) {
       const fields = el("fieldset", {}, el("legend", {}, t("Co jsem v programu použil?", "What did I use?")));
       for (const [key, label] of Object.entries(capabilities)) {
@@ -117,7 +122,7 @@ function start() {
         used: [...choices].filter(([, input]) => input.checked).map(([id]) => id),
         answers: Object.fromEntries([...questions].map(([key, input]) => [key, input.value.trim()]))
       } : null;
-      if (!persist(title, finish, report)) {
+      if (!persist(title, lesson ? (finish || undefined) : done.checked, report)) {
         status.textContent = notify.textContent;
         return;
       }
@@ -145,19 +150,21 @@ function start() {
 
   function renderActions(focus) {
     const save = button(t("Uložit výtvor", "Save creation"), () => showDialog(false), "blockly-toggle-code");
-    const finish = button(lesson ? t("Dokončit a vysvětlit", "Finish and explain")
-      : t("Označit jako hotové", "Mark as finished"), () => showDialog(true), "blockly-toggle-code");
+    save.classList.add("creative-desktop-save");
+    const mobileSave = button(t("Uložit výtvor", "Save creation"), () => {
+      document.querySelector("#projectMenu").open = false;
+      showDialog(false);
+    }, "blockly-toggle-code");
+    document.querySelector("#creativeMobileSave").replaceChildren(mobileSave);
     const task = button(project ? t("Zadání projektu", "Project brief") : t("Můj nápad", "My idea"), toggle, "blockly-toggle-code creative-panel-toggle");
     task.setAttribute("aria-controls", panel.id);
     task.setAttribute("aria-expanded", String(open));
     actions.replaceChildren(hasContext ? task : "", save,
-      lesson ? "" : finish,
       record?.report ? link(t("Výstup pro učitele", "Report for teacher"), href(creationsPath,{ report: record.id })) : "",
       notify);
     if (record?.report) actions.querySelector("a")?.setAttribute("data-report", "");
     if (focus === "panel") task.focus();
     if (focus === "save") save.focus();
-    if (focus === "finish" && !lesson) finish.focus();
   }
 
   function renderPanel() {

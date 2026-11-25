@@ -46,7 +46,7 @@ for path,html in PAGES.items():
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>',html,re.S):
         try:json.loads(block)
         except ValueError as e:errors.append(f'{path}: invalid JSON-LD {e}')
-    if not p.redirect and p.footer and not re.search(r'<nav class="footer-nav">[\s\S]*?/instructions/blokovy-editor.html[\s\S]*?</nav>',html):errors.append(f'{path}: footer has no programming link')
+    if not p.redirect and p.footer and not re.search(r'<nav class="footer-nav"[^>]*>[\s\S]*?/instructions/blokovy-editor.html[\s\S]*?</nav>',html):errors.append(f'{path}: footer has no programming link')
     if not p.redirect and re.search(r'href="(?:https?://)?(?:ide\.)?mblock\.cc',html):errors.append(f'{path}: primary link still leads to mBlock')
 
 for path,html in PAGES.items():
