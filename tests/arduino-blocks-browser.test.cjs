@@ -143,6 +143,12 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.locator('#creativePanel').getByRole('button',{name:'Skrýt',exact:true}).click();
   assert.ok(await page.locator('#creativePanel').isHidden());
   await page.getByRole('button',{name:'Zadání projektu',exact:true}).click();
+  await page.evaluate(() => {
+    const ws = Blockly.getMainWorkspace();
+    const root = ws.getBlocksByType('shieldio_loop', false)[0];
+    const led = Blockly.serialization.blocks.append({type:'shieldio_led'}, ws);
+    root.getInput('LOOP').connection.connect(led.previousConnection);
+  });
   await page.locator('#creativePanel input').first().check();
   assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'1');
   await page.getByRole('button',{name:'Uložit výtvor',exact:true}).first().click();
@@ -164,6 +170,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByText('Stisk změní světla.',{exact:true}).waitFor();
   assert.ok(await page.getByText('Průjezd',{exact:true}).isVisible());
   await page.getByRole('link',{name:'← Moje výtvory'}).click();
+  await page.locator('.creative-card').nth(1).waitFor();
   assert.equal(await page.locator('.creative-card').count(),2);
   await page.getByRole('button',{name:'Školní',exact:true}).click();
   assert.equal(await page.locator('.creative-card').count(),1);
@@ -171,9 +178,14 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('button',{name:'Duplikovat',exact:true}).click();
   assert.equal(await page.locator('.creative-card').count(),2);
   await page.getByRole('button',{name:'Vlastní',exact:true}).click();
+  await page.getByText('Další akce',{exact:true}).click();
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Stáhnout bloky',exact:true}).click();
+  assert.match((await downloadEvent).suggestedFilename(), /\.shieldio\.json$/);
   await page.getByRole('link',{name:'Otevřít a upravit'}).click();
   await page.locator('#creativePanel progress').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('work'),projectWork);
+  assert.equal(await page.evaluate(() => Blockly.getMainWorkspace().getBlocksByType('shieldio_led',false).length),1);
   assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'1');
   await page.goto(url);
   await page.getByRole('button',{name:'Uložit výtvor',exact:true}).waitFor();
