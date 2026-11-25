@@ -1,10 +1,18 @@
 name: Ověřit interní bezpečnostní metadata Cloudflare
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/cloudflare-security-status.mjs'
+      - '.github/workflows/audit-cloudflare.yml'
 permissions:
   contents: read
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
   audit:
+    needs: security
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
