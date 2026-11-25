@@ -193,7 +193,7 @@
   body:has(.creative-report) :is(.topbar, footer, .creative-no-print, .back-to-top, .site-progress) { display: none !important; }
   .creative-report { color: #000; background: #fff; width: 100%; padding: 0; }
   .creative-report .creative-hero h1 { font-size: 27pt; }
-  .creative-report .creative-eyebrow { color: #000; }
+  .creative-report .creative-eyebrow, .creative-report .creative-pills li { color: #000; background: #fff; }
   .creative-report .creative-section { margin-top: 20px; }
   .creative-report .creative-code { color: #000; background: #fff; font-size: 8pt; }
 }

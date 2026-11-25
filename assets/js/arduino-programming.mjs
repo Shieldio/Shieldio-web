@@ -374,7 +374,7 @@ window.addEventListener("shieldio:request-pro", () => setTools(true));
 window.addEventListener("shieldio:project-import", () => {importedProject=true;paintProject();});
 
 function boardTargetChanged(syncProfile = true) {
-  window.dispatchEvent(new Event("shieldio:work-change"));
+  if (window.SHIELDIO_CREATIVE_ENTRY?.id) window.dispatchEvent(new Event("shieldio:work-change"));
   cached=null;$("downloadHexBtn").disabled=true;clearMemory();clearCompilerErrors();
   const board=selectedBoard(), family=$("boardSelect").value || "red";
   $("bootloaderSelect").disabled = busy || board === "uno";
@@ -485,7 +485,7 @@ function switchMode(next) {
   codePanel.hidden = !isCode;
   if (!isCode) window.SHIELDIO_EDITOR?.resize();
   invalidate();updateSourcePosition();paintProject();
-  window.dispatchEvent(new Event("shieldio:work-change"));
+  if (window.SHIELDIO_CREATIVE_ENTRY?.id) window.dispatchEvent(new Event("shieldio:work-change"));
   $("clearProjectBtn").textContent=t(isCode?"clearCode":"clearBlocks");
 }
 $("blocksTab").addEventListener("click", () => switchMode("blocks"));
@@ -903,7 +903,7 @@ function paintLibraries() {
   });
 }
 function librariesChanged() {
-  window.dispatchEvent(new Event("shieldio:work-change"));
+  if (window.SHIELDIO_CREATIVE_ENTRY?.id) window.dispatchEvent(new Event("shieldio:work-change"));
   cached=null;$("downloadHexBtn").disabled=true;clearMemory();status("changed");paintLibraries();
 }
 $("addLibraryBtn").addEventListener("click", () => $("libraryFolderInput").click());

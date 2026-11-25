@@ -49,7 +49,11 @@ function start() {
         preview: snapshot.preview, updated: Date.now()
       };
       if (reflection) next.report = { ...reflection, title, preview: snapshot.preview, checked: [...checked] };
-      saveWork(localStorage, next, blocks?.getProjectState() || null, snapshot.source);
+      const blockState = blocks?.getProjectState() || null;
+      if (blockState && JSON.stringify(blockState).length > window.SHIELDIO_BLOCK_PROJECT.LIMITS.bytes) {
+        throw Error("Blocks exceed the editor’s import limit");
+      }
+      saveWork(localStorage, next, blockState, snapshot.source);
       if (!entry.id) {
         history.replaceState(null, "", workHref(next));
         entry.id = id;
@@ -67,13 +71,18 @@ function start() {
   function scheduleSave() {
     if (!record) return;
     clearTimeout(timer);
-    timer = setTimeout(() => persist(), 300);
+    timer = setTimeout(() => { timer = null; persist(); }, 300);
   }
   for (const event of ["shieldio:code-change", "shieldio:work-change", "shieldio:project-import"]) {
     window.addEventListener(event, scheduleSave);
   }
   document.querySelector("#arduinoSource").addEventListener("input", scheduleSave);
-  window.addEventListener("pagehide", () => { if (record) { clearTimeout(timer); persist(); } });
+  window.addEventListener("pagehide", () => {
+    if (timer == null) return;
+    clearTimeout(timer);
+    timer = null;
+    persist();
+  });
 
   function showDialog(finish) {
     const heading = el("h2", { id: "creativeDialogTitle" }, finish && lesson
