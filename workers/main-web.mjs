@@ -1,3 +1,5 @@
+import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
+export { EditorAnalyticsStore };
 import { handleMcpRequest } from "./mcp-server.mjs";
 import { accessConfigured, verifyAccessAssertion } from "./access-auth.mjs";
 // Serves Markdown to agents while keeping the original HTML for browsers.
@@ -229,6 +231,8 @@ function varyAccept(headers) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const analytics = await handleEditorAnalytics(request, env, url);
+    if (analytics) return analytics;
     // Keep Learn beta, compiler sources and ESP32 Studio off this public deployment.
     if (NONPUBLIC_PATH.test(url.pathname) || INTERNAL_ASSET.test(url.pathname)) return deniedAsset();
     // Auth.md discovery for public, anonymous agent access. Pin Markdown MIME

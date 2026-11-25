@@ -101,6 +101,13 @@ let sourceStorageKey = "shieldio-source-v1" + (exampleId ? ":example:" + example
 const selectedBoard = () => $("boardSelect").value === "uno" ? "uno" : "nano";
 const flashLimit = () => selectedBoard() === "uno" ? UNO_FLASH_BYTES : NANO_FLASH_BYTES;
 const mode = () => $("codeTab").getAttribute("aria-selected") === "true" ? "code" : "blocks";
+const analyticsContext = () => ({ mode: toolsOpen ? "advanced" : "basic", editor: mode() });
+let analytics, countProgramBlocks;
+void import("./shieldio-analytics.mjs?v=20261125-analytics").then(module => {
+  countProgramBlocks = module.countProgramBlocks;
+  analytics = module.createEditorAnalytics({ context: analyticsContext, supported });
+}).catch(() => {});
+
 const source = () => mode() === "code" ? sourceInput.value : window.SHIELDIO_EDITOR?.getCode() || "";
 
 const serialMonitor = new SerialMonitor({
@@ -350,6 +357,7 @@ function setTools(open) {
     $("boardSelect").value = proBoard;
   }
   toolsOpen = open;
+  analytics?.modeChanged();
   $("serialPlotterPanel").hidden = !open;
   window.SHIELDIO_EDITOR?.setExperienceMode?.(open ? "pro" : "simple");
   window.SHIELDIO_EDITOR?.setBoard?.(selectedBoard());
@@ -675,7 +683,10 @@ $("connectBoardBtn").addEventListener("click", async () => {
   }
   setBusy(true); controller = new AbortController();
   try { await selectPort(); }
-  catch (error) { if (error.name === "NotFoundError") status("noPort"); else showError(error); }
+  catch (error) {
+    if (error.name === "NotFoundError") status("noPort");
+    else { analytics?.diagnostic(error, "connect"); showError(error); }
+  }
   finally { setBusy(false); controller = null; }
 });
 if (supported) navigator.serial.addEventListener("disconnect", event => {
@@ -684,6 +695,7 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
   serialStatusKey = "serialError";
   void serialMonitor.stop().catch(() => {}).finally(paintSerial);
   controller?.abort();
+  if (!controller) analytics?.diagnostic(new Error("SERIAL_DISCONNECTED"), "connect");
   status("SERIAL_DISCONNECTED", true);
 });
 
@@ -699,7 +711,7 @@ function compileInWorker(text, signal) {
     worker.postMessage({ source: text, libraries, board: selectedBoard() });
   });
 }
-async function compile(signal) {
+async function compile(signal, onBuild) {
   const text = source(), board = selectedBoard();
   lastCompile={source:text,mode:mode()};
   if (mode() === "blocks" && !window.SHIELDIO_EDITOR) throw new Error("codeUnavailable");
@@ -709,6 +721,7 @@ async function compile(signal) {
     const result=cached.result,oled=result.oledBufferBytes??(/Adafruit_SSD1306\.h/.test(text)?1024:0);
     memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oled,oled};status("compiled");return result;
   }
+  onBuild();
   status("compiling");
   $("uploadProgress").removeAttribute("value");
   const result = await compileInWorker(text, signal);
@@ -740,6 +753,16 @@ function showError(error) {
 async function run(upload) {
   if (busy || serialChanging || serialSending || (upload && !supported)) return;
   let resumeSerial = false, uploaded = false;
+  let attempt, freshBuild = false, stage = "connect";
+  try {
+    analytics?.clearError();
+    if (analytics) {
+      const snapshot = analyticsContext();
+      const blockCounts = upload && analytics.enabled && snapshot.editor === "blocks" ?
+        (window.SHIELDIO_EDITOR?.getBlockCounts?.(countProgramBlocks) || {}) : undefined;
+      attempt = analytics.attempt(snapshot, upload, blockCounts);
+    }
+  } catch {}
   uploadRequested = upload;
   clearCompilerErrors();lastCompile=null;
   setBusy(true);
@@ -751,7 +774,10 @@ async function run(upload) {
       try { if (!await selectPort()) return; }
       catch (error) { if (error.name === "NotFoundError") { status("noPort"); return; } throw error; }
     }
-    const result = await compile(controller.signal);
+    stage = "compile";
+    const result = await compile(controller.signal, () => { freshBuild = true; });
+    if (freshBuild) attempt?.compileSucceeded();
+    stage = "connect";
     if (upload) {
       controller.signal.throwIfAborted();
       resumeSerial = serialMonitor.active || (!toolsOpen && $("serialMonitorPanel").open);
@@ -760,10 +786,12 @@ async function run(upload) {
         serialStatusKey = "serialPaused"; paintSerial();
       }
       controller.signal.throwIfAborted();
+      stage = "upload";
       await flashArduino(selectedPort, result.hex, {
         board: selectedBoard(),
         baudRate: selectedBoard() === "uno" ? 115200 : Number($("bootloaderSelect").value), signal: controller.signal,
         onProgress: (phase, percent) => {
+          if (["reset", "write", "verify"].includes(phase)) stage = phase;
           const progress=phase==="write"?percent/2:phase==="verify"?50+percent/2:phase==="done"?100:null;
           if (progress===null) $("uploadProgress").removeAttribute("value");
           else $("uploadProgress").value=progress;
@@ -771,9 +799,19 @@ async function run(upload) {
         },
       });
       uploaded = true;
+      attempt?.uploadSucceeded();
     }
-  } catch (error) { showError(controller.signal.aborted && !disconnected ? new Error("CANCELLED") : error); }
-  finally {
+  } catch (error) {
+    const failure = controller.signal.aborted ? new Error(disconnected ? "SERIAL_DISCONNECTED" : "CANCELLED") : error;
+    try {
+      if (disconnected && stage === "compile") {
+        if (upload) attempt?.failed(failure, "connect");
+        else analytics?.diagnostic(failure, "connect");
+      } else attempt?.failed(failure, stage);
+    } catch {}
+    showError(controller.signal.aborted && !disconnected ? failure : error);
+  } finally {
+    try { attempt?.finish(); } catch {}
     if (resumeSerial && uploaded && selectedPort && !disconnected) {
       try { await startSerial(); } catch { serialStatusKey = "serialError"; }
     }
@@ -786,6 +824,7 @@ $("cancelBuildBtn").addEventListener("click", () => controller?.abort());
 
 const emptySketch = "void setup() {\n}\n\nvoid loop() {\n}\n";
 function resetResults() {
+  analytics?.clearError();
   cached=null;lastCompile=null;clearMemory();clearCompilerErrors();
   $("downloadHexBtn").disabled=true;$("compilerDetails").hidden=true;
   $("compilerLog").textContent="";status("ready");updateSourcePosition();

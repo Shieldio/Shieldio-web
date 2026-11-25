@@ -4909,8 +4909,8 @@
     "en": "Rules for the website and educational materials. Updated 3 November 2026."
   },
   "legal2026.privacy.summary": {
-    "cs": "Pro čtení návodů nepotřebuješ účet. Když odešleš formulář, údaje odejdou přes Web3Forms, abychom mohli vyřídit zprávu. Editor ukládá práci v tomto prohlížeči; kompilace probíhá místně. Externí služby ale při načítání webu nebo nástrojů dostávají technické údaje o připojení.",
-    "en": "You do not need an account to read the guides. When you submit a form, its data goes through Web3Forms so we can handle your message. The editor saves work in this browser and compiles locally. External services still receive technical connection data when the website or tools load."
+    "cs": "Pro čtení návodů nepotřebuješ účet. Kontaktní formulář používá Web3Forms. Hlášení z editoru zpracováváme přes Cloudflare. Editor ukládá rozpracovaný program v prohlížeči a kompiluje ho místně. Externí služby při načítání webu nebo nástrojů dostávají technické údaje o připojení.",
+    "en": "You can read the guides without an account. The contact form uses Web3Forms. Editor reports are processed through Cloudflare. The editor saves your work in the browser and compiles it locally. External services receive technical connection data when loading the website or its tools."
   },
   "legal2026.privacy.toc": {
     "cs": "<a href=\"#formulare\">Formuláře</a> · <a href=\"#editor\">Editor a úložiště</a> · <a href=\"#dodavatele\">Dodavatelé a uchování</a> · <a href=\"#prava\">Vaše práva</a>",
@@ -4973,8 +4973,8 @@
     "en": "Local storage holds language (<code>shieldio-lang</code>), theme (<code>shieldio-theme</code>), guide progress and options (<code>shieldio-guide-*</code>), blocks (<code>shieldio-workspace-v1*</code>), source code (<code>shieldio-source-v1*</code>) and editor panel width (<code>shieldio-blockly-split</code>). The code sets no automatic expiry. Entries remain until overwritten or the browser’s site data is cleared. Clearing it also removes saved work and progress. On a shared computer, export your work and clear site data afterwards."
   },
   "legal2026.privacy.cookies": {
-    "cs": "Ve zdrojovém kódu webu nejsou aktivní reklamní ani analytické skripty. Místní ukládání slouží výše popsaným funkcím webu. Podle <a href=\"https://uoou.gov.cz/verejnost/qa-otazky-a-odpovedi/cookies\">ÚOOÚ</a> se pravidla pro cookies vztahují i na localStorage; výjimka ze souhlasu závisí na nezbytnosti konkrétního účelu. Používání webu není souhlas.",
-    "en": "The website source contains no active advertising or analytics scripts. Local storage supports the website features described above. Under <a href=\"https://uoou.gov.cz/verejnost/qa-otazky-a-odpovedi/cookies\">ÚOOÚ guidance</a>, cookie rules also apply to localStorage; exemption from consent depends on necessity for the specific purpose. Website use is not consent."
+    "cs": "Volitelné statistiky editoru se odesílají až po zapnutí v nabídce Statistiky editoru. Volbu ukládáme místně pod klíčem <code>shieldio-analytics-choice-v1</code>. Vypnutím se uložená volba odstraní a další odesílání se zastaví. Měříme režim, verzi, výsledky operací, kategorie chyb a počty typů bloků bez hodnot. Analytika nepoužívá trvalý identifikátor uživatele ani zařízení. IP adresu Cloudflare využívá při omezení četnosti požadavků a do analytické databáze ji nezapisujeme. Události uchováváme nejdéle 180 dní.",
+    "en": "Optional editor statistics are sent only when enabled in Editor statistics. The choice is stored locally under <code>shieldio-analytics-choice-v1</code>. Turning it off removes the stored choice and stops future collection. We measure mode, version, operation outcomes, error categories and counts by block type without block values. Analytics uses no persistent user or device identifier. Cloudflare uses the IP address for request rate limiting and we do not write it to the analytics database. Events are retained for up to 180 days."
   },
   "legal2026.privacy.editor_h": {
     "cs": "4. Editor a údaje v prohlížeči",
@@ -6763,5 +6763,81 @@
   "beta.productEntry": {
     "cs": "Jak vést beta testování RED",
     "en": "How to lead a RED beta pilot"
+  },
+  "analytics.open": {
+    "cs": "Nahlásit chybu",
+    "en": "Report an issue"
+  },
+  "analytics.related": {
+    "cs": "Nahlásit tuto chybu",
+    "en": "Report this error"
+  },
+  "analytics.settings": {
+    "cs": "Statistiky editoru",
+    "en": "Editor statistics"
+  },
+  "analytics.category": {
+    "cs": "Kategorie problému",
+    "en": "Issue category"
+  },
+  "analytics.upload": {
+    "cs": "Nahrávání do desky",
+    "en": "Board upload"
+  },
+  "analytics.compile": {
+    "cs": "Kompilace",
+    "en": "Compilation"
+  },
+  "analytics.blocks": {
+    "cs": "Bloky",
+    "en": "Blocks"
+  },
+  "analytics.interface": {
+    "cs": "Ovládání editoru",
+    "en": "Editor interface"
+  },
+  "analytics.other": {
+    "cs": "Jiný problém",
+    "en": "Other issue"
+  },
+  "analytics.description": {
+    "cs": "Co se stalo?",
+    "en": "What happened?"
+  },
+  "analytics.noPersonal": {
+    "cs": "Popiš postup a výsledek. Vynech jména, kontakty, identifikátory zařízení a zdrojový kód.",
+    "en": "Describe the steps and result. Leave out names, contact details, device identifiers and source code."
+  },
+  "analytics.diagnostic": {
+    "cs": "Přiložit technické údaje z náhledu",
+    "en": "Include the technical details shown in the preview"
+  },
+  "analytics.close": {
+    "cs": "Zavřít",
+    "en": "Close"
+  },
+  "analytics.submit": {
+    "cs": "Odeslat hlášení",
+    "en": "Send report"
+  },
+  "analytics.optIn": {
+    "cs": "Sdílet anonymní statistiky používání editoru",
+    "en": "Share anonymous editor usage statistics"
+  },
+  "analytics.optInfo": {
+    "cs": "Měří výsledky kompilací a nahrávání, režim a počty typů bloků. Nastavení můžeš kdykoli vypnout.",
+    "en": "Measures compilation and upload results, editor mode, and counts by block type. You can turn it off at any time."
+  },
+  "analytics.signal": {
+    "cs": "Prohlížeč požaduje vypnutí volitelného měření.",
+    "en": "Your browser requests that optional tracking stay off."
+  },
+  "analytics.privacy": {
+    "cs": "Ochrana údajů",
+    "en": "Privacy policy"
+  },
+  "legal2026.privacy.editorReports": {
+    "cs": "Pro ruční hlášení chyby v editoru nepotřebuješ účet ani zapnutou analytiku. Popis, kategorii a případné technické údaje z náhledu používáme k vyřešení chyby a uchováváme nejdéle 90 dní. Pokud popis omylem obsahuje osobní údaje, zpracováváme je z oprávněného zájmu na vyřešení hlášení. Do popisu prosím neuváděj osobní údaje ani zdrojový kód.",
+    "en": "You can report an editor issue without an account or enabling analytics. We use the description, category and any technical details from the preview to investigate the issue and keep them for up to 90 days. If the description inadvertently contains personal data, we process it under our legitimate interest in resolving the issue. Please leave personal data and source code out of the description."
   }
 }

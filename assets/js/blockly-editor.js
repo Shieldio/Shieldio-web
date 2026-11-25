@@ -295,6 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusEl = document.getElementById("editorStatus");
   let generationError = null;
   window.SHIELDIO_EDITOR = {
+    getBlockCounts: count => count(workspace),
     getCode: () => codeEl.textContent,
     getError: () => generationError,
     getPresetId: () => presetId,

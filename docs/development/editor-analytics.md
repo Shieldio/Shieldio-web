@@ -1,0 +1,47 @@
+# Statistiky editoru a hlášení chyb
+
+Editor kompiluje místně ve Web Workeru. Analytics dostane výsledek čerstvé
+kompilace nebo chybu při přípravě programu. Použití uložené kompilace se
+nepočítá znovu. Nahrávání uspěje po dokončení `flashArduino`, která ověřuje
+obsah všech zapsaných stránek. Zrušení volby portu a zrušené pokusy se
+nezapočítávají. Selhání kompilace při nahrávání je neúspěch v obou KPI,
+ale v žebříčku příčin je jedna chyba.
+
+Volitelná analytika je výchozím nastavením vypnutá. Po zapnutí zaznamenává
+vstup do Basic či Advanced, výsledky operací a předem vyjmenované diagnostické
+kategorie. Každý požadavek má náhodné ID jedné operace kvůli opakovanému
+doručení. Editor nevyužívá účty, fingerprinting ani trvalá identifikační čísla.
+Typy bloků se sčítají jen po úspěšném nahrání, pouze ze zapojených povolených
+bloků. Výchozí stínové hodnoty se nepočítají. Jmenovatelem podílu jsou všechna
+úspěšná nahrání ve výběru včetně C++. Statistiky popisují uživatele, kteří
+měření zapnuli. Výsledky Web Serial potvrzuje prohlížeč, takže odeslaný
+výsledek nelze použít jako nezávislý důkaz o fyzickém zápisu.
+
+## Nasazení a kontrola
+
+Nasazuje se hlavní Worker `shieldio-web` standardním workflow na větvi
+`main`. Wrangler při nasazení vytvoří SQLite Durable Object. Hlavní doména
+přijímá produkční data. Lokální test spouštějte s
+`wrangler dev --local --var EDITOR_ANALYTICS_TEST:true`. Používá samostatné
+instance úložiště pro testovací události a hlášení. workers.dev a náhledové
+hosty požadavky odmítají.
+
+Control Center je na `https://shieldio.cz/control-center/`. Přihlašovací jméno
+je `shieldio`. Konfigurace obsahuje SHA-256 otisk náhodného 32bajtového hesla.
+Pro rotaci vytvořte nové heslo z 32 náhodných bajtů v Base64URL bez výplně,
+nahraďte `EDITOR_ANALYTICS_ADMIN_DIGEST` jeho SHA-256 otiskem v hexadecimálním
+tvaru a nasaďte. Heslo patří do správce hesel, nikdy do repozitáře ani do URL.
+
+Ochrana spočívá v omezení požadavků na hraně Cloudflare,
+společném limitu zápisů za minutu v SQLite, ověření původu prohlížeče,
+pevné sadě typů a maximální velikosti těla. IP adresa slouží pouze jako
+dočasný klíč v Cloudflare rate limitingu a nezapisuje se do SQLite.
+Ruční popis je oddělený od statistik. Formulář odmítá běžné kontaktní
+údaje a kód. Různé podoby osobních údajů v libovolném textu nelze spolehlivě
+rozpoznat, proto formulář žádá o jejich vynechání a hlášení má krátkou retenci.
+Alarm maže události do 180 dnů a hlášení do 90 dnů v aktivním úložišti.
+Obnova SQLite přes Cloudflare může zahrnovat posledních 30 dní.
+
+`node --test tests/editor-analytics.test.mjs` ověřuje vstupní schéma,
+zápis do SQLite, idempotenci, oddělení prostředí, výpočty, export,
+přístup do dashboardu a změny stavů. Testy potřebují Node 22.13 nebo novější.

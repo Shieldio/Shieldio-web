@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { EDITOR_VERSION, BLOCK_TYPES } from "../assets/js/shieldio-analytics-schema.mjs";
+import { classifyError, countProgramBlocks } from "../assets/js/shieldio-analytics.mjs";
+import { EditorAnalyticsStore, readFilters, validateEventBatch, handleEditorAnalytics } from "../workers/editor-analytics.mjs";
+import { calculateStats } from "../workers/editor-control-center.mjs";
+
+const origin = "https://shieldio.cz";
+const compile = { kind: "compile_ok", mode: "basic", editor: "blocks" };
+const upload = { ...compile, kind: "upload_ok", blocks: { shieldio_led: 3, math_number: 2 } };
+const batch = (events = [compile, upload]) => ({ id: crypto.randomUUID(), version: EDITOR_VERSION, events });
+const failure = { ...compile, kind: "compile_error", category: "compilation", stage: "compile" };
+const uploadFailure = { ...failure, kind: "upload_error" };
+
+function fixture() {
+  const instances = new Map();
+  function get(name) {
+    if (instances.has(name)) return instances.get(name);
+    const db = new DatabaseSync(":memory:");
+    let alarm = null;
+    const storage = {
+      sql: { exec(query, ...params) {
+        if (query.startsWith("\n      CREATE")) { db.exec(query); return; }
+        const stmt = db.prepare(query);
+        return /^SELECT\b/.test(query) ? { toArray: () => stmt.all(...params) } :
+          { rowsWritten: Number(stmt.run(...params).changes) };
+      } },
+      transactionSync(body) {
+        db.exec("BEGIN");
+        try { const result = body(); db.exec("COMMIT"); return result; }
+        catch (error) { db.exec("ROLLBACK"); throw error; }
+      },
+      getAlarm: async () => alarm,
+      setAlarm: async time => { alarm = time; },
+    };
+    const object = new EditorAnalyticsStore({ storage });
+    const instance = { object, db, fetch: (url, init) => object.fetch(new Request(url, init)) };
+    instances.set(name, instance);
+    return instance;
+  }
+  const secret = "a".repeat(43);
+  const authorization = "Basic " + btoa("shieldio:" + secret);
+  const digest = crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)).then(value =>
+    Buffer.from(value).toString("hex"));
+  const allow = { limit: async () => ({ success: true }) };
+  const env = {
+    EDITOR_ANALYTICS_TEST: "true", EDITOR_ANALYTICS: { get, idFromName: name => name },
+    EDITOR_EVENT_LIMIT: allow, EDITOR_REPORT_LIMIT: allow, EDITOR_ADMIN_LIMIT: allow,
+  };
+  async function request(path, init = {}) {
+    env.EDITOR_ANALYTICS_ADMIN_DIGEST = await digest;
+    return handleEditorAnalytics(new Request(path.startsWith("http") ? path : origin + path, init), env);
+  }
+  function submit(path, body, site = origin) {
+    return request(site + "/api/editor-feedback/" + path, {
+      method: "POST", headers: { Origin: site, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+  }
+  return { request, env, submit, authorization, get };
+}
+
+test("the allowlist covers every editor generator and counts only attached enabled explicit blocks", () => {
+  const code = readFileSync(new URL("../assets/js/shieldio-blocks.js", import.meta.url), "utf8");
+  const assignments = [...code.matchAll(/arduino\.forBlock(?:\["([a-zA-Z_0-9]+)"\]|\.([a-zA-Z_0-9]+))\s*=/g)];
+  const aliased = JSON.parse(code.match(/(\["shieldio_if".+?\])\.forEach\(type/)[1]);
+  assert.deepEqual(BLOCK_TYPES, [...new Set([...assignments.map(match => match[1] || match[2]), ...aliased])].sort());
+  const node = (type, { next, shadow = false, enabled = true, children = [] } = {}) => ({
+    type, getNextBlock: () => next, isShadow: () => shadow, isEnabled: () => enabled,
+    inputList: children.map(child => ({ connection: { targetBlock: () => child } })),
+  });
+  const run = node("shieldio_led", { children: [node("math_number", { shadow: true })] });
+  const disabled = node("controls_if", { enabled: false, next: run, children: [node("shieldio_oled_text")] });
+  const block = { getInputTargetBlock: () => disabled };
+  assert.deepEqual(countProgramBlocks({ getBlocksByType: type => type === "shieldio_loop" ? [block] : [] }),
+    { shieldio_loop: 1, shieldio_led: 1 });
+});
+
+test("diagnostic classification never returns raw compiler text and distinguishes technical causes", () => {
+  assert.equal(classifyError(new Error("VERIFY_FAILED"), "verify"), "verify_failed");
+  assert.equal(classifyError(new Error("CANCELLED"), "upload"), null);
+  assert.equal(classifyError(new Error("Compiler exited with an error\nsecretVariable was not declared"), "compile"), "compilation");
+  assert.equal(classifyError(new DOMException("port is busy", "NetworkError"), "upload"), "port_busy");
+  assert.equal(classifyError(new Error("BOOTLOADER_SYNC"), "reset"), "board_no_response");
+});
+
+test("event payloads reject arbitrary fields, block values, duplicate outcomes and spoofed versions", () => {
+  assert.equal(validateEventBatch(batch()), true);
+  assert.equal(validateEventBatch(batch([failure, uploadFailure])), true);
+  for (const data of [
+    { ...batch(), ip: "192.0.2.1" }, { ...batch(), version: "2026.11.25.999" },
+    batch([compile, { ...upload, blocks: { serial_number: 1 } }]),
+    batch([compile, { ...upload, blocks: { shieldio_led: "HIGH" } }]),
+    batch([compile, compile]), batch([uploadFailure]), batch([compile, { ...upload, source: "int x;" }]),
+  ]) assert.equal(validateEventBatch(data), false);
+});
+
+test("replays are idempotent, modes are filterable, failed uploads never add blocks and test data stays isolated", async () => {
+  const f = fixture();
+  const data = batch();
+  assert.equal((await f.submit("events", data)).status, 204);
+  assert.equal((await f.submit("events", data)).status, 204);
+  assert.equal((await f.submit("events", batch([failure, uploadFailure]))).status, 204);
+  assert.equal((await f.submit("events", batch([compile]), "http://localhost:8787")).status, 204);
+  const store = f.get("production:events").object;
+  const filters = readFilters(new URL(origin + "/control-center/?block=shieldio_led"));
+  const stats = store.summary(filters);
+  const result = calculateStats(stats);
+  assert.deepEqual(result.totals, { compile_ok: 1, compile_error: 1, upload_ok: 1, upload_error: 1, view: 0, diagnostic: 0 });
+  assert.equal(stats.errors[0].count, 1);
+  assert.equal(stats.blockTrend[0].uses, 3);
+  assert.equal(result.blockRanks.find(item => item.type === "shieldio_led").tier, "S");
+  assert.equal(result.blockRanks.find(item => item.type === "text").uses, 0);
+  assert.equal(store.summary({ ...filters, mode: "advanced" }).trend.length, 0);
+  assert.equal(f.get("test:events").object.summary(filters).trend[0].count, 1);
+  assert.equal((await f.request("/api/editor-feedback/events", { method: "POST", headers: { Origin: "https://example.org" } })).status, 403);
+  assert.equal((await f.request("https://preview.example.org/control-center/")).status, 404);
+  f.env.EDITOR_EVENT_LIMIT = { limit: async () => ({ success: false }) };
+  assert.equal((await f.submit("events", batch())).status, 429);
+});
+
+test("reports work independently, dashboard and export require auth, and states reject cross-site writes", async () => {
+  const f = fixture();
+  const report = { id: crypto.randomUUID(), category: "upload", description: "Deska se po nahrání nepřepne.", diagnostic: null, website: "" };
+  assert.equal((await f.submit("reports", { ...report, description: "Jsem pokus@example.org" })).status, 422);
+  assert.equal((await f.submit("reports", report)).status, 204);
+  assert.equal((await f.submit("reports", report)).status, 204);
+  assert.equal((await f.request("/control-center/")).status, 401);
+  assert.equal((await f.request("/control-center/statistics.csv")).status, 401);
+  const headers = { Authorization: f.authorization };
+  const dashboard = await f.request("/control-center/", { headers });
+  assert.equal(dashboard.status, 200);
+  assert.equal(dashboard.headers.get("Cache-Control"), "private, no-store");
+  assert.equal((await dashboard.text()).match(/Deska se po nahrání nepřepne/g).length, 1);
+  const body = new URLSearchParams({ id: report.id, state: "resolved" });
+  assert.equal((await f.request("/control-center/reports", { method: "POST", headers, body })).status, 403);
+  assert.equal((await f.request("/control-center/reports", { method: "POST", headers: { ...headers, Origin: origin }, body })).status, 303);
+  assert.match(await (await f.request("/control-center/?state=resolved", { headers })).text(), /Vyřešeno/);
+  const csv = await f.request("/control-center/statistics.csv", { headers });
+  assert.match(csv.headers.get("Content-Type"), /text\/csv/);
+  assert.doesNotMatch(await csv.text(), /Deska se po nahrání|[0-9a-f]{8}-[0-9a-f]{4}-/);
+});
+
+test("retention cleans reports, events and linked block counts", async () => {
+  const f = fixture();
+  const old = Date.now() - 181 * 86400000;
+  const analytics = f.get("production:events");
+  const reports = f.get("production:reports");
+  analytics.object.saveEvents(batch(), old);
+  reports.object.saveReport({ id: crypto.randomUUID(), category: "other", description: "Testovací zpráva.", diagnostic: null }, old);
+  await analytics.object.alarm();
+  await reports.object.alarm();
+  for (const [instance, table] of [[analytics, "events"], [analytics, "blocks"], [reports, "reports"]]) {
+    assert.equal(instance.db.prepare("SELECT COUNT(*) AS count FROM " + table).get().count, 0);
+  }
+});
