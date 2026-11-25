@@ -29,3 +29,7 @@ Následující body jsou otevřené, dokud není doložen jejich skutečný stav
 ## Interní Cloudflare kontrola
 
 Bez platného přihlášení nelze potvrdit členy a role účtu, MFA, rozsahy a expirace tokenů, skutečnou konfiguraci Access/WAF, retenci logů či všechny staré deployment/preview adresy. Prověřit pouze metadata, neodkrývat hodnoty secrets. U požadavků a logů zkontrolovat zejména Authorization, cookies, query parametry a body formulářů. Do veřejných URL nepatří osobní údaje ani hesla.
+
+## Ověřené interní minimum
+
+Kontrolní workflow používá existující nasazovací credential výhradně vůči Cloudflare. Minimální TLS smí pouze zvýšit na 1.2 v zóně shieldio.cz; ostatní zóny, DNS, původní SSL režim a tokenová oprávnění nemění. `wrangler.jsonc` vyžaduje redakci query stringu v logách. Verzionované preview adresy hlavního webu, simulace a Flight360 jsou vypnuté. Kontrola metadat vždy zveřejní jen názvy/typy bindings a bezpečnostní stav, nikoli hodnoty tajemství.

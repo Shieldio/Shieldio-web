@@ -17,5 +17,6 @@
       "/embed/*"
     ]
   },
-  "main": "workers/flight360.mjs"
+  "main": "workers/flight360.mjs",
+  "preview_urls": false
 }

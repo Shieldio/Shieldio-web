@@ -1,10 +1,11 @@
-name: Ověřit interní bezpečnostní metadata Cloudflare
+name: Zabezpečit TLS a ověřit metadata Cloudflare
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'scripts/cloudflare-security-status.mjs'
+      - 'scripts/cloudflare-minimum-tls.mjs'
       - '.github/workflows/audit-cloudflare.yml'
 permissions:
   contents: read
@@ -22,6 +23,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+      - name: Zvýšit minimum TLS na 1.2 bez oslabení přísnějšího nastavení
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/cloudflare-minimum-tls.mjs
       - name: Číst pouze metadata bez hodnot secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
