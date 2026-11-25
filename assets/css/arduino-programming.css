@@ -425,22 +425,15 @@
   .programming-utilitybar #projectMenu { position: static; }
 }
 
-.programming-analytics-settings { position: relative; margin-inline-start: auto; }
-.programming-analytics-settings > summary { cursor: pointer; font-size: 11px; color: var(--ink-soft); }
-.programming-analytics-settings > .programming-analytics-panel {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: calc(100% + .45rem);
-  z-index: 12;
-  border: 1px solid var(--line);
-  border-radius: .65rem;
-  background: var(--surface);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
-  font-size: .8rem;
+#projectMenu .programming-analytics-settings { border-top: 1px solid var(--line); }
+#projectMenu .programming-analytics-settings > summary {
+  color: var(--ink-soft);
+  font-size: 11px;
+  width: 100%;
 }
 .programming-analytics-panel {
-  width: min(19rem, calc(100vw - 2rem));
-  padding: 1rem;
+  width: min(17rem, calc(100vw - 3.5rem));
+  padding: .25rem 0 .35rem;
   line-height: 1.45;
 }
 .programming-analytics-panel label,
@@ -517,13 +510,29 @@
   line-height: 1.15;
   letter-spacing: -.035em;
 }
+.programming-analytics-prompt h2:focus { outline: none; }
 .programming-analytics-prompt p { margin: 0 auto; max-width: 34ch; color: var(--ink-soft); font-size: .9rem; }
 .programming-analytics-prompt a { font-size: .78rem; }
 .programming-analytics-actions { display: grid; gap: .45rem; margin: 1.15rem 0 .65rem; }
 .programming-analytics-actions .btn {
-  width: 100%;
-  min-height: 42px;
-  padding: .45rem .65rem;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .9rem;
   border: 1px solid var(--line);
-  font-size: .86rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .875rem;
+  text-align: center;
+  transform: none;
 }
+.programming-analytics-actions #analyticsAccept {
+  width: 100%;
+  min-height: 50px;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--surface) 85%, var(--accent));
+  font-size: 1rem;
+}
+.programming-analytics-actions #analyticsDecline { justify-self: center; }
+.programming-analytics-actions .btn:hover { border-color: var(--accent); }

@@ -82,7 +82,7 @@ export function createEditorAnalytics({ context, supported }) {
     const messages = {
       idle: ["Čekám na novou událost.", "Waiting for a new event."],
       sending: ["Odesílám statistiku…", "Sending statistics…"],
-      stored: ["Statistika uložena. V Control Center se zobrazí do 15 sekund.", "Statistics saved. They will appear in Control Center within 15 seconds."],
+      stored: ["Statistika uložena.", "Statistics saved."],
       rejected: ["Server statistiku nepřijal. Obnov editor a zkus nový pokus.", "The server rejected the statistics. Reload the editor and try again."],
       offline: ["Statistiku se nepodařilo potvrdit. Zkontroluj připojení a zkus nový pokus.", "The statistics could not be confirmed. Check your connection and try again."],
       limited: ["Server omezil příjem statistik. Zkus nový pokus za minutu.", "The server rate-limited statistics. Try again in a minute."],

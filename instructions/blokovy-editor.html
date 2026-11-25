@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261125-consent-dialog">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261125-consent-contrast">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -74,6 +74,16 @@
       <button type="button" id="newProjectBtn" class="blockly-toggle-code" data-i18n="programming.newProject">Nový projekt</button>
       <button type="button" id="clearProjectBtn" class="blockly-toggle-code">Vymazat bloky</button>
       <button type="button" id="reloadEditorBtn" class="blockly-toggle-code" data-i18n="programming.reloadEditor">Obnovit editor</button>
+          <details class="programming-analytics-settings">
+            <summary id="analyticsSettings"><span data-i18n="analytics.settings">Statistiky editoru</span><span id="analyticsIndicator" class="programming-analytics-indicator"></span></summary>
+            <div class="programming-analytics-panel">
+              <label><input id="analyticsChoice" type="checkbox" disabled> <span data-i18n="analytics.optIn">Sdílet anonymní statistiky používání editoru</span></label>
+              <p data-i18n="analytics.optInfo">Měří výsledky kompilací a nahrávání, režim a počty typů bloků. Nastavení můžeš kdykoli vypnout.</p>
+              <p id="analyticsDelivery" role="status" hidden></p>
+              <p id="analyticsPrivacySignal" hidden data-i18n="analytics.signal">Prohlížeč požaduje vypnutí volitelného měření.</p>
+              <a href="/company/privacy.html#editor" data-i18n="analytics.privacy">Ochrana údajů</a>
+            </div>
+          </details>
         </div>
       </details>
     <div class="programming-boardbar programming-expert">
@@ -188,16 +198,6 @@
       <div class="programming-status-line">
         <p id="uploadStatus" role="status" aria-live="polite" aria-atomic="true">Načítám programovací prostředí…</p>
         <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
-      <details class="programming-analytics-settings">
-        <summary id="analyticsSettings"><span data-i18n="analytics.settings">Statistiky editoru</span><span id="analyticsIndicator" class="programming-analytics-indicator"></span></summary>
-        <div class="programming-popover programming-analytics-panel">
-          <label><input id="analyticsChoice" type="checkbox" disabled> <span data-i18n="analytics.optIn">Sdílet anonymní statistiky používání editoru</span></label>
-          <p data-i18n="analytics.optInfo">Měří výsledky kompilací a nahrávání, režim a počty typů bloků. Nastavení můžeš kdykoli vypnout.</p>
-          <p id="analyticsDelivery" role="status" hidden></p>
-          <p id="analyticsPrivacySignal" hidden data-i18n="analytics.signal">Prohlížeč požaduje vypnutí volitelného měření.</p>
-          <a href="/company/privacy.html#editor" data-i18n="analytics.privacy">Ochrana údajů</a>
-        </div>
-      </details>
       </div>
       <button type="button" id="feedbackAfterError" class="btn btn-ghost" hidden data-i18n="analytics.related">Nahlásit tuto chybu</button>
       <p id="projectNext" class="programming-next" hidden></p>
@@ -296,10 +296,10 @@
 
 <dialog id="analyticsPrompt" class="programming-analytics-prompt" aria-labelledby="analyticsPromptTitle" aria-describedby="analyticsPromptDescription">
   <img src="/assets/icons/favicon.svg" width="44" height="44" alt="">
-  <h2 id="analyticsPromptTitle" tabindex="-1" autofocus data-i18n="analytics.bannerTitle">Jdeme programovat</h2>
+  <h2 id="analyticsPromptTitle" tabindex="-1" autofocus data-i18n="analytics.bannerTitle">Jdeme na to</h2>
   <p id="analyticsPromptDescription" data-i18n="analytics.bannerDescription">Pomoz nám vylepšit Shieldio sdílením výsledků kompilací, nahrávání a počtů typů bloků. Kód programu se neodesílá.</p>
   <div class="programming-analytics-actions">
-    <button type="button" class="btn btn-ghost" id="analyticsAccept" data-i18n="analytics.accept">Povolit statistiky a pokračovat</button>
+    <button type="button" class="btn btn-ghost" id="analyticsAccept" data-i18n="analytics.accept">Povolit statistiky</button>
     <button type="button" class="btn btn-ghost" id="analyticsDecline" data-i18n="analytics.decline">Pokračovat bez statistik</button>
   </div>
   <a href="/company/privacy.html#editor" data-i18n="analytics.privacy">Ochrana údajů</a>
@@ -337,7 +337,7 @@
 <script src="../assets/js/shieldio-blocks.js?v=20261125-ram"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
 <script src="../assets/js/blockly-editor.js?v=20261125-analytics"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261125-consent-dialog"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261125-consent-contrast"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js"></script>
 <script src="../assets/js/theme.js?v=20261104-interactions1"></script>

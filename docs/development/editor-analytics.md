@@ -9,7 +9,7 @@ nezapočítávají. Selhání kompilace při nahrávání je neúspěch v obou K
 ale v žebříčku příčin je jedna chyba.
 
 Volitelná analytika je výchozím nastavením vypnutá. Editor nabídne volbu v úvodním okně
-a pamatuje si povolení i odmítnutí. Volbu lze změnit v nabídce Statistiky editoru.
+a pamatuje si povolení i odmítnutí. Volbu lze změnit v nabídce Projekt → Statistiky editoru.
 Po zapnutí analytika zaznamenává
 vstup do Basic či Advanced, výsledky operací a předem vyjmenované diagnostické
 kategorie. Každý požadavek má náhodné ID jedné operace kvůli opakovanému
