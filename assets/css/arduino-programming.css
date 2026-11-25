@@ -370,6 +370,8 @@
   .programming-block-actions, .programming-status, .programming-serial, .programming-module-help) { padding-inline: 8px; }
 .programming-page .programming-studio :is(#blocksPanel, #arduinoCodePanel) { flex: 1 1 0; min-height: 140px; }
 .programming-page .programming-studio .blockly-editor-grid { min-height: 120px; }
+/* Keep Blockly’s toolbox below menus opened from the editor toolbar. */
+.programming-page .programming-studio #blocksPanel { isolation: isolate; }
 .programming-page .programming-studio #blocklyDiv { border-radius: 0; border-inline: 0; }
 .programming-page .programming-studio[data-tools="closed"] .programming-tabs { display: none; }
 .programming-page .programming-studio[data-tools="closed"] .programming-run { flex: 1 1 auto; justify-content: flex-end; }
