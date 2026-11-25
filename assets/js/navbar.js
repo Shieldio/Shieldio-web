@@ -10,19 +10,20 @@ document.addEventListener("DOMContentLoaded", () => {
   if (primaryNav && !primaryNav.querySelector('[data-i18n="nav.creativeProjects"]')
       && primaryNav.querySelector('[data-i18n="nav.code_editor"]')) {
     const routes = [
-      ["/instructions/blokovy-editor.html", "nav.code_editor", "Programování"],
       ["/projekty/", "nav.creativeProjects", "Projekty"],
       ["/pro-ucitele/", "nav.teachers", "Pro učitele"],
-      ["/moje-vytvory/", "nav.creations", "Moje výtvory"]
+      ["/company/about.html", "nav.about", "O nás"],
+      ["/moje-vytvory/", "nav.creations", "Moje výtvory"],
+      ["/instructions/blokovy-editor.html", "nav.code_editor", "Programování"]
     ];
     const desktopContact = topbar.querySelector(".nav-links > .cta-small");
     desktopContact?.remove();
-    const primaryLinks = routes.map(([path, key, label], index) => {
+    const primaryLinks = routes.map(([path, key, label]) => {
       const link = document.createElement("a");
       link.href = path;
       link.dataset.i18n = key;
       link.textContent = label;
-      if (index === 0) link.className = "nav-code-link";
+      if (key === "nav.code_editor") link.className = "nav-code-link";
       if (location.pathname === path) link.setAttribute("aria-current", "page");
       return link;
     });

@@ -152,6 +152,17 @@ document.addEventListener("DOMContentLoaded", () => {
       },next:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(0.1)}}}}});
       loop.getInput("LOOP").connection.connect(decision.previousConnection);
     },
+    kviz(ws, loop) {
+      const text = value => ({type:"shieldio_oled_text",fields:{TEXT:value}});
+      const button = id => ({type:"shieldio_button",fields:{BTN:id}});
+      const question = presetBlock(ws, text("A nebo B?"));
+      setupBlock.getInput("SETUP").connection.connect(question.previousConnection);
+      const choices = presetBlock(ws, {type:"shieldio_if_elseif_else",inputs:{
+        IF0:{block:button("BUTTON1")}, DO0:{block:text("Volba A")},
+        IF1:{block:button("BUTTON2")}, DO1:{block:text("Volba B")}
+      }});
+      loop.getInput("LOOP").connection.connect(choices.previousConnection);
+    },
     blikani(ws, loop) {
       let previous = null;
       for (const [type,state] of [["shieldio_led","HIGH"],["shieldio_wait_seconds"],["shieldio_led","LOW"],["shieldio_wait_seconds"]]) {
@@ -199,7 +210,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!requestedPreset && !entryParams.has("example")) {
     try { hasManualWork = Boolean(JSON.parse(localStorage.getItem("shieldio-workspace-v1") || "null")?.workspace); } catch {}
   }
-  let presetId = workId ? null : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
+  const contextualStarter = entryParams.get("starter");
+  let presetId = workId ? (["kviz", "zviratko"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
     : !requestedPreset && !entryParams.has("example") && !entryParams.has("module") && !entryParams.has("profile") && !hasManualWork ? "blikani" : null;
   let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? ":preset:" + presetId : "");
   if (presetId) {

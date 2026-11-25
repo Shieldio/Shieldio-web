@@ -230,7 +230,20 @@ $("serialConnectBtn").addEventListener("click", async () => {
   } catch (error) { serialStatusKey = error.name === "NotFoundError" ? "serialNoPort" : "serialError"; }
   finally { serialChanging = false; paintSerial(); paint(); }
 });
+function switchSerialView(next) {
+  if (next === "serialPlotterPanel" && !toolsOpen) setTools(true);
+  const other = next === "serialMonitorPanel" ? "serialPlotterPanel" : "serialMonitorPanel";
+  $(other).open = false;
+  const selected = $(next);
+  selected.open = true;
+  selected.querySelector?.("summary")?.focus();
+  if (next === "serialPlotterPanel") renderPlot();
+  window.SHIELDIO_EDITOR?.resize();
+}
+$("serialShowPlotter").addEventListener("click", () => switchSerialView("serialPlotterPanel"));
+$("plotShowMonitor").addEventListener("click", () => switchSerialView("serialMonitorPanel"));
 $("serialMonitorPanel").addEventListener("toggle", async () => {
+  if ($("serialMonitorPanel").open) $("serialPlotterPanel").open = false;
   if (!toolsOpen && $("serialMonitorPanel").open && selectedPort && !serialMonitor.active && !busy && !serialChanging) {
     serialChanging = true;paintSerial();
     try { await startSerial(); } catch { serialStatusKey="serialError"; }
@@ -272,7 +285,11 @@ $("plotAutoScale").addEventListener("change", () => {
   renderPlot();
 });
 for (const id of ["plotMin", "plotMax"]) $(id).addEventListener("input", renderPlot);
-$("serialPlotterPanel").addEventListener("toggle", renderPlot);
+$("serialPlotterPanel").addEventListener("toggle", () => {
+  if ($("serialPlotterPanel").open) $("serialMonitorPanel").open = false;
+  renderPlot();
+  window.SHIELDIO_EDITOR?.resize();
+});
 window.addEventListener("resize", schedulePlot);
 const menuIds = ["projectMenu", "connectionSettings", "projectFiles", "libraryManager"];
 for (const id of menuIds) $(id).addEventListener("toggle", () => {

@@ -5884,16 +5884,16 @@
     "en": "Display: text, animals and drawing"
   },
   "start.displayText": {
-    "cs": "V jediné kategorii <b>Displej</b> najdeš sekce Text, Zvířátka a Kreslení. ShieldioDisplay 0.3.0 se přidá automaticky: text podporuje ASCII bez diakritiky, zvířátka nabízejí kočku, psa a lva s pěti náladami a otevřenýma či zavřenýma očima. Pro tvary editor použije ShieldioCanvas; samotný text a zvířátka nepotřebují jeho další 1024B buffer. <a href=\"/instructions/baseline/red/zviratko/\">Vyzkoušet projekt se zvířátkem</a>.",
-    "en": "The single <b>Display</b> category contains Text, Animals and Drawing sections. ShieldioDisplay 0.3.0 is included automatically: text supports ASCII; animals include cat, dog and lion with five moods and open or closed eyes. Shapes use ShieldioCanvas; text and animal faces do not need its extra 1024-byte buffer. <a href=\"/instructions/baseline/red/zviratko/\">Try the animal project</a>."
+    "cs": "V jediné kategorii <b>Displej</b> najdeš sekce Text, Zvířátka a Kreslení. ShieldioDisplay 0.3.0 se přidá automaticky: text podporuje ASCII bez diakritiky, zvířátka nabízejí kočku, psa a lva s pěti náladami a otevřenýma či zavřenýma očima. Pro tvary editor použije ShieldioCanvas; samotný text a zvířátka nepotřebují jeho další 1024B buffer. <a href=\"/projekty/?idea=mazlicek\">Vyzkoušet projekt se zvířátkem</a> nebo <a href=\"/projekty/?project=kviz\">postavit vlastní A/B kvíz</a>.",
+    "en": "The single <b>Display</b> category contains Text, Animals and Drawing sections. ShieldioDisplay 0.3.0 is included automatically: text supports ASCII; animals include cat, dog and lion with five moods and open or closed eyes. Shapes use ShieldioCanvas; text and animal faces do not need its extra 1024-byte buffer. <a href=\"/projekty/?idea=mazlicek\">Try the animal project</a> or <a href=\"/projekty/?project=kviz\">build your own A/B quiz</a>."
   },
   "start.serialHeading": {
     "cs": "Zprávy, graf a příkazy po USB",
     "en": "Messages, plots and commands over USB"
   },
   "start.serialText": {
-    "cs": "V jednoduchém režimu rozbal <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z číselné hodnoty v Serial.begin(...), jinak je 9600 baud. V pokročilém režimu můžeš rychlost nastavit ručně, otevřít <b>Sériový plotter</b> a do monitoru napsat zprávu k odeslání. Zvol LF, CRLF nebo bez ukončení a klikni na <b>Odeslat</b>; zprávu musí zpracovat tvůj program. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
-    "en": "In simple mode, expand <b>Serial monitor</b>. Receiving starts if a port is selected; otherwise choose <b>Connect monitor</b>. Baud is inferred from a numeric Serial.begin(...) call, falling back to 9600. In advanced mode you can set baud manually, open the <b>Serial plotter</b> and type a message to send in the monitor. Choose LF, CRLF or no ending and press <b>Send</b>; your sketch must process the message. Monitor and plotter share one connection, released during upload."
+    "cs": "V jednoduchém režimu rozbal <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z číselné hodnoty v Serial.begin(...), jinak je 9600 baud. Tlačítka <b>Přejít na plotter</b> a <b>Přejít na monitor</b> přepínají zobrazení na stejném spojení. V pokročilém režimu můžeš rychlost nastavit ručně a do monitoru napsat zprávu k odeslání. Zvol LF, CRLF nebo bez ukončení a klikni na <b>Odeslat</b>; zprávu musí zpracovat tvůj program. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
+    "en": "In simple mode, expand <b>Serial monitor</b>. Receiving starts if a port is selected; otherwise choose <b>Connect monitor</b>. Baud is inferred from a numeric Serial.begin(...) call, falling back to 9600. Use <b>Switch to plotter</b> and <b>Switch to monitor</b> to switch between the Serial monitor and Serial plotter. In advanced mode you can set the baud rate manually and send a message from the monitor. Choose LF, CRLF or no ending and press <b>Send</b>; your sketch must process the message. Monitor and plotter share one connection, released during upload."
   },
   "start.serialExample": {
     "cs": "Otevřít ukázku sériové linky",
@@ -6898,5 +6898,25 @@
   "creative.home.lesson": {
     "cs": "Vybrat vyučovací hodinu",
     "en": "Choose a lesson plan"
+  },
+  "programming.serialShowPlotter": {
+    "cs": "Přejít na plotter",
+    "en": "Switch to plotter"
+  },
+  "programming.plotShowMonitor": {
+    "cs": "Přejít na monitor",
+    "en": "Switch to monitor"
+  },
+  "quiz.backToProject": {
+    "cs": "← Vlastní interaktivní kvíz",
+    "en": "← Build your own interactive quiz"
+  },
+  "welcome.quizTitle": {
+    "cs": "Vlastní A/B kvíz",
+    "en": "Your own A/B quiz"
+  },
+  "welcome.quizText": {
+    "cs": "Začni jednou otázkou v blocích a přidej vlastní bodování.",
+    "en": "Start with one question in blocks and add your own scoring."
   }
 }

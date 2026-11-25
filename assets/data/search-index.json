@@ -1,5 +1,10 @@
 [
   {
+    "title": "Vlastní interaktivní kvíz v blocích",
+    "desc": "Vytvoř A/B kvíz s tlačítky, displejem, otázkami a počítáním bodů.",
+    "url": "/projekty/?project=kviz"
+  },
+  {
     "title": "Projekty Shieldio RED",
     "desc": "Semafor, alarm, závora, kvíz, časomíra, inspirace a kreativní kombinátor.",
     "url": "/projekty/"

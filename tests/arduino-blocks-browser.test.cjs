@@ -174,11 +174,9 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(await page.locator('.creative-card').count(),2);
   await page.getByRole('button',{name:'Školní',exact:true}).click();
   assert.equal(await page.locator('.creative-card').count(),1);
-  await page.getByText('Další akce',{exact:true}).click();
   await page.getByRole('button',{name:'Duplikovat',exact:true}).click();
   assert.equal(await page.locator('.creative-card').count(),2);
   await page.getByRole('button',{name:'Vlastní',exact:true}).click();
-  await page.getByText('Další akce',{exact:true}).click();
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button',{name:'Stáhnout bloky',exact:true}).click();
   assert.match((await downloadEvent).suggestedFilename(), /\.shieldio\.json$/);
@@ -191,6 +189,22 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('button',{name:'Uložit výtvor',exact:true}).waitFor();
   assert.ok(await page.locator('#creativePanel').isHidden());
   console.log('Creative journeys: project combiner, independent workspaces, personal save, classroom reflection, filters and duplication passed.');
+  await page.goto(url + '?project=kviz&starter=kviz');
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioDisplay'));
+  const quizCode = await page.evaluate(() => window.SHIELDIO_EDITOR.getCode());
+  assert.match(quizCode, /Volba A/);
+  assert.match(quizCode, /Volba B/);
+  assert.match(quizCode, /digitalRead\(BUTTON1\) == LOW/);
+
+  const monitor = page.locator('#serialMonitorPanel');
+  const plotter = page.locator('#serialPlotterPanel');
+  await monitor.locator('summary').click();
+  await page.getByRole('button',{name:'Přejít na plotter',exact:true}).click();
+  assert.equal(await monitor.getAttribute('open'), null);
+  assert.notEqual(await plotter.getAttribute('open'), null);
+  await page.getByRole('button',{name:'Přejít na monitor',exact:true}).click();
+  assert.notEqual(await monitor.getAttribute('open'), null);
+  assert.equal(await plotter.getAttribute('open'), null);
   assert.deepEqual(errors,[],'no browser errors');
  } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

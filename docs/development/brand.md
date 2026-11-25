@@ -223,3 +223,10 @@ rsvg-convert -w 180 -h 180 /tmp/fullbleed.svg -o assets/icons/apple-touch-icon.p
 
 `favicon.ico` je kontejner s PNG payloadem ve velikostech 16/32/48 — skript
 na jeho složení je v historii commitu, který ho vytvořil.
+
+## Kontrast tlačítek a programovací vstup
+
+- Text běžného tlačítka drž ve světlém i tmavém režimu na kontrastu alespoň 4,5 : 1. Viditelný okraj nebo indikátor stavu má mít alespoň 3 : 1 tam, kde pomáhá tlačítko rozpoznat.
+- Pro hlavní tlačítko používej dvojici `--button-fill` a `--button-on-fill`. Vedlejší `.btn-ghost` vychází z `--ink` a `--ink-soft`. Na schválně tmavé sekci používej světlé popředí lokálně.
+- Hlavní navigační odkaz Programování poznáš podle červeného okraje a krátkých běžících pruhů. Při omezení pohybu zůstanou pruhy statické. Text má vlastní kontrastní barvu pro každý režim.
+- Ověř výchozí stav, hover, ovládání klávesnicí a vybraný stav na kartě i na stránce.

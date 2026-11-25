@@ -8,7 +8,7 @@
 <meta name="description" content="Shieldio RED propojuje Arduino Nano, ultrazvuk, servo a OLED s webovým editorem a návody pro školy a kroužky. RED V4 se testuje a zatím není v prodeji.">
 <link rel="canonical" href="https://shieldio.cz/">
 <link rel="api-catalog" href="/.well-known/api-catalog" type="application/linkset+json">
-<link rel="stylesheet" href="assets/css/style.css?v=20260906">
+<link rel="stylesheet" href="assets/css/style.css?v=20261125-flow">
 <link rel="preload" href="assets/type/inter-latin-ext-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/home.css?v=20261125-hero-font">
 
@@ -65,10 +65,11 @@
     <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
     <div class="nav-links">
       <nav>
-        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
         <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
         <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
         <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
       </nav>
       <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -108,6 +109,35 @@
     <div class="section-head"><h2 data-i18n="nav.creativeProjects">Projekty</h2></div>
     <p data-i18n="creative.home.cycle">Vymysli → Naprogramuj → Vyzkoušej → Vylepši.</p>
     <p data-i18n="creative.home.projects">Postav automatickou závoru, vymysli kvíz nebo si vyber součástky a najdi vlastní nápad.</p>
+    <div class="benefits home-projects">
+      <article class="benefit">
+        <figure class="home-project-photo">
+          <div class="project-visual"><img src="assets/images/RED_barrier_open_white.jpg" width="1254" height="1254" loading="lazy" alt="Prototyp závory na desce RED, rameno zvednuté nad modelem auta" data-i18n-alt="home.simple.projects.barrier.alt"></div>
+          
+        </figure>
+        <h3 data-i18n="home.simple.projects.barrier.h3">Automatická závora</h3>
+        <p data-i18n="home.simple.projects.barrier.p">Servo zvedne závoru při přiblížení objektu k senzoru.</p>
+        <a class="learn-theory-link" href="/projekty/?project=zavora" aria-label="Návod: Automatická závora" data-i18n-aria-label="home.simple.projects.barrier.link_label" data-i18n="home.simple.projects.guide">Návod k projektu</a>
+      </article>
+      <article class="benefit">
+        <figure class="home-project-photo">
+          <div class="project-visual"><img src="assets/images/RED_parking_assistant_white.png" loading="lazy" alt="Ukázka parkovacího asistenta se Shieldio RED" data-i18n-alt="home.simple.projects.parking.alt"></div>
+          <figcaption data-i18n="home.simple.projects.parking.caption">Ukázka projektu</figcaption>
+        </figure>
+        <h3 data-i18n="home.simple.projects.parking.h3">Parkovací asistent</h3>
+        <p data-i18n="home.simple.projects.parking.p">Displej ukazuje vzdálenost od překážky. Podle vzdálenosti se rozsvítí zelená nebo červená LED.</p>
+        <a class="learn-theory-link" href="/projekty/?idea=parkovani" aria-label="Návod: Parkovací asistent" data-i18n-aria-label="home.simple.projects.parking.link_label" data-i18n="home.simple.projects.guide">Návod k projektu</a>
+      </article>
+      <article class="benefit">
+        <figure class="home-project-photo">
+          <div class="project-visual"><img src="assets/images/RED_theremin_princip.svg" width="1200" height="680" loading="lazy" alt="Schéma: pohyb ruky před ultrazvukovým senzorem mění tón bzučáku" data-i18n-alt="home.simple.projects.theremin.alt"></div>
+          <figcaption data-i18n="home.simple.projects.theremin.caption">Princip bezdotykového ovládání</figcaption>
+        </figure>
+        <h3 data-i18n="home.simple.projects.theremin.h3">Bezdotykový nástroj</h3>
+        <p data-i18n="home.simple.projects.theremin.p">Vzdálenost ruky od senzoru mění výšku tónu bzučáku.</p>
+        <a class="learn-theory-link" href="/projekty/?idea=hudba" aria-label="Návod: Bezdotykový nástroj" data-i18n-aria-label="home.simple.projects.theremin.link_label" data-i18n="home.simple.projects.guide">Návod k projektu</a>
+      </article>
+    </div>
     <div class="home-text-links">
       <a class="learn-theory-link" href="/projekty/" data-i18n="home.simple.hero.project">Prohlédnout projekty</a>
       <a class="learn-theory-link" href="/projekty/#kombinator" data-i18n="creative.home.combiner">Vyzkoušet kombinátor</a>
@@ -242,31 +272,35 @@
 </section>
 </main>
 
-<footer>
-  <div class="wrap footer-inner">
-    <div class="logo"><img class="logo-full logo-full-light" src="assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="assets/icons/logo-full-white.svg" alt="Shieldio"></div>
-    <nav class="footer-nav">
-      <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
-      <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
-      <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
-      <a href="#reseni" data-i18n="footer.solutions">Řešení</a>
-      <a href="instructions/index.html" data-i18n="nav.guides">Návody</a>
-      <a href="edu/index.html" data-i18n="nav.edu">Edu</a>
-      <a href="company/about.html" data-i18n="nav.about">O nás</a>
-      <a href="company/pro-ucitele.html" data-i18n="footer.teachers">Pro učitele</a>
-      <a href="faq.html" data-i18n="footer.faq">FAQ</a>
-      <a href="aktuality/index.html" data-i18n="footer.news">Aktuality</a>
-      <a href="company/privacy.html" data-i18n="footer.privacy">Ochrana údajů</a>
-      <a href="#kontakt" data-i18n="footer.contact">Kontakt</a>
-      <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
-    </nav>
-    <div>© 2026 Shieldio</div>
+<footer class="shieldio-footer">
+  <div class="wrap">
+    <div class="shieldio-footer-main">
+      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+      <nav class="footer-nav" aria-label="Shieldio">
+        <div>
+          <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
+          <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
+          <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+          <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        </div>
+        <div>
+          <a href="/start/" data-i18n="welcome.headingPlain">První spuštění</a>
+          <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
+          <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
+          <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        </div>
+      </nav>
+    </div>
+    <div class="shieldio-footer-end">
+      <span>© 2026 Shieldio</span>
+      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
+    </div>
+    <p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA. Shieldio není oficiální produkt Arduino. Názvy Arduino, mBlock a dalších třetích stran slouží k označení kompatibility nebo referenci, nikoli k tvrzení partnerství, certifikace či podpory.</p>
   </div>
-  <div class="wrap"><p class="form-privacy-note" data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p><p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA. Shieldio není oficiální produkt Arduino. Názvy Arduino, mBlock a dalších třetích stran slouží k označení kompatibility nebo referenci, nikoli k tvrzení partnerství, certifikace či podpory.</p></div>
 </footer>
 <script src="/assets/js/webmcp.js" defer></script>
 <script src="assets/js/animations.js"></script>
-<script src="assets/js/navbar.js"></script>
+<script src="assets/js/navbar.js?v=20261125-flow"></script>
 <script src="assets/js/theme.js?v=20261104-interactions1"></script>
 <script src="assets/js/search.js?v=20261104-interactions1"></script>
 <script src="assets/js/lang.js"></script>
