@@ -5,6 +5,32 @@ document.addEventListener("DOMContentLoaded", () => {
   const toggle = document.querySelector(".nav-toggle");
   if (!topbar || !toggle) return;
 
+  const primaryNav = topbar.querySelector(".nav-links > nav");
+  // Legacy pages retain their server-rendered links and use the same main menu in the browser.
+  if (primaryNav && !primaryNav.querySelector('[data-i18n="nav.creativeProjects"]')
+      && primaryNav.querySelector('[data-i18n="nav.code_editor"]')) {
+    const routes = [
+      ["/instructions/blokovy-editor.html", "nav.code_editor", "Programování"],
+      ["/projekty/", "nav.creativeProjects", "Projekty"],
+      ["/pro-ucitele/", "nav.teachers", "Pro učitele"],
+      ["/moje-vytvory/", "nav.creations", "Moje výtvory"]
+    ];
+    const desktopContact = topbar.querySelector(".nav-links > .cta-small");
+    desktopContact?.remove();
+    const primaryLinks = routes.map(([path, key, label], index) => {
+      const link = document.createElement("a");
+      link.href = path;
+      link.dataset.i18n = key;
+      link.textContent = label;
+      if (index === 0) link.className = "nav-code-link";
+      if (location.pathname === path) link.setAttribute("aria-current", "page");
+      return link;
+    });
+    for (const link of primaryNav.querySelectorAll(":scope > a")) link.remove();
+    primaryNav.append(...primaryLinks);
+  }
+
+
   function syncLabel() {
     const open = topbar.classList.contains("nav-open");
     const en = document.documentElement.lang === "en";

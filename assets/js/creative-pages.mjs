@@ -1,0 +1,331 @@
+import { capabilities, checkpoints, exercises, inspirations, lessons, levels, projects, references, statuses } from "./creative-content.mjs";
+import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, scope, teacherPath, workHref } from "./creative-state.mjs";
+import { button, details, el, fact, group, link, t } from "./creative-dom.mjs";
+
+const root = document.querySelector("#creativePage");
+const params = new URLSearchParams(location.search);
+const selected = new Set((params.get("caps") || "").split(",").filter(id => Object.hasOwn(capabilities, id)));
+let duration = "";
+let workFilter = "all";
+const exact = (collection, name) => Object.hasOwn(collection, name) ? collection[name] : null;
+const eyebrow = text => el("p", { class: "creative-eyebrow" }, text);
+const header = (title, copy, label) => el("header", { class: "creative-hero" },
+  label ? eyebrow(label) : null, el("h1", {}, title), copy ? el("p", {}, copy) : null);
+const primary = (label, url) => link(label, url, "btn btn-primary");
+const secondary = (label, url) => link(label, url, "btn btn-ghost");
+const start = (values, label = t("Začít programovat", "Start programming")) => primary(label, href(editorPath, values));
+const pills = (ids, active = []) => el("ul", { class: "creative-pills" }, ids.filter(id => Object.hasOwn(capabilities, id))
+  .map(id => el("li", { class: active.includes(id) ? "creative-pill-active" : null }, pick(capabilities[id]))));
+const projectUrl = id => href(libraryPath, { project: id });
+const ideaUrl = id => href(libraryPath, { idea: id });
+const lessonUrl = id => href(teacherPath, { hodina: id });
+const minutes = value => (value === 90 ? "2 × 45" : value) + " min";
+const estimate = project => project.minutes.join("–") + " min";
+const meta = text => el("p", { class: "creative-meta" }, text);
+
+function art(project) {
+  const attrs = { class: "creative-art creative-art-" + project.visual, "aria-hidden": "true" };
+  if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/RED_barrier_open_white.jpg", alt: "", loading: "lazy", width: "1254", height: "1254" }));
+  if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
+  const labels = {
+    alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"]
+  };
+  const [label, value] = labels[project.visual];
+  return el("div", attrs, el("div", { class: "creative-readout" }, el("small", {}, label), el("strong", {}, value)));
+}
+
+function projectCard(id, item) {
+  return el("article", { class: "creative-card creative-project-card" }, art(item),
+    el("div", { class: "creative-card-body" }, meta(pick(levels[item.level]) + " · " + estimate(item)),
+      el("h3", {}, link(pick(item.title), projectUrl(id), "creative-card-link")),
+      el("p", {}, pick(item.pitch)), pills(item.cap)));
+}
+function inspirationCard(id, [title, pitch,, level, cap]) {
+  return el("article", { class: "creative-card creative-card-body" },
+    meta(pick(levels[level])), el("h3", {}, link(pick(title), ideaUrl(id), "creative-card-link")),
+    el("p", {}, pick(pitch)), pills(cap));
+}
+
+function library() {
+  const project = exact(projects, params.get("project"));
+  if (project) return projectPage(params.get("project"), project);
+  const idea = exact(inspirations, params.get("idea"));
+  if (idea) return inspirationPage(params.get("idea"), idea);
+  const section = (id, title, ...body) => el("section", { id, class: "creative-section" }, el("h2", {}, title), body);
+  return [
+    header(t("Co dnes vymyslíš?", "What will you make today?"), t(
+      "Vyber si projekt pro Shieldio RED, objev nápad nebo zkombinuj součástky po svém.",
+      "Choose a Shieldio RED project, discover an idea or combine components your own way.")),
+    el("nav", { class: "creative-anchors", "aria-label": t("Obsah projektů", "Project contents") },
+      secondary(t("Hlavní projekty", "Main projects"), "#hlavni"), secondary(t("Inspirace", "Ideas"), "#inspirace"),
+      secondary(t("Kombinátor", "Combiner"), "#kombinator")),
+    section("hlavni", t("Hlavní projekty", "Main projects"), el("div", { class: "creative-grid" },
+      Object.entries(projects).map(([id, item]) => projectCard(id, item)))),
+    section("kombinator", t("Kreativní kombinátor", "Creative combiner"), combiner()),
+    section("inspirace", t("Inspirace", "Ideas"), el("div", { class: "creative-grid" },
+      Object.entries(inspirations).map(([id, item]) => inspirationCard(id, item)))),
+    section("zacatek", t("První pokus a dokumentace", "First experiment and documentation"),
+      el("article", { class: "creative-card creative-card-body" }, el("h3", {}, link(pick(exercises.blink.title), exercises.blink.href)),
+        el("p", {}, pick(exercises.blink.goal))),
+      el("ul", { class: "creative-reference-links" }, references.map(([title, path]) => el("li", {}, link(pick(title), path)))))
+  ];
+}
+
+function combiner() {
+  const controls = el("div", { class: "creative-cap-controls" });
+  const results = el("div", { class: "creative-results" });
+  const message = el("p", { "aria-live": "polite" });
+  const create = start({}, t("Programovat vlastní nápad", "Code my own idea"));
+  function update() {
+    const cap = [...selected];
+    create.href = href(editorPath, cap.length ? { caps: cap.join(",") } : { blank: "1" });
+    if (!cap.length) {
+      message.textContent = t("Vyber jednu nebo více schopností a podívej se, co z nich může vzniknout.", "Pick one or more capabilities to see what you can make.");
+      results.replaceChildren();
+      return;
+    }
+    const found = matches(cap);
+    const full = found.filter(item => item.hits === cap.length);
+    const partial = found.filter(item => item.hits !== cap.length);
+    message.textContent = full.length
+      ? t("Tyhle nápady využijí celý tvůj výběr.", "These ideas use your full selection.")
+      : t("Tahle kombinace ještě nemá vlastní nápad. Tady jsou nejbližší inspirace.", "There’s no idea using this entire combination yet. Here are the closest ideas.");
+    const cards = (full.length ? full : partial).slice(0, 6).map(item => {
+      const path = item.type === "project" ? projectUrl(item.id) : ideaUrl(item.id);
+      const entries = item.type === "project" ? { project: item.id } : { idea: item.id };
+      return el("article", { class: "creative-card creative-card-body" }, el("h3", {}, link(pick(item.title), path)),
+        el("p", {}, pick(item.pitch)), pills(item.cap, cap),
+        group(secondary(t("Rozvinout nápad", "Explore idea"), path), start(entries)));
+    });
+    results.replaceChildren(...cards);
+  }
+  for (const [key, label] of Object.entries(capabilities)) {
+    const toggle = button(pick(label), () => {
+      if (selected.has(key)) selected.delete(key);
+      else selected.add(key);
+      toggle.setAttribute("aria-pressed", String(selected.has(key)));
+      update();
+    }, "creative-cap");
+    toggle.setAttribute("aria-pressed", String(selected.has(key)));
+    controls.append(toggle);
+  }
+  update();
+  return el("div", { class: "creative-combiner" }, controls, message, results, group(create));
+}
+
+function projectPage(id, project) {
+  const title = pick(project.title);
+  document.title = title + " | Shieldio";
+  return [
+    link(t("← Všechny projekty", "← All projects"), libraryPath, "creative-back"),
+    el("div", { class: "creative-project-hero" }, el("div", {},
+      header(title, pick(project.pitch), t("Projekt pro RED", "RED project")),
+      meta(pick(levels[project.level]) + " · " + estimate(project) + " · " + pick(statuses[project.status])),
+      pills(project.cap), group(start({ project: id }))), art(project)),
+    el("div", { class: "creative-facts" },
+      fact(t("K čemu to je", "Why make it"), pick(project.context)),
+      fact(t("Cíl projektu", "Project goal"), pick(project.goal)),
+      fact(t("Než začneš", "Before you start"), pick(project.start)),
+      fact(t("Jak má fungovat", "How it should work"), pick(project.behavior))),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Co si postupně vyzkoušíš", "What to try along the way")),
+      el("ol", { class: "creative-checkpoints" }, checkpoints(project).map(step => el("li", {}, el("h3", {}, pick(step.title)),
+        el("p", {}, pick(step.task)), details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
+          details(t("Ještě jedna nápověda", "One more hint"), el("p", {}, pick(step.hints[1])))))))),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Vylepši výsledek", "Make it your own")),
+      el("p", {}, pick(project.extension)), group(start({ project: id })))
+  ];
+}
+
+function inspirationPage(id, [title, pitch, extend, level, cap]) {
+  document.title = pick(title) + " | Shieldio";
+  return [link(t("← Inspirace", "← Ideas"), libraryPath + "#inspirace", "creative-back"),
+    header(pick(title), pick(pitch), t("Inspirace pro RED", "Idea for RED")),
+    meta(pick(levels[level])), pills(cap),
+    fact(t("Kam s nápadem dál", "Take it further"), pick(extend)), group(start({ idea: id }))];
+}
+
+function teachers() {
+  const lesson = exact(lessons, params.get("hodina"));
+  if (lesson) return lessonPage(params.get("hodina"), lesson);
+  const filters = group();
+  const items = el("div", { class: "creative-lesson-list" });
+  function update() {
+    for (const choice of filters.querySelectorAll("button")) choice.setAttribute("aria-pressed", String(choice.value === duration));
+    items.replaceChildren(...Object.entries(lessons).filter(([, entry]) => !duration || entry.duration === Number(duration))
+      .map(([id, entry]) => el("article", { class: "creative-card creative-lesson-row" },
+        el("div", {}, meta(minutes(entry.duration) + " · " + pick(levels[projects[entry.project].level]) + " · " + pick(statuses[entry.status])),
+          el("h3", {}, link(pick(entry.title), lessonUrl(id), "creative-card-link")), el("p", {}, pick(entry.path))),
+        secondary(t("Příprava hodiny", "Lesson plan"), lessonUrl(id)))));
+  }
+  for (const [value, title] of [["", t("Všechny hodiny", "All lessons")], ["45", "45 min"], ["90", "2 × 45 min"]]) {
+    const choose = button(title, () => { duration = value; update(); }, "creative-cap");
+    choose.value = value;
+    filters.append(choose);
+  }
+  update();
+  return [
+    header(t("Pro učitele", "For teachers"), t("Přípravy hodin pro základní školy. Vyber hodinu, zkontroluj pomůcky a pošli žákům odkaz na zadání.", "Lesson plans for primary schools. Pick a lesson, check the materials and share the assignment link.")),
+    meta(t("Délky jsou pracovní odhady k ověření ve výuce.", "Times are estimates to be checked in class.")),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Hodiny", "Lessons")), filters, items),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Doporučené pořadí", "Suggested path")),
+      el("p", {}, t("Začni blikáním, pokračuj podmínkou a stavem zařízení. Kvíz a časomíru zařaď, až žáci zvládnou proměnné. Každá hodina funguje i samostatně.",
+        "Start with blinking, then introduce conditions and device state. Try the quiz and timer after students learn variables. Each lesson also stands on its own.")),
+      el("ol", { class: "creative-path" }, el("li", {}, link(pick(exercises.blink.title), exercises.blink.href)),
+        ["prechod", "prechodLaborator", "hlidac", "brana", "otazky", "zavod"].map(id => el("li", {}, link(pick(lessons[id].title), lessonUrl(id)))))),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Před první hodinou", "Before your first class")),
+      el("ul", { class: "creative-reference-links" }, references.map(([title, path]) => el("li", {}, link(pick(title), path))),
+        el("li", {}, link(t("Bezpečnost a starší metodické listy", "Safety and previous lesson materials"), "/company/pro-ucitele.html")),
+        el("li", {}, link(t("Průvodce beta testováním", "Beta testing guide"), "/company/beta-testovani.html"))))
+  ];
+}
+
+function lessonPage(id, lesson) {
+  const title = pick(lesson.title);
+  document.title = title + " | Shieldio";
+  const assignment = href(editorPath, { lesson: id });
+  const address = el("input", { type: "url", readonly: "", "aria-label": t("Odkaz na školní zadání", "Assignment link") });
+  address.value = new URL(assignment, location.origin).href;
+  address.addEventListener("focus", () => address.select());
+  const status = el("p", { role: "status" });
+  const copy = button(t("Zkopírovat odkaz", "Copy assignment link"), async () => {
+    try {
+      await navigator.clipboard.writeText(address.value);
+      status.textContent = t("Odkaz zkopírován.", "Link copied.");
+    } catch {
+      address.focus();
+      status.textContent = t("Označený odkaz zkopíruj přes Ctrl nebo ⌘ + C.", "Copy the selected link with Ctrl or ⌘ + C.");
+    }
+  });
+  return [
+    link(t("← Všechny hodiny", "← All lessons"), teacherPath, "creative-back"),
+    header(title, pick(lesson.path), t("Příprava hodiny", "Lesson plan")),
+    meta(minutes(lesson.duration) + " · " + pick(levels[projects[lesson.project].level]) + " · " + pick(statuses[lesson.status])),
+    el("section", { class: "creative-share" }, el("h2", {}, t("Zadání pro žáky", "Student assignment")), address,
+      group(copy, secondary(t("Otevřít jako žák", "Open as student"), assignment),
+        link(t("Přehled projektu", "Project overview"), projectUrl(lesson.project))), status),
+    el("div", { class: "creative-facts" },
+      fact(t("Co už mají žáci umět", "Prior knowledge"), pick(lesson.prior)),
+      fact(t("Pomůcky", "Materials"), pick(lesson.kit)), fact(t("Příprava před hodinou", "Class preparation"), pick(lesson.prep)),
+      fact(t("Očekávaný výsledek", "Expected outcome"), pick(lesson.expected))),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Průběh hodiny", "Lesson schedule")),
+      meta(t("Návrh k ověření ve výuce", "Draft timing to try in class")),
+      el("ol", { class: "creative-schedule" }, lesson.schedule.map(([time, cs, en]) => el("li", {}, el("strong", {}, time + " min"), el("span", {}, t(cs, en)))))),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Vedení a hodnocení", "Teaching and assessment")),
+      details(t("Vzorové řešení", "Sample solution"), el("p", {}, pick(lesson.solution)),
+        id === "zavod" ? link(t("Otevřít vzor v Arduino C++", "Open the Arduino C++ sample"),
+          href(editorPath, { example: "shieldio_race_timer" })) : null),
+      details(t("Časté chyby", "Common mistakes"), el("p", {}, pick(lesson.pitfalls))),
+      details(t("Co hodnotit", "Assessment criteria"), el("p", {}, pick(lesson.criteria))),
+      details(t("Pro rychlejší žáky", "For students who finish early"), el("p", {}, pick(lesson.extra))))
+  ];
+}
+
+function creations() {
+  const reportId = params.get("report");
+  if (reportId) return reportPage(reportId);
+  const status = el("p", { role: "status" });
+  const cards = el("div", { class: "creative-grid" });
+  const filters = group();
+  const choices = [
+    ["all", t("Všechny", "All")], ["own", t("Vlastní", "Personal")], ["school", t("Školní", "School")],
+    ["draft", t("Rozpracované", "In progress")], ["done", t("Hotové", "Finished")]
+  ];
+  function update() {
+    for (const node of filters.querySelectorAll("button")) node.setAttribute("aria-pressed", String(node.value === workFilter));
+    try {
+      const works = listWorks(localStorage);
+      const shown = works.filter(work => ({
+        all: true, own: !work.lesson, school: Boolean(work.lesson), draft: !work.done, done: work.done
+      })[workFilter]);
+      cards.replaceChildren(...shown.map(work => workCard(work, update, status)));
+      if (!shown.length) cards.append(el("p", { class: "creative-empty" }, works.length
+        ? t("V tomhle výběru zatím nic není.", "Nothing matches this filter yet.")
+        : t("Až v editoru uložíš svůj první výtvor, objeví se tady.", "Your first program will show up here once you save it in the editor.")));
+    } catch {
+      status.textContent = t("Prohlížeč neposkytl přístup k uloženým výtvorům.", "The browser did not provide access to saved creations.");
+    }
+  }
+  for (const [id, label] of choices) {
+    const item = button(label, () => { workFilter = id; update(); item.focus(); }, "creative-cap");
+    item.value = id;
+    filters.append(item);
+  }
+  const page = header(t("Moje výtvory", "My creations"), t("Programy jsou uložené v tomto prohlížeči. Pro přenos na jiný počítač si stáhni bloky nebo kód.", "Programs are stored in this browser. Download the blocks or code to use them on another computer."));
+  page.append(group(start({ blank: "1" }, t("Nový výtvor", "New creation"))));
+  update();
+  return [page, filters, status, cards];
+}
+
+function workCard(work, refresh, status) {
+  const lesson = lessons[work.lesson];
+  const project = projects[work.project];
+  const keys = scope(work.id);
+  const format = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium" });
+  const entries = group(secondary(t("Otevřít a upravit", "Open and edit"), workHref(work)));
+  const more = details(t("Další akce", "More actions"));
+  const act = operation => () => {
+    try { operation(); } catch { status.textContent = t("Akci se nepodařilo dokončit.", "That action could not be completed."); }
+  };
+  const duplicate = button(t("Duplikovat", "Duplicate"), act(() => {
+    duplicateWork(localStorage, work, crypto.randomUUID(), work.title.slice(0, 69) + t(" – kopie", " – copy"));
+    refresh();
+    status.textContent = t("Kopie je uložená.", "Copy saved.");
+    document.querySelector(".creative-card a")?.focus();
+  }));
+  const exportCode = button(t("Stáhnout .ino", "Download .ino"), act(() =>
+    downloadProgram(work.title, work.mode === "code" ? localStorage.getItem(keys.source) || "" : work.preview || "", ".ino")));
+  const exportBlocks = button(t("Stáhnout bloky", "Download blocks"), act(() => {
+    const text = localStorage.getItem(keys.blocks);
+    if (!text || text === "null") throw Error("No blocks");
+    downloadProgram(work.title, text, ".shieldio.json");
+  }));
+  more.append(group(duplicate, exportCode, exportBlocks));
+  if (work.report) entries.append(secondary(t("Výstup pro učitele", "Report for teacher"), href(creationsPath, { report: work.id })));
+  return el("article", { class: "creative-card creative-card-body" },
+    meta((lesson ? t("Školní", "School") : t("Vlastní", "Personal")) + " · " +
+      (work.done ? t("Hotové", "Finished") : t("Rozpracované", "In progress")) + " · " + format.format(work.updated)),
+    el("h2", {}, link(work.title, workHref(work), "creative-card-link")),
+    lesson || project ? el("p", {}, pick(lesson?.title || project.title)) : null,
+    project ? meta(t("Hotové kroky", "Completed steps") + " " + (work.checked?.length || 0) + " / " + project.steps.length) : null,
+    entries, more);
+}
+
+function reportPage(id) {
+  let work = null;
+  try { work = readWork(localStorage, id); } catch {}
+  const back = link(t("← Moje výtvory", "← My creations"), creationsPath, "creative-back creative-no-print");
+  if (!work?.report) return [back, header(t("Výstup tady není uložený", "This report is not stored here"),
+    t("Otevři výstup ve stejném prohlížeči, kde byl vytvořen, nebo použij vytištěnou kopii.", "Open it in the same browser where it was created or use a printed copy."))];
+  const report = work.report;
+  const project = projects[work.project];
+  const lesson = lessons[work.lesson];
+  root.classList.add("creative-report");
+  const complete = project ? checkpoints(project).filter(step => report.checked?.includes(step.id)) : [];
+  document.title = report.title + " | Shieldio";
+  return [back, header(report.title, lesson ? pick(lesson.title) : "", t("Výstup pro učitele", "Report for teacher")),
+    el("div", { class: "creative-no-print" }, group(button(t("Vytisknout / uložit PDF", "Print / save PDF"), () => window.print(), "btn btn-primary"),
+      secondary(t("Zpět do editoru", "Back to editor"), workHref(work)))),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Co jsem použil", "What I used")), pills(report.used || []),
+      el("h2", {}, t("Hotové kroky", "Completed steps")), complete.length
+        ? el("ul", {}, complete.map(step => el("li", {}, pick(step.title))))
+        : el("p", {}, t("Zatím žádný označený krok.", "No steps marked complete."))),
+    el("div", { class: "creative-facts" },
+      fact(t("Co můj program dělá", "What my program does"), report.answers.result),
+      fact(t("Co jsem zjistil nebo opravil", "What I learned or fixed"), report.answers.learned),
+      report.answers.next ? fact(t("Co bych přidal příště", "What I would add next"), report.answers.next) : null),
+    el("section", { class: "creative-section" }, el("h2", {}, t("Náhled programu v Arduino C++", "Arduino C++ program preview")),
+      el("pre", { class: "creative-code", tabindex: "0" }, report.preview || t("Program je zatím prázdný.", "The program is still empty.")))];
+}
+
+function render() {
+  const sections = { library, teachers, creations };
+  root.replaceChildren(...sections[root.dataset.page]());
+}
+
+
+if (root) {
+  render();
+  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  document.addEventListener("shieldio-lang-change", render);
+  window.addEventListener("pageshow", event => { if (event.persisted) render(); });
+}

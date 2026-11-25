@@ -5,7 +5,7 @@ from html import unescape
 from urllib.parse import urlsplit, unquote
 import json, posixpath, re, xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
-SECTIONS = {'index.html','faq.html','404.html','products','instructions','company','edu','aktuality','start'}
+SECTIONS = {'index.html','faq.html','404.html','products','instructions','company','edu','aktuality','start','projekty','pro-ucitele','moje-vytvory'}
 PAGES = {p.relative_to(ROOT).as_posix(): p.read_text() for p in ROOT.rglob('*.html') if p.relative_to(ROOT).parts[0] in SECTIONS and '.preview-static' not in p.parts}
 D = json.loads((ROOT/'assets/data/i18n.json').read_text())
 errors = []
@@ -46,7 +46,7 @@ for path,html in PAGES.items():
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>',html,re.S):
         try:json.loads(block)
         except ValueError as e:errors.append(f'{path}: invalid JSON-LD {e}')
-    if not p.redirect and p.footer and not re.search(r'<nav class="footer-nav">[\s\S]*?/instructions/blokovy-editor.html[\s\S]*?</nav>',html):errors.append(f'{path}: footer has no programming link')
+    if not p.redirect and p.footer and not re.search(r'<nav class="footer-nav"[^>]*>[\s\S]*?/instructions/blokovy-editor.html[\s\S]*?</nav>',html):errors.append(f'{path}: footer has no programming link')
     if not p.redirect and re.search(r'href="(?:https?://)?(?:ide\.)?mblock\.cc',html):errors.append(f'{path}: primary link still leads to mBlock')
 
 for path,html in PAGES.items():

@@ -1,0 +1,15 @@
+// Runs before Blockly so each creation starts with its own workspace.
+(() => {
+  const url = new URL(location.href);
+  const params = url.searchParams;
+  let id = params.get("work") || "";
+  if (!/^[a-f0-9-]{36}$/.test(id)) id = "";
+  const contextual = ["project", "lesson", "idea", "caps", "blank"].some(key => params.has(key));
+  if (!id && contextual) {
+    id = crypto.randomUUID ? crypto.randomUUID() :
+      Array.from(crypto.getRandomValues(new Uint8Array(18)), byte => byte.toString(16).padStart(2, "0")).join("");
+    params.set("work", id);
+    history.replaceState(null, "", url);
+  }
+  window.SHIELDIO_CREATIVE_ENTRY = { id };
+})();

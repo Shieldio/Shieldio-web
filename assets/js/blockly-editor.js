@@ -193,14 +193,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const entryParams = new URLSearchParams(location.search);
   const requestedPreset = entryParams.get("preset");
+  const workId = window.SHIELDIO_CREATIVE_ENTRY?.id;
   // A first visit starts with something observable. Existing manual work keeps its own storage.
   let hasManualWork = false;
   if (!requestedPreset && !entryParams.has("example")) {
     try { hasManualWork = Boolean(JSON.parse(localStorage.getItem("shieldio-workspace-v1") || "null")?.workspace); } catch {}
   }
-  let presetId = Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
+  let presetId = workId ? null : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
     : !requestedPreset && !entryParams.has("example") && !entryParams.has("module") && !entryParams.has("profile") && !hasManualWork ? "blikani" : null;
-  let workspaceStorageKey = "shieldio-workspace-v1" + (presetId ? ":preset:" + presetId : "");
+  let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? ":preset:" + presetId : "");
   if (presetId) {
     PRESETS[presetId](workspace, loopBlock);
     workspace.cleanUp();
@@ -296,6 +297,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let generationError = null;
   window.SHIELDIO_EDITOR = {
     getBlockCounts: count => count(workspace),
+    getProjectState: projectState,
+    useWorkStorage: id => {
+      clearTimeout(saveTimer);
+      workspaceStorageKey = "shieldio-workspace-v1:work:" + id;
+    },
     getCode: () => codeEl.textContent,
     getError: () => generationError,
     getPresetId: () => presetId,
