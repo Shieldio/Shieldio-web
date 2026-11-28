@@ -102,6 +102,47 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
   const fixtures={servoSlow:servoSlowFixture};
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
+    for(const advanced of [false,true]) {
+      const control=api.SHIELDIO_CREATE_TOOLBOX({advanced}).contents.find(c=>c.name==='Řízení').contents;
+      assert.ok(control.some(b=>b.type===(advanced?'shieldio_for_step':'shieldio_for')));
+      assert.ok(!control.some(b=>b.type===(advanced?'shieldio_for':'shieldio_for_step')));
+    }
+    for(const [type,from,to,step,key] of [
+      ['shieldio_for',0,4,1,'countedLoop'],
+      ['shieldio_for',10,0,1,'countedLoopDown'],
+      ['shieldio_for_step',2,8,2,'countedLoopStep'],
+      ['shieldio_for_step',8,2,-2,'countedLoopNegativeStep'],
+      ['shieldio_for_step',2,8,0,'countedLoopZero']
+    ]) {
+      const {loop}=roots();
+      const counted=make(type);
+      const variable=counted.getFieldValue('VAR');
+      assert.ok(workspace.getVariableMap().getVariableById(variable));
+      counted.getInputTargetBlock('FROM').setFieldValue(from,'NUM');
+      counted.getInputTargetBlock('TO').setFieldValue(to,'NUM');
+      if(type==='shieldio_for_step')counted.getInputTargetBlock('BY').setFieldValue(step,'NUM');
+      const servo=make('shieldio_servo'),get=make('variables_get');
+      get.setFieldValue(variable,'VAR');
+      servo.getInput('ANGLE').connection.connect(get.outputConnection);
+      counted.getInput('DO').connection.connect(servo.previousConnection);
+      loop.getInput('LOOP').connection.connect(counted.previousConnection);
+      const code=fixtures[key]=regenerate();
+      const name=api.SHIELDIO_ARDUINO_GENERATOR.variableName(counted);
+      assert.ok(code.includes('const float shForStart = ('+from+');'));
+      assert.ok(code.includes('const float shForEnd = ('+to+');'));
+      assert.ok(code.includes('const float shForStep = fabsf('+step+');'));
+      assert.ok(code.includes('shForStep > 0'));
+      assert.ok(code.includes('for ('+name+' = shForStart;'));
+      assert.ok(code.includes(name+' += shForDelta'));
+      assert.ok(code.includes(name+' <= shForEnd') && code.includes(name+' >= shForEnd'));
+      assert.ok(code.includes(name+' + shForDelta == '+name));
+      assert.ok(code.includes('float '+name+' = 0;'));
+      assert.ok(code.includes('shForUp ? shForStep : -shForStep'));
+    }
+    workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
+  }
   if(search.includes('preset=zviratko')) {
     fixtures.animalStarter=api.SHIELDIO_EDITOR.getCode();
     assert.match(fixtures.animalStarter,/ShieldioDisplay shieldioDisplay;/);
