@@ -447,6 +447,8 @@
 
   const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;
   Blockly.defineBlocksWithJsonArray([
+    {type:"shieldio_for",message0:L("pro %1 od %2 do %3","for %1 from %2 to %3"),args0:[{type:"field_variable",name:"VAR",variable:L("pořadí","index")},{type:"input_value",name:"FROM",check:"Number"},{type:"input_value",name:"TO",check:"Number"}],message1:L("proveď %1","do %1"),args1:[{type:"input_statement",name:"DO"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"loop_blocks",tooltip:L("Prochází hodnoty od začátku do konce včetně, po jedné. Pokud je začátek větší, odpočítává.","Counts from start to end inclusively in steps of one. Counts down if start is greater.")},
+    {type:"shieldio_for_step",message0:L("pro %1 od %2 do %3 krok %4","for %1 from %2 to %3 by %4"),args0:[{type:"field_variable",name:"VAR",variable:L("pořadí","index")},{type:"input_value",name:"FROM",check:"Number"},{type:"input_value",name:"TO",check:"Number"},{type:"input_value",name:"BY",check:"Number"}],message1:L("proveď %1","do %1"),args1:[{type:"input_statement",name:"DO"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"loop_blocks",tooltip:L("Prochází hodnoty včetně konce, pokud na něj krok přesně vyjde. Směr určuje začátek a konec; používá velikost kroku. Nulový krok cyklus přeskočí.","Counts inclusively when the step reaches the end. Direction follows start and end; uses the magnitude of the step. Zero step skips the loop.")},
     {type:"arduino_pin_mode",message0:L("nastav pin %1 jako %2","set pin %1 to %2"),args0:[{type:"input_value",name:"PIN",check:"Number"},{type:"field_dropdown",name:"MODE",options:[[L("výstup","output"),"OUTPUT"],[L("vstup","input"),"INPUT"],[L("vstup s pull-up","input pull-up"),"INPUT_PULLUP"]]}],previousStatement:null,nextStatement:null,style:"shieldio_pins"},
     {type:"arduino_digital_write",message0:L("digitální pin %1 nastav %2","digital pin %1 write %2"),args0:[{type:"input_value",name:"PIN",check:"Number"},{type:"field_dropdown",name:"STATE",options:[["HIGH / 1","HIGH"],["LOW / 0","LOW"]]}],previousStatement:null,nextStatement:null,style:"shieldio_pins"},
     {type:"arduino_digital_read",message0:L("pin %1 je HIGH","pin %1 is HIGH"),args0:[{type:"input_value",name:"PIN",check:"Number"}],output:"Boolean",style:"shieldio_pins"},
@@ -485,6 +487,27 @@
   arduino.forBlock.variables_get = b => [arduino.variableName(b), arduino.ORDER_ATOMIC];
   arduino.forBlock.variables_set = b => `${arduino.variableName(b)} = ${value(b,"VALUE","0")};\n`;
   arduino.forBlock.math_change = b => `${arduino.variableName(b)} += ${value(b,"DELTA","1")};\n`;
+  // Evaluate inputs once. Use the same workspace variable as set/change/get.
+  // Local braces keep helper names safe in nested counted loops.
+  const countedLoop = b => {
+    const variable = arduino.variableName(b);
+    const from = value(b,"FROM","0"), to = value(b,"TO","4");
+    const step = b.type === "shieldio_for_step" ? value(b,"BY","1") : "1";
+    const branch = arduino.statementToCode(b,"DO");
+    const sample = loopUsesDistance(b) ? "    shieldioDistanceCm = shieldioReadDistance();\n" : "";
+    return "{\n" +
+      "  const float shForStart = (" + from + ");\n" +
+      "  const float shForEnd = (" + to + ");\n" +
+      "  const float shForStep = fabsf(" + step + ");\n" +
+      "  const bool shForUp = shForStart <= shForEnd;\n" +
+      "  const float shForDelta = shForUp ? shForStep : -shForStep;\n" +
+      "  for (" + variable + " = shForStart; isfinite(shForStart) && isfinite(shForEnd) && isfinite(shForStep) && shForStep > 0 && (shForUp ? " + variable + " <= shForEnd : " + variable + " >= shForEnd); " + variable + " += shForDelta) {\n" +
+      sample + arduino.prefixLines(branch,"  ") +
+      "    if (" + variable + " + shForDelta == " + variable + ") break;\n" +
+      "  }\n}\n";
+  };
+  arduino.forBlock.shieldio_for = countedLoop;
+  arduino.forBlock.shieldio_for_step = countedLoop;
   window.SHIELDIO_ARDUINO_GENERATOR = arduino;
 
   const number = n => ({type:"math_number",fields:{NUM:n}});
@@ -499,6 +522,7 @@
     shieldio_oled_square:{X:number(8),Y:number(8),SIZE:number(20)},
     shieldio_oled_rect:{X:number(8),Y:number(8),WIDTH:number(32),HEIGHT:number(16)},
     shieldio_oled_circle:{X:number(64),Y:number(32),RADIUS:number(12)},
+    shieldio_for:{FROM:number(0),TO:number(4)}, shieldio_for_step:{FROM:number(0),TO:number(4),BY:number(1)},
     controls_repeat_ext:{TIMES:number(10)}, math_arithmetic:{A:number(1),B:number(1)},
     logic_compare:{A:number(0),B:number(10)}, math_change:{DELTA:number(1)}, variables_set:{VALUE:number(0)},
     arduino_pin_mode:{PIN:number(13)}, arduino_digital_write:{PIN:number(13)},
@@ -533,7 +557,7 @@
       ]});
     }
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin"]));
-    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
+    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext",advanced?"shieldio_for_step":"shieldio_for","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic",...(advanced?["text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné (čísla)","Variables (numbers)"),colour:palette.variables,custom:"VARIABLE"});
     if(advanced) {
