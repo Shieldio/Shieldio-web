@@ -1,5 +1,21 @@
 [
   {
+    "id": "snow-flight",
+    "title": "Zimní let",
+    "description": "Prohlédněte si zasněženou krajinu z ptačí perspektivy v novém 360° záznamu.",
+    "url": "https://flight360-media.shieldio.cz/snow_flight.MOV",
+    "label": "Nová prohlídka",
+    "startTime": 0,
+    "initialView": {
+      "yaw": 0,
+      "pitch": -8,
+      "fov": 65
+    },
+    "subtitle": "Zimní panoramatický let",
+    "category": "Zima",
+    "published": true
+  },
+  {
     "id": "stitna-kostel-exterier",
     "title": "Kostel sv. Josefa a farní areál",
     "description": "360° oblet kostela sv. Josefa, hřbitova a smuteční síně ve Štítné nad Vláří. Rozhlédněte se kolem sebe a otevřete zajímavá místa přímo v záznamu.",
