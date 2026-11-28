@@ -26,7 +26,9 @@
 :root[data-theme="dark"] .creative-eyebrow { color: var(--accent-soft); }
 .creative-meta { color: var(--ink-soft); font-size: .875rem; margin: 0; }
 .creative-back { display: inline-block; margin-bottom: 26px; }
-.creative-section { margin-top: 48px; scroll-margin-top: 84px; }
+/* Obsahové stránky nepřebírají marketingový padding 140 px z globálních sekcí. */
+.creative-page section { padding: 0; }
+.creative-section { margin-top: 40px; scroll-margin-top: 84px; }
 .creative-section > h2 { font-size: clamp(1.5rem, 3vw, 2.3rem); margin-bottom: 16px; letter-spacing: -.035em; }
 .creative-anchors, .creative-actions, .creative-cap-controls {
   display: flex;
@@ -108,7 +110,7 @@
 .creative-project-hero { align-items: center; margin-bottom: 36px; }
 .creative-project-hero .creative-art { min-height: 220px; border-radius: 16px; }
 .creative-facts { gap: 18px 34px; }
-.creative-facts section { border-top: 1px solid var(--line); padding-top: 14px; }
+.creative-page .creative-facts section { border-top: 1px solid var(--line); padding: 14px 0 0; }
 .creative-facts h2, .creative-share h2 { font-size: 1.15rem; margin: 0 0 .35rem; }
 .creative-facts p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
 .creative-checkpoints { padding-left: 1.35rem; margin: 12px 0; }
@@ -182,6 +184,7 @@
 .creative-edit-status { color: var(--ink); font-size: .85rem; }
 @media (max-width: 760px) {
   .creative-page { width: calc(100% - 28px); }
+  .creative-section { margin-top: 28px; }
   .creative-project-hero, .creative-facts { grid-template-columns: 1fr; }
   .creative-lesson-row { align-items: flex-start; flex-direction: column; }
 }
