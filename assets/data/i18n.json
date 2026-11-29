@@ -1344,8 +1344,8 @@
     "en": "Guides and checks"
   },
   "about.start_b3_p": {
-    "cs": "Postupy obsahují zapojení, program a zkoušku výsledku. Školní pilot ještě vyžaduje domluvu s konkrétní školou.",
-    "en": "Guides cover wiring, programs and result checks. A school pilot still requires an agreement with a school."
+    "cs": "Postupy obsahují zapojení, program a zkoušku výsledku. Jejich srozumitelnost a použitelnost už ověřujeme ve školách a kroužcích.",
+    "en": "Guides cover wiring, programs and result checks. We are already testing their clarity and usability in schools and clubs."
   },
   "about.founder_eyebrow": {
     "cs": "Kdo za tím stojí",
@@ -1444,20 +1444,20 @@
     "en": "The editor supports blocks, C++, compilation and Nano upload. Project guides cover wiring, steps and diagnostics."
   },
   "about.step3_h3": {
-    "cs": "Pilotní ověření ve škole",
-    "en": "Pilot validation at school"
+    "cs": "Testování ve školách a kroužcích",
+    "en": "Testing in schools and clubs"
   },
   "about.step3_p": {
-    "cs": "Termín pilotního ověření zveřejníme po potvrzení s pilotní školou.",
-    "en": "We will publish the pilot date once it has been confirmed with a pilot school."
+    "cs": "Shieldio RED V4 už ověřujeme v reálné výuce a zájmových kroužcích. Sbíráme zpětnou vazbu od žáků, učitelů a vedoucích, abychom vylepšili desku, editor i výukové materiály.",
+    "en": "We are already testing Shieldio RED V4 in real lessons and extracurricular clubs. Feedback from students, teachers and club leaders helps us improve the board, editor and learning materials."
   },
   "about.step4_h3": {
-    "cs": "Rozsáhlejší testování",
-    "en": "Broader testing"
+    "cs": "Rozšíření testování",
+    "en": "Expanding testing"
   },
   "about.step4_p": {
-    "cs": "Zpětná vazba z pilotní školy se promítá do desky i návodů a testování se rozšiřuje na další třídy.",
-    "en": "Feedback from the pilot school feeds back into the board and guides, and testing expands to more classrooms."
+    "cs": "Hledáme další školy, učitele, učitelky a vedoucí kroužků, kteří chtějí Shieldio vyzkoušet a pomoci nám ověřit jeho využití v různých skupinách žáků.",
+    "en": "We are looking for more schools, teachers and club leaders who want to try Shieldio and help us evaluate its use across diverse groups of students."
   },
   "about.step5_h3": {
     "cs": "Testování na více školách",
@@ -1484,17 +1484,18 @@
     "en": "We may apply to educational and development programmes in future. References to Samsung Solve for Tomorrow, Be Next or Můj první milion do not confirm participation, support or partnership."
   },
   "about.cta_h2": {
-    "cs": "Chcete RED vyzkoušet nebo najít chybu v návodu?",
-    "en": "Want to try RED or report a guide issue?"
+    "cs": "Chcete se zapojit do dalšího testování?",
+    "en": "Want to join the next round of testing?"
   },
   "about.cta_p": {
-    "cs": "Napište, jaký máte počítač, pro koho projekt připravujete nebo na kterém kroku jste se zastavili.",
-    "en": "Tell me which computer you use, who the project is for or which step you got stuck on."
+    "cs": "Učíte ve škole nebo vedete kroužek? Ozvěte se nám a společně domluvíme možnost vyzkoušet Shieldio RED s vašimi žáky. Zapojení je nezávazné.",
+    "en": "Do you teach at a school or run a club? Get in touch to discuss trying Shieldio RED with your students. Expressing interest is non-binding."
   },
   "about.cta_btn": {
-    "cs": "Napsat k projektu",
-    "en": "Contact the project"
+    "cs": "Zapojit se do testování",
+    "en": "Join the testing"
   },
+  "about.cta_guide": {"cs":"Průvodce beta testováním","en":"Beta testing guide"},
   "nav.code_editor": {
     "cs": "Programování",
     "en": "Programming"
@@ -2856,12 +2857,12 @@
     "en": "Now"
   },
   "about.step3_label": {
-    "cs": "Další krok",
-    "en": "Next step"
+    "cs": "Probíhá",
+    "en": "In progress"
   },
   "about.step4_label": {
-    "cs": "Navazující etapa",
-    "en": "Following stage"
+    "cs": "Další krok",
+    "en": "Next step"
   },
   "about.step5_label": {
     "cs": "Později",
@@ -5244,8 +5245,8 @@
     "en": "Lesson preparation and requirements"
   },
   "home.simple.teachers.demo": {
-    "cs": "Domluvit testování ve výuce",
-    "en": "Arrange classroom testing"
+    "cs": "Zapojit se do testování ve výuce",
+    "en": "Join classroom testing"
   },
   "home.simple.learn.title": {
     "cs": "Jak fungují součástky",
