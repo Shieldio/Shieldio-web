@@ -6925,5 +6925,7 @@
   "about.linvi_p": {"cs":"LiNVi propojuje živé rostliny, interaktivní elektroniku a světlo. Lampu lze ovládat dotykem a gesty na listech rostliny. Zkušenosti s vývojem hardwaru, prototypováním a produktovým designem využívám také při vývoji Shieldia.","en":"LiNVi combines living plants, interactive electronics and light. The lamp can be controlled through touch and gestures on the plant's leaves. I also draw on my experience in hardware development, prototyping and product design when developing Shieldio."},
   "about.linvi_award1": {"cs":"2. místo – Můj první milion 2026, kategorie středních škol","en":"2nd place – Můj první milion 2026, secondary school category"},
   "about.linvi_award2": {"cs":"Speciální cena za nejlepší technologický nápad nebo postup","en":"Special award for the best technological idea or process"},
-  "about.linvi_source": {"cs":"Oficiální výsledky akcelerátoru","en":"Official accelerator results"}
+  "about.linvi_source": {"cs":"Oficiální výsledky akcelerátoru","en":"Official accelerator results"},
+  "about.linvi_award3": {"cs":"Začínající podnikatel roku 2026 – Business Dinner, Klobucký podnikatelský inkubátor","en":"Start-up Entrepreneur of the Year 2026 – Business Dinner, Klobucký Business Incubator"},
+  "about.linvi_business_source": {"cs":"Výsledky Business Dinner 2026","en":"Business Dinner 2026 results"}
 }
