@@ -2,7 +2,7 @@
 export const defaults=Object.freeze({diameter:55,width:38,rim:2.7,hub:14,spokes:5,spokeWidth:5,recess:0,recessSide:'motor',recessDiameter:27,shaft:4.4,flatCut:.65,hole:'D',style:'spokes'});
 export function validate(p){
  const errors=[];
- const ranges={diameter:[20,200],width:[5,80],rim:[1,15],hub:[6,80],spokes:[3,12],spokeWidth:[2,30],recess:[0,75],recessDiameter:[10,160],shaft:[2,20],flatCut:[0,9]};
+ const ranges={diameter:[20,200],width:[5,80],rim:[1,15],hub:[6,80],spokes:[3,12],spokeWidth:[2,30],recess:[-75,75],recessDiameter:[10,160],shaft:[2,20],flatCut:[0,9]};
  for(const [key,[min,max]] of Object.entries(ranges))if(!Number.isFinite(p[key])||p[key]<min||p[key]>max)errors.push(`Rozměr ${key} je mimo povolený rozsah.`);
  if(!['D','round'].includes(p.hole)||!['spokes','solid','turbine'].includes(p.style)||!['motor','reverse'].includes(p.recessSide??'motor'))errors.push('Neplatný typ kola nebo otvoru.');
  if(!Number.isInteger(p.spokes))errors.push('Počet paprsků musí být celé číslo.');
@@ -23,10 +23,10 @@ export function generateWheel(p){
  for(let i=0;i<p.spokes;i++){angles.push(angle(i*tau/p.spokes-half),angle(i*tau/p.spokes+half));}
  if(p.hole==='D'&&p.flatCut>0){const a=Math.acos(flat/s);angles.push(a,tau-a);}
  const aa=angles.sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>1e-8),N=aa.length;
- const zz=p.recess>0?[0,p.recess,p.width]:[0,p.width],L=zz.length-1;
+ const zz=p.recess>0?[0,p.recess,p.width]:p.recess<0?[p.recess,0,p.width]:[0,p.width],L=zz.length-1;
  const support=i=>{if(p.style==='solid')return true;let mid=(aa[i]+(i===N-1?tau:aa[i+1]))/2;const step=tau/p.spokes;return Math.abs(((mid+step/2)%step)-step/2)<half+1e-9;};
  const radii=[s,h,ri,R];if(p.recess>0&&p.recessDiameter/2>h+1e-8&&p.recessDiameter/2<ri-1e-8)radii.push(p.recessDiameter/2);if(p.style==='turbine')for(let j=1;j<8;j++){const r=h+(ri-h)*j/8;if(!radii.some(v=>Math.abs(v-r)<1e-8))radii.push(r);}radii.sort((a,b)=>a-b);const K=radii.length-1;
- const occupied=(k,i,l)=>{if(k<0||k>=K||l<0||l>=L)return false;const r=(radii[k]+radii[k+1])/2;return (r>=ri||r<h||support((i+N)%N))&&(zz[l]>=p.recess-1e-8||r>=p.recessDiameter/2);};
+ const occupied=(k,i,l)=>{if(k<0||k>=K||l<0||l>=L)return false;const r=(radii[k]+radii[k+1])/2;if(zz[l]<0)return r<h;return (r>=ri||r<h||support((i+N)%N))&&(zz[l]>=p.recess-1e-8||r>=p.recessDiameter/2);};
  const point=(k,i,l)=>{const t=aa[(i+N)%N],c=Math.cos(t),r=k===0?(p.hole==='D'&&c>0?Math.min(s,flat/c):s):radii[k];const twist=p.style==='turbine'&&r>h&&r<ri?0.35*Math.sin(Math.PI*(r-h)/(ri-h)):0;return [r*Math.cos(t+twist),r*Math.sin(t+twist),zz[l]];};
  const triangles=[];
  const quad=(a,b,c,d)=>{triangles.push(a,b,c,a,c,d);};
@@ -41,6 +41,7 @@ export function generateWheel(p){
   if(!occupied(k,j,l))quad(D,H,G,C);
  }
  if(p.recessSide==='reverse'){for(const v of new Set(triangles))v[2]=p.width-v[2];for(let i=0;i<triangles.length;i+=3)[triangles[i+1],triangles[i+2]]=[triangles[i+2],triangles[i+1]];}
+ if(p.recess<0&&p.recessSide!=='reverse')for(const v of new Set(triangles))v[2]-=p.recess;
  let volume=0;
  for(let i=0;i<triangles.length;i+=3){const [a,b,c]=triangles.slice(i,i+3);volume+=(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;}
  return {triangles,volume,triangleCount:triangles.length/3};
