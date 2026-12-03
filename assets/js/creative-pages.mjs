@@ -28,7 +28,7 @@ function art(project) {
   if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/RED_barrier_open_white.jpg", alt: "", loading: "lazy", width: "1254", height: "1254" }));
   if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
   const labels = {
-    alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"]
+    alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"], dice: ["BODY / SCORE", "⚃ ⚃ ⚄"]
   };
   const [label, value] = labels[project.visual];
   return el("div", attrs, el("div", { class: "creative-readout" }, el("small", {}, label), el("strong", {}, value)));
@@ -126,7 +126,9 @@ function projectPage(id, project) {
   document.title = title + " | Shieldio";
   const projectStart = id === "morzeovka"
     ? start({ project: id, starter: id }, t("Otevřít SOS v blocích", "Open SOS in blocks"))
-    : start({ project: id });
+    : id === "kostkova-vyzva"
+      ? primary(t("Otevřít hru v Arduino C++", "Open the game in Arduino C++"), href(editorPath, { example: "shieldio_dice_game" }))
+      : start({ project: id });
   return [
     link(t("← Všechny projekty", "← All projects"), libraryPath, "creative-back"),
     el("div", { class: "creative-project-hero" }, el("div", {},

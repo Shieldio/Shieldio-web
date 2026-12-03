@@ -5,6 +5,11 @@
     "url": "/projekty/?project=kviz"
   },
   {
+    "title": "Kostková výzva na RED",
+    "desc": "Štěstí ve dvojici nebo trojici kostek na OLED, body za páry a trojice.",
+    "url": "/projekty/?project=kostkova-vyzva"
+  },
+  {
     "title": "Morseovka na RED",
     "desc": "Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED.",
     "url": "/projekty/?project=morzeovka"

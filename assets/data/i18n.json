@@ -6956,5 +6956,8 @@
   "start.dice.boolean": {"cs":"Blok <b>pravda / nepravda</b> najdeš v Operátorech. Zasuň ho do otvoru vedle <b>pokud</b>. Vyzkoušej obě hodnoty a sleduj, kdy se příkaz uvnitř provede.","en":"Find <b>true / false</b> in Operators. Snap it into the slot beside <b>if</b>. Try both values and observe when the blocks inside run."},
   "start.dice.functions": {"cs":"V kategorii <b>Funkce</b> pojmenuj vlastní blok. Příkazová funkce provede skupinu bloků, funkce s výsledkem vrátí hodnotu. Kostka vrací číslo od 1 do 6 včetně. Stiskni B1 a sleduj výsledek na OLED.","en":"In <b>Functions</b>, name your own block. A function can run a group of blocks or return a value. The die returns a number from 1 to 6 inclusive. Press B1 to show the result on the OLED."},
   "start.dice.extend": {"cs":"Rozšíření hry: zavolej funkci dvakrát, každý výsledek ulož do vlastní proměnné a porovnej je. Při shodě můžeš rozsvítit zelenou LED.","en":"Extend the game: call the function twice, save each result in its own variable and compare them. Light the green LED if they match."},
-  "start.dice.open": {"cs":"Otevřít kostku v editoru","en":"Open the die in the editor"}
+  "start.dice.open": {"cs":"Otevřít kostku v editoru","en":"Open the die in the editor"},
+  "start.arraysTitle": {"cs":"Číselná pole v pokročilém režimu","en":"Numeric arrays in advanced mode"},
+  "start.arraysText": {"cs":"V kategorii <b>Pole</b> připrav skupinu čísel s pevnou délkou od 1 do 64. První prvek má index 1. Doplň hodnoty, přečti vybraný prvek nebo spočítej součet, průměr, minimum a maximum.","en":"In <b>Arrays</b>, initialize a group of numbers with a fixed length from 1 to 64. The first element is 1. Set values, read an element or calculate the sum, mean, minimum and maximum."},
+  "start.arraysLink": {"cs":"Otevřít ukázku průměru v editoru","en":"Open the average example in the editor"}
 }

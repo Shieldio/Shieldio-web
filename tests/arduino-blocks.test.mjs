@@ -143,6 +143,50 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.equal((fixtures.morseSOS.match(/delay\(240\);/g) || []).length,2);
     assert.match(fixtures.morseSOS, /delay\(360\);/);
   }
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
+    const {setup,loop}=roots();
+    const define=make('shieldio_array_define'), set=make('shieldio_array_set'), read=make('shieldio_array_get');
+    const fill=make('shieldio_array_fill'), length=make('shieldio_array_length'), summary=make('shieldio_array_summary');
+    const id=define.getFieldValue('VAR');
+    assert.equal(workspace.getVariableMap().getVariableById(id).getType(),'shieldio_array');
+    for (const block of [set,read,fill,length,summary]) block.setFieldValue(id,'VAR');
+    define.setFieldValue(3,'LENGTH');
+    set.getInputTargetBlock('INDEX').setFieldValue(2,'NUM');
+    set.getInputTargetBlock('VALUE').setFieldValue(4.5,'NUM');
+    fill.getInputTargetBlock('VALUE').setFieldValue(1,'NUM');
+    const display=make('shieldio_oled_print');
+    setup.getInput('SETUP').connection.connect(define.previousConnection);
+    define.nextConnection.connect(fill.previousConnection);
+    loop.getInput('LOOP').connection.connect(set.previousConnection);
+    set.nextConnection.connect(display.previousConnection);
+    display.getInput('TEXT').connection.connect(read.outputConnection);
+    const array=fixtures.arrayBlocks=regenerate();
+    assert.match(array,/float array_v_\d+\[3\] = \{\};/);
+    assert.match(array,/shieldioArraySet\(array_v_\d+, 2, 4\.5\);/);
+    assert.match(array,/shieldioArrayGet\(array_v_\d+, 1\)/);
+    assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(length)[0],/sizeof\(array_v_\d+\)/);
+    summary.setFieldValue('MEAN','OP');
+    assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(summary)[0],/shieldioArraySummary\(array_v_\d+, SH_ARRAY_MEAN\)/);
+    const scalar=make('variables_get');
+    assert.deepEqual(Array.from(scalar.getField('VAR').variableTypes),['']);
+    api.SHIELDIO_EDITOR.setExperienceMode('simple');
+    assert.ok(!toolbox.contents.some(category=>category.name==='Pole'));
+    api.SHIELDIO_EDITOR.setExperienceMode('pro');
+    assert.ok(toolbox.contents.some(category=>category.name==='Pole'));
+    const state=api.SHIELDIO_EDITOR.getProjectState();
+    get('loadBlocksInput').files=[{text:async()=>JSON.stringify(state)}];
+    await get('loadBlocksInput').emit('change');
+    assert.match(regenerate(),/shieldioArraySet\(array_v_\d+, 2, 4\.5\)/);
+    workspace.getBlocksByType('shieldio_array_define',false)[0].unplug();
+    workspace.fireChangeListener({isUiEvent:false});
+    assert.match(api.SHIELDIO_EDITOR.getError().message,/Přidej do programu blok/);
+    workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
+  }
+  if(search.includes('preset=pole')){
+    fixtures.arrayExample=regenerate();
+    assert.match(fixtures.arrayExample,/shieldioArraySummary\(array_v_\d+, SH_ARRAY_MEAN\)/);
+  }
   if(search.includes('preset=kostka')) {
     fixtures.dice=regenerate();
     assert.match(fixtures.dice,/randomSeed\(/);
@@ -417,6 +461,8 @@ if(typeof process !== "undefined" && process.argv[1] && import.meta.url===pathTo
   const parking=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=parkovani'});
   const pet=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=zviratko'});
   fixtures.animalStarter=pet.animalStarter;
+  const arrays=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=pole'});
+  fixtures.arrayExample=arrays.arrayExample;
   const dice=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=kostka'});
   fixtures.dice=dice.dice;
   const morse=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=morzeovka'});

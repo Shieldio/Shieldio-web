@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
         variable_blocks: blockStyle(palette.variables),
         variable_dynamic_blocks: blockStyle(palette.variables),
         procedure_blocks: blockStyle(palette.functions),
+        shieldio_arrays: blockStyle(palette.arrays),
       },
       fontStyle: { family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Arial, sans-serif", weight: "500", size: 13 },
       componentStyles: {
@@ -152,6 +153,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }}}
       },next:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(0.1)}}}}});
       loop.getInput("LOOP").connection.connect(decision.previousConnection);
+    },
+    pole(ws) {
+      const label = document.documentElement.lang === "en" ? "values" : "hodnoty";
+      const array = ws.getVariableMap().createVariable(label, "shieldio_array");
+      const fields = {VAR:{id:array.getId()}};
+      const items = [2, 4, 9].map((number, index) => ({type:"shieldio_array_set",fields,inputs:{
+        INDEX:{shadow:presetNumber(index + 1)},VALUE:{shadow:presetNumber(number)},
+      }}));
+      const mean = {type:"shieldio_array_summary",fields:{...fields,OP:"MEAN"}};
+      let next = {type:"shieldio_oled_print",inputs:{TEXT:{block:mean}}};
+      for (const item of items.reverse()) next = {...item,next:{block:next}};
+      const init = presetBlock(ws, {type:"shieldio_array_define",fields:{...fields,LENGTH:3},next:{block:next}});
+      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
     },
     kostka(ws, loop) {
       const en = document.documentElement.lang === "en";
@@ -275,9 +289,9 @@ document.addEventListener("DOMContentLoaded", () => {
     oled:["SSD1306 128×64 na A4/A5. ShieldioDisplay je připravená; text zatím bez diakritiky.","SSD1306 128×64 on A4/A5. ShieldioDisplay is included; text supports ASCII only."],
     universal:["Piny určuješ v blocích. Výběr nabídky nemění hotový program. Cílovou desku Uno nebo Nano vybereš nahoře.","Choose pins in the blocks. Changing the toolbox keeps your program. Choose the Uno or Nano target above."],
   };
-  let experienceMode = "simple";
+  let experienceMode = presetId === "pole" ? "pro" : "simple";
   let proSettings = {profile:"red", advanced:false};
-  let requestPro = false;
+  let requestPro = presetId === "pole";
   function updateToolbox() {
     if (experienceMode === "simple") {
       profileSelect.value = "red";
@@ -286,7 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const profile = profileSelect.value || "red";
     // Categories already separate the modules; the old selector is compatibility metadata only.
     moduleSelect.value = "red";
-    workspace.updateToolbox(window.SHIELDIO_CREATE_TOOLBOX({profile,module:"all",advanced:advancedToggle.checked}));
+    workspace.updateToolbox(window.SHIELDIO_CREATE_TOOLBOX({profile,module:"all",advanced:advancedToggle.checked,pro:experienceMode === "pro"}));
     document.getElementById("moduleField").hidden = true;
     const hint = hints[profile === "universal" ? "universal" : "all"];
     moduleHelp.textContent = hint[document.documentElement.lang === "en" ? 1 : 0];
@@ -294,7 +308,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   function restoreProjectSettings(checked) {
     proSettings = {profile:checked.profile,advanced:checked.advanced};
-    if (checked.profile === "universal" || checked.advanced) {experienceMode="pro";requestPro=true;}
+    if (checked.profile === "universal" || checked.advanced ||
+        workspace.getAllBlocks(false).some(window.SHIELDIO_ARDUINO_GENERATOR.isArrayBlock)) {
+      experienceMode="pro";requestPro=true;
+    }
     profileSelect.value = checked.profile;
     advancedToggle.checked = checked.advanced;
     updateToolbox();
@@ -421,7 +438,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  function assembleSketch(setupBody, loopBody, features, functions) {
+  function assembleSketch(setupBody, loopBody, features, functions, arrays) {
     const includes = [];
     const defines = [];
     const globals = [];
@@ -506,7 +523,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    workspace.getVariableMap().getAllVariables().forEach((variable, index) => globals.push(`float v_${index} = 0; // ${variable.name.replace(/[\r\n]/g, " ")}`));
+    const generator = window.SHIELDIO_ARDUINO_GENERATOR;
+    workspace.getVariableMap().getAllVariables().forEach((variable, index) => {
+      if (!generator.isArrayVariable(variable)) {
+        const name = variable.name.replace(/[\r\n\\]/g, " ");
+        globals.push(`float v_${index} = 0; // ${name}`);
+      }
+    });
+    if (arrays.length) {
+      globals.push(...arrays);
+      helpers.push(generator.arrayHelpers);
+    }
     const signatures = functions.map(({signature}) => signature + ";").join("\n");
     const definitions = functions.map(({signature, body}) => `${signature} {\n${body}}`).join("\n\n");
     const preamble = [includes.join("\n"), defines.join("\n"), globals.join("\n"), helpers.join("\n\n"), signatures, definitions]
@@ -548,11 +575,12 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         if (Array.isArray(loopBody)) loopBody = loopBody[0];
       }
       const blocks = gen.executableBlocks([setupRoot, loopRoot].filter(Boolean));
+      const arrays = gen.arrayDeclarations(blocks);
       const functions = blocks.filter(gen.isProcedureDefinition).map(definition => ({
         signature: gen.functionSignature(definition),
         body: gen.functionBody(definition),
       }));
-      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions);
+      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions, arrays);
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("error"); }

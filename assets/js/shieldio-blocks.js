@@ -8,7 +8,7 @@
   // One palette for category markers, custom blocks and Blockly's built-in blocks.
   const palette = window.SHIELDIO_BLOCK_PALETTE = Object.freeze({
     start: "#FFBF00", hardware: "#f72338", control: "#FFAB19",
-    pins: "#4C97FF", conditions: "#59C059", values: "#59C059", variables: "#FF8C1A", functions: "#FF6680", serial: "#9966FF",
+    pins: "#4C97FF", conditions: "#59C059", values: "#59C059", variables: "#FF8C1A", arrays: "#7564CC", functions: "#FF6680", serial: "#9966FF",
   });
   const {hardware:RED, start:GOLD, control:ORANGE, pins:SENSE_BLUE, values:OPERATOR_GREEN} = palette;
 
@@ -473,9 +473,43 @@
   };
 
   const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;
+  const arrayType = "shieldio_array";
+  const arrayField = {type:"field_variable",name:"VAR",variable:L("měření","readings"),variableTypes:[arrayType],defaultType:arrayType};
+  const arrayLength = {type:"field_number",name:"LENGTH",value:5,min:1,max:64,precision:1};
+  const arrayIndex = {type:"input_value",name:"INDEX",check:"Number"};
+  const arrayValue = {type:"input_value",name:"VALUE",check:"Number"};
+  const scalarTypes = {variableTypes:[""],defaultType:""};
+  const arraySummaryOptions = [[L("součet","sum"),"SUM"],[L("průměr","mean"),"MEAN"],
+    [L("minimum","minimum"),"MIN"],[L("maximum","maximum"),"MAX"]];
+  const arrayStatement = {style:"shieldio_arrays",inputsInline:true,previousStatement:null,nextStatement:null};
+  const arrayReporter = {style:"shieldio_arrays",inputsInline:true,output:"Number"};
+
+  // Keep the new array variables out of the default scalar dropdowns.
+  for (const type of ["variables_get", "variables_set", "math_change"]) {
+    const definition = Blockly.Blocks[type];
+    const init = definition.init;
+    definition.init = function () {
+      init.call(this);
+      this.getField("VAR").variableTypes = [""];
+    };
+  }
   Blockly.defineBlocksWithJsonArray([
-    {type:"shieldio_for",message0:L("pro %1 od %2 do %3","for %1 from %2 to %3"),args0:[{type:"field_variable",name:"VAR",variable:L("pořadí","index")},{type:"input_value",name:"FROM",check:"Number"},{type:"input_value",name:"TO",check:"Number"}],message1:L("proveď %1","do %1"),args1:[{type:"input_statement",name:"DO"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"loop_blocks",tooltip:L("Prochází hodnoty od začátku do konce včetně, po jedné. Pokud je začátek větší, odpočítává.","Counts from start to end inclusively in steps of one. Counts down if start is greater.")},
-    {type:"shieldio_for_step",message0:L("pro %1 od %2 do %3 krok %4","for %1 from %2 to %3 by %4"),args0:[{type:"field_variable",name:"VAR",variable:L("pořadí","index")},{type:"input_value",name:"FROM",check:"Number"},{type:"input_value",name:"TO",check:"Number"},{type:"input_value",name:"BY",check:"Number"}],message1:L("proveď %1","do %1"),args1:[{type:"input_statement",name:"DO"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"loop_blocks",tooltip:L("Prochází hodnoty včetně konce, pokud na něj krok přesně vyjde. Směr určuje začátek a konec; používá velikost kroku. Nulový krok cyklus přeskočí.","Counts inclusively when the step reaches the end. Direction follows start and end; uses the magnitude of the step. Zero step skips the loop.")},
+    {type:"shieldio_array_define",message0:L("připrav pole %1 o délce %2","initialize array %1 with length %2"),
+      args0:[arrayField,arrayLength],...arrayStatement,
+      tooltip:L("Pole má pevnou délku. Při provedení se prvky vynulují.","The array has a fixed length. Running the block zeros the elements.")},
+    {type:"shieldio_array_set",message0:L("v poli %1 nastav prvek %2 na %3","set element %2 of array %1 to %3"),
+      args0:[arrayField,arrayIndex,arrayValue],...arrayStatement,
+      tooltip:L("První prvek má číslo 1. Neplatný index pole nezmění.","The first element is 1. An invalid index leaves the array unchanged.")},
+    {type:"shieldio_array_get",message0:L("prvek %2 z pole %1","element %2 of array %1"),
+      args0:[arrayField,arrayIndex],...arrayReporter,
+      tooltip:L("První prvek má číslo 1. Neplatný index vrátí 0.","The first element is 1. An invalid index returns 0.")},
+    {type:"shieldio_array_length",message0:L("délka pole %1","length of array %1"),args0:[arrayField],...arrayReporter},
+    {type:"shieldio_array_fill",message0:L("vyplň pole %1 hodnotou %2","fill array %1 with %2"),
+      args0:[arrayField,arrayValue],...arrayStatement},
+    {type:"shieldio_array_summary",message0:L("%1 z pole %2","%1 of array %2"),
+      args0:[{type:"field_dropdown",name:"OP",options:arraySummaryOptions},arrayField],...arrayReporter},
+    {type:"shieldio_for",message0:L("pro %1 od %2 do %3","for %1 from %2 to %3"),args0:[{type:"field_variable",name:"VAR",variable:L("pořadí","index"),...scalarTypes},{type:"input_value",name:"FROM",check:"Number"},{type:"input_value",name:"TO",check:"Number"}],message1:L("proveď %1","do %1"),args1:[{type:"input_statement",name:"DO"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"loop_blocks",tooltip:L("Prochází hodnoty od začátku do konce včetně, po jedné. Pokud je začátek větší, odpočítává.","Counts from start to end inclusively in steps of one. Counts down if start is greater.")},
+    {type:"shieldio_for_step",message0:L("pro %1 od %2 do %3 krok %4","for %1 from %2 to %3 by %4"),args0:[{type:"field_variable",name:"VAR",variable:L("pořadí","index"),...scalarTypes},{type:"input_value",name:"FROM",check:"Number"},{type:"input_value",name:"TO",check:"Number"},{type:"input_value",name:"BY",check:"Number"}],message1:L("proveď %1","do %1"),args1:[{type:"input_statement",name:"DO"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"loop_blocks",tooltip:L("Prochází hodnoty včetně konce, pokud na něj krok přesně vyjde. Směr určuje začátek a konec; používá velikost kroku. Nulový krok cyklus přeskočí.","Counts inclusively when the step reaches the end. Direction follows start and end; uses the magnitude of the step. Zero step skips the loop.")},
     {type:"arduino_pin_mode",message0:L("nastav pin %1 jako %2","set pin %1 to %2"),args0:[{type:"input_value",name:"PIN",check:"Number"},{type:"field_dropdown",name:"MODE",options:[[L("výstup","output"),"OUTPUT"],[L("vstup","input"),"INPUT"],[L("vstup s pull-up","input pull-up"),"INPUT_PULLUP"]]}],previousStatement:null,nextStatement:null,style:"shieldio_pins"},
     {type:"arduino_digital_write",message0:L("digitální pin %1 nastav %2","digital pin %1 write %2"),args0:[{type:"input_value",name:"PIN",check:"Number"},{type:"field_dropdown",name:"STATE",options:[["HIGH / 1","HIGH"],["LOW / 0","LOW"]]}],previousStatement:null,nextStatement:null,style:"shieldio_pins"},
     {type:"arduino_digital_read",message0:L("pin %1 je HIGH","pin %1 is HIGH"),args0:[{type:"input_value",name:"PIN",check:"Number"}],output:"Boolean",style:"shieldio_pins"},
@@ -512,6 +546,86 @@
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
   const variableName = (workspace, id) => "v_" + workspace.getVariableMap().getAllVariables().findIndex(v => v.getId() === id);
   arduino.variableName = block => variableName(block.workspace, block.getFieldValue("VAR"));
+
+  const arrayName = block => "array_" + arduino.variableName(block);
+  const arrayOperand = block => value(block, "INDEX", "1");
+  const arrayLengthCode = name => `(sizeof(${name}) / sizeof(${name}[0]))`;
+  arduino.isArrayBlock = block => block.type.startsWith("shieldio_array_");
+  arduino.isArrayVariable = variable => variable.getType() === arrayType;
+  arduino.arrayDeclarations = blocks => {
+    const declarations = new Map(), references = new Map();
+    for (const block of blocks) {
+      if (!arduino.isArrayBlock(block) || !block.isEnabled() || block.getInheritedDisabled?.()) continue;
+      const name = arrayName(block);
+      const label = block.getField("VAR").getText();
+      if (block.type !== "shieldio_array_define") {
+        references.set(name, label);
+        continue;
+      }
+      const length = block.getFieldValue("LENGTH");
+      if (!Number.isInteger(length) || length < 1 || length > 64) {
+        throw new Error(L("Délka pole musí být od 1 do 64.", "Array length must be between 1 and 64."));
+      }
+      if (declarations.has(name) && declarations.get(name) !== length) {
+        throw new Error(L(`Pole „${label}“ má dvě různé délky.`, `Array “${label}” has two different lengths.`));
+      }
+      declarations.set(name, length);
+    }
+    for (const [name, label] of references) {
+      if (!declarations.has(name)) throw new Error(L(`Přidej do programu blok „připrav pole“ pro „${label}“.`,
+        `Add an “initialize array” block for “${label}”.`));
+    }
+    return [...declarations].map(([name, length]) => `float ${name}[${length}] = {};`);
+  };
+  arduino.arrayHelpers = `
+int shieldioArrayIndex(float index, size_t count) {
+  if (!(index >= 1 && index <= count)) return -1;
+  int whole = (int)index;
+  return index == whole ? whole - 1 : -1;
+}
+
+template <size_t N>
+float shieldioArrayGet(const float (&array)[N], float index) {
+  int position = shieldioArrayIndex(index, N);
+  return position < 0 ? 0 : array[position];
+}
+
+template <size_t N>
+void shieldioArraySet(float (&array)[N], float index, float value) {
+  int position = shieldioArrayIndex(index, N);
+  if (position >= 0) array[position] = value;
+}
+
+template <size_t N>
+void shieldioArrayFill(float (&array)[N], float value) {
+  for (size_t i = 0; i < N; ++i) array[i] = value;
+}
+
+enum ShieldioArrayOperation { SH_ARRAY_SUM, SH_ARRAY_MEAN, SH_ARRAY_MIN, SH_ARRAY_MAX };
+
+template <size_t N>
+float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation operation) {
+  if (operation == SH_ARRAY_MIN || operation == SH_ARRAY_MAX) {
+    float result = array[0];
+    for (size_t i = 1; i < N; ++i) {
+      if (operation == SH_ARRAY_MIN ? array[i] < result : array[i] > result) result = array[i];
+    }
+    return result;
+  }
+  float total = 0;
+  for (size_t i = 0; i < N; ++i) total += array[i];
+  return operation == SH_ARRAY_MEAN ? total / N : total;
+}`;
+  arduino.forBlock.shieldio_array_define = b => `shieldioArrayFill(${arrayName(b)}, 0);\n`;
+  arduino.forBlock.shieldio_array_fill = b => `shieldioArrayFill(${arrayName(b)}, ${value(b, "VALUE", "0")});\n`;
+  arduino.forBlock.shieldio_array_set = b => `shieldioArraySet(${arrayName(b)}, ${arrayOperand(b)}, ${value(b, "VALUE", "0")});\n`;
+  arduino.forBlock.shieldio_array_get = b => [`shieldioArrayGet(${arrayName(b)}, ${arrayOperand(b)})`, arduino.ORDER_UNARY_POSTFIX];
+  arduino.forBlock.shieldio_array_length = b => [arrayLengthCode(arrayName(b)), arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_array_summary = b => {
+    const operation = b.getFieldValue("OP");
+    const mode = ["SUM", "MEAN", "MIN", "MAX"].includes(operation) ? operation : "SUM";
+    return [`shieldioArraySummary(${arrayName(b)}, SH_ARRAY_${mode})`, arduino.ORDER_UNARY_POSTFIX];
+  };
 
   const functionName = definition => {
     const index = definition.workspace.getTopBlocks(false).filter(arduino.isProcedureDefinition).indexOf(definition);
@@ -588,6 +702,7 @@
     shieldio_for:{FROM:number(0),TO:number(4)}, shieldio_for_step:{FROM:number(0),TO:number(4),BY:number(1)},
     math_random_int:{FROM:number(1),TO:number(6)}, controls_repeat_ext:{TIMES:number(10)}, math_arithmetic:{A:number(1),B:number(1)},
     logic_compare:{A:number(0),B:number(10)}, math_change:{DELTA:number(1)}, variables_set:{VALUE:number(0)},
+    shieldio_array_set:{INDEX:number(1),VALUE:number(0)}, shieldio_array_get:{INDEX:number(1)}, shieldio_array_fill:{VALUE:number(0)},
     arduino_pin_mode:{PIN:number(13)}, arduino_digital_write:{PIN:number(13)},
     arduino_digital_read:{PIN:number(2)}, arduino_analog_read:{PIN:pinA0},
     arduino_pwm:{PIN:number(5),VALUE:number(128)}, arduino_serial_begin:{BAUD:number(9600)},
@@ -596,7 +711,7 @@
   window.SHIELDIO_INPUT_DEFAULTS = defaults;
   const block = type => ({kind:"block",type,...(defaults[type] ? {inputs:Object.fromEntries(Object.entries(defaults[type]).map(([name,shadow])=>[name,{shadow}]))} : {})});
   const category = (name,colour,types) => ({kind:"category",name,colour,contents:types.map(item => typeof item === "string" ? block(item) : item)});
-  window.SHIELDIO_CREATE_TOOLBOX = ({profile="red",module="all",advanced=false} = {}) => {
+  window.SHIELDIO_CREATE_TOOLBOX = ({profile="red",module="all",advanced=false,pro=advanced} = {}) => {
     const variant = (type, fields = {}, inputs = {}) => {
       const base = block(type);
       return {...base, fields, inputs:{...base.inputs,...Object.fromEntries(Object.entries(inputs).map(([name,n]) => [name,{shadow:number(n)}]))}};
@@ -624,6 +739,9 @@
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic","math_random_int",...(advanced?["text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
     contents.push({kind:"category",name:L("Funkce","Functions"),colour:palette.functions,custom:"PROCEDURE"});
+    if (pro) contents.push(category(L("Pole","Arrays"),palette.arrays,[
+      "shieldio_array_define","shieldio_array_set","shieldio_array_get","shieldio_array_length","shieldio_array_fill","shieldio_array_summary",
+    ]));
     if(advanced) {
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print"]));
     }
