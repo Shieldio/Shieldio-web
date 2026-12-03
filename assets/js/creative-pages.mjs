@@ -136,7 +136,7 @@ function projectPage(id, project) {
         id === "kviz" ? secondary(t("Začít s jednou otázkou v blocích", "Start with one question in blocks"),
           href(editorPath, { project: id, starter: "kviz" })) : null,
         id === "morzeovka" ? secondary(t("Otevřít telegraf v C++", "Open the C++ telegraph"),
-          href(editorPath, { project: id, example: "shieldio_morse" })) : null)), art(project)),
+          href(editorPath, { example: "shieldio_morse" })) : null)), art(project)),
     el("div", { class: "creative-facts" },
       fact(t("K čemu to je", "Why make it"), pick(project.context)),
       fact(t("Cíl projektu", "Project goal"), pick(project.goal)),
