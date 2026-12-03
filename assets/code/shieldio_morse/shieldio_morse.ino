@@ -6,8 +6,8 @@
 constexpr uint8_t LED_GREEN = 6;
 constexpr uint8_t LED_RED = 5;
 constexpr uint8_t BUZZER = 10;
-constexpr uint8_t B1 = 11;
-constexpr uint8_t B2 = 12;
+constexpr uint8_t KEY_PIN = 11;
+constexpr uint8_t CONFIRM_PIN = 12;
 constexpr unsigned long DEBOUNCE_MS = 25;
 constexpr unsigned long DASH_MS = 240;
 constexpr unsigned long RESET_MS = 700;
@@ -45,8 +45,8 @@ struct Button {
 };
 
 ShieldioDisplay display;
-Button key(B1);
-Button confirm(B2);
+Button key(KEY_PIN);
+Button confirm(CONFIRM_PIN);
 char symbols[SYMBOL_LIMIT + 1] = "";
 char message[DISPLAY_WIDTH + 1] = "";
 uint8_t symbolCount = 0;
@@ -90,8 +90,8 @@ void clearSymbols() {
 }
 
 void setup() {
-  pinMode(B1, INPUT);
-  pinMode(B2, INPUT);
+  pinMode(KEY_PIN, INPUT);
+  pinMode(CONFIRM_PIN, INPUT);
   pinMode(LED_GREEN, OUTPUT);
   pinMode(LED_RED, OUTPUT);
   pinMode(BUZZER, OUTPUT);
