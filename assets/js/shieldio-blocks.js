@@ -433,6 +433,7 @@
   const callTypes = new Set(["procedures_callnoreturn", "procedures_callreturn"]);
   const findDefinition = block => Blockly.Procedures.getDefinition(block.getProcedureCall(), block.workspace);
   arduino.isProcedureDefinition = block => procedureTypes.has(block.type);
+  arduino.calledDefinition = block => callTypes.has(block.type) ? findDefinition(block) : null;
 
   // Follow calls as well as block connections so the sketch includes peripherals
   // used inside a called function. A visited set also handles recursive functions.
@@ -444,8 +445,8 @@
       for (const block of root.getDescendants(false)) {
         if (visited.has(block)) continue;
         visited.add(block);
-        if (!callTypes.has(block.type) || !block.isEnabled()) continue;
-        const definition = findDefinition(block);
+        if (!block.isEnabled()) continue;
+        const definition = arduino.calledDefinition(block);
         if (definition?.isEnabled() && !visited.has(definition)) pending.push(definition);
       }
     }

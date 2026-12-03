@@ -350,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusEl = document.getElementById("editorStatus");
   let generationError = null;
   window.SHIELDIO_EDITOR = {
-    getBlockCounts: count => count(workspace),
+    getBlockCounts: count => count(workspace, window.SHIELDIO_ARDUINO_GENERATOR.calledDefinition),
     getProjectState: projectState,
     useWorkStorage: id => {
       clearTimeout(saveTimer);

@@ -75,6 +75,13 @@ test("the allowlist covers every editor generator and counts only attached enabl
   const block = { getInputTargetBlock: () => disabled };
   assert.deepEqual(countProgramBlocks({ getBlocksByType: type => type === "shieldio_loop" ? [block] : [] }),
     { shieldio_loop: 1, shieldio_led: 1 });
+
+  const inner = node("procedures_callreturn");
+  const definition = node("procedures_defreturn", { children: [inner, node("math_random_int")] });
+  const call = node("procedures_callreturn", { next: node("procedures_callreturn") });
+  const ws = { getBlocksByType: type => type === "shieldio_loop" ? [{ getInputTargetBlock: () => call }] : [] };
+  assert.deepEqual(countProgramBlocks(ws, block => block.type === "procedures_callreturn" ? definition : null),
+    { shieldio_loop: 1, procedures_callreturn: 3, procedures_defreturn: 1, math_random_int: 1 });
 });
 
 test("diagnostic classification never returns raw compiler text and distinguishes technical causes", () => {
