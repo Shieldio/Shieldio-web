@@ -427,6 +427,7 @@
     return [`"${escaped}"`, arduino.ORDER_ATOMIC];
   };
 
+  arduino.forBlock.math_random_int = b => [`shieldioRandomInt(${arduino.valueToCode(b,"FROM",arduino.ORDER_NONE)||"1"}, ${arduino.valueToCode(b,"TO",arduino.ORDER_NONE)||"6"})`, arduino.ORDER_ATOMIC];
   const loopUsesDistance = block => block.getDescendants(false).some(child => ["shieldio_distance", "shieldio_distance_valid"].includes(child.type));
   arduino.forBlock["controls_repeat_ext"] = function (block) {
     const times = arduino.valueToCode(block, "TIMES", arduino.ORDER_NONE) || "0";
@@ -523,7 +524,7 @@
     shieldio_oled_rect:{X:number(8),Y:number(8),WIDTH:number(32),HEIGHT:number(16)},
     shieldio_oled_circle:{X:number(64),Y:number(32),RADIUS:number(12)},
     shieldio_for:{FROM:number(0),TO:number(4)}, shieldio_for_step:{FROM:number(0),TO:number(4),BY:number(1)},
-    controls_repeat_ext:{TIMES:number(10)}, math_arithmetic:{A:number(1),B:number(1)},
+    math_random_int:{FROM:number(1),TO:number(6)}, controls_repeat_ext:{TIMES:number(10)}, math_arithmetic:{A:number(1),B:number(1)},
     logic_compare:{A:number(0),B:number(10)}, math_change:{DELTA:number(1)}, variables_set:{VALUE:number(0)},
     arduino_pin_mode:{PIN:number(13)}, arduino_digital_write:{PIN:number(13)},
     arduino_digital_read:{PIN:number(2)}, arduino_analog_read:{PIN:pinA0},
@@ -558,8 +559,8 @@
     }
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin"]));
     contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext",advanced?"shieldio_for_step":"shieldio_for","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
-    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic",...(advanced?["text"]:[])]));
-    contents.push({kind:"category",name:L("Proměnné (čísla)","Variables (numbers)"),colour:palette.variables,custom:"VARIABLE"});
+    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic","math_random_int",...(advanced?["text"]:[])]));
+    contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
     if(advanced) {
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print"]));
     }
