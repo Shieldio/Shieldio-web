@@ -12,7 +12,14 @@ Volitelná analytika je výchozím nastavením vypnutá. Editor nabídne volbu v
 a pamatuje si povolení i odmítnutí. Volbu lze změnit v nabídce Projekt → Statistiky editoru.
 Po zapnutí analytika zaznamenává
 vstup do Basic či Advanced, výsledky operací a předem vyjmenované diagnostické
-kategorie. Každý požadavek má náhodné ID jedné operace kvůli opakovanému
+kategorie. U kompilace a nahrávání se zaznamená zvolený cíl RED, Nano či Uno.
+U úspěchů se uloží interval doby od zahájení kompilace či přenosu. Dobu
+výběru sériového portu do přenosu nepočítáme. Opakované použití kompilace
+nemá vlastní čas. Control Center ukazuje medián, P90, velikost vzorku, výsledky
+podle režimu, editoru a vybrané desky a podíl úspěšných nahrání po vyloučení
+pokusů zastavených kompilací. Dřívější záznamy se zobrazují v přehledech podle
+režimu a editoru, intervaly a cílové desky se počítají z nových záznamů.
+Každý požadavek má náhodné ID jedné operace kvůli opakovanému
 doručení. Editor nevyužívá účty, fingerprinting ani trvalá identifikační čísla.
 Typy bloků se sčítají jen po úspěšném nahrání, pouze ze zapojených povolených
 bloků. Výchozí stínové hodnoty se nepočítají. Jmenovatelem podílu jsou všechna

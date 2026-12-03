@@ -1,4 +1,4 @@
-import { BLOCK_TYPES, EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES } from "../assets/js/shieldio-analytics-schema.mjs";
+import { BLOCK_TYPES, BOARDS, EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES, TIME_BUCKETS } from "../assets/js/shieldio-analytics-schema.mjs";
 
 const dayMs = 86400000;
 const integer = new Intl.NumberFormat("cs-CZ");
@@ -11,6 +11,7 @@ const eventLabels = {
 };
 const reportStates = { new: "Nové", in_progress: "Řeší se", resolved: "Vyřešeno" };
 const modeLabel = value => value === "basic" ? "Basic" : value === "advanced" ? "Advanced" : "";
+const editorLabel = value => value === "blocks" ? "Bloky" : value === "code" ? "Arduino C++" : "";
 const date = ms => new Date(ms).toISOString().slice(0, 10);
 const esc = input => String(input ?? "").replace(/[&<>"']/g,
   char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -18,7 +19,7 @@ const pct = (num, den) => den ? czechPercent.format(num / den) : "—";
 const option = (value, label, selection) => `<option value="${esc(value)}"${value === selection ? " selected" : ""}>${esc(label)}</option>`;
 
 function filterQuery(filters, changes = {}) {
-  const values = { from: date(filters.from), to: date(filters.to - dayMs), mode: filters.mode,
+  const values = { from: date(filters.from), to: date(filters.to - dayMs), mode: filters.mode, editor: filters.editor,
     version: filters.version, block: filters.block, state: filters.state, page: filters.page, ...changes };
   return new URLSearchParams(Object.entries(values).filter(([, value]) => value)).toString();
 }
@@ -38,6 +39,70 @@ export function calculateStats(stats) {
     return { type, uses, programs, share, tier };
   }).sort((first, second) => second.programs - first.programs || second.uses - first.uses || first.type.localeCompare(second.type));
   return { totals, views, blockRanks };
+}
+
+const emptyOutcomes = () => ({ compileOk: 0, compileError: 0, uploadOk: 0, uploadError: 0 });
+const outcomeField = {
+  compile_ok: "compileOk", compile_error: "compileError", upload_ok: "uploadOk", upload_error: "uploadError",
+};
+const withCounts = (success, failed) => `${pct(success, success + failed)} (${integer.format(success)} / ${integer.format(success + failed)})`;
+
+function summarizeOperations(stats) {
+  const editors = new Map(), boards = new Map();
+  const times = {
+    compile_ok: TIME_BUCKETS.map(() => 0),
+    upload_ok: TIME_BUCKETS.map(() => 0),
+  };
+  let beforeUpload = 0;
+  for (const item of stats.operations || []) {
+    const key = item.mode + "/" + item.editor;
+    if (!editors.has(key)) editors.set(key, { mode: item.mode, editor: item.editor, ...emptyOutcomes() });
+    editors.get(key)[outcomeField[item.kind]] += item.count;
+    if (item.kind === "upload_error" && item.stage === "compile") beforeUpload += item.count;
+  }
+  for (const item of stats.measurements || []) {
+    if (item.board) {
+      if (!boards.has(item.board)) boards.set(item.board, { board: item.board, ...emptyOutcomes() });
+      boards.get(item.board)[outcomeField[item.kind]] += item.count;
+    }
+    if (item.duration !== null) times[item.kind][item.duration] += item.count;
+  }
+  return { beforeUpload, editors: [...editors.values()], boards: [...boards.values()], times };
+}
+
+function timingSummary(histogram, fraction) {
+  const count = histogram.reduce((sum, samples) => sum + samples, 0);
+  if (!count) return { count, label: "—" };
+  const threshold = Math.ceil(count * fraction);
+  let cumulative = 0;
+  const index = histogram.findIndex(samples => (cumulative += samples) >= threshold);
+  return { count, label: TIME_BUCKETS[index].label };
+}
+
+function renderOperationDetails({ editors, boards, times }) {
+  const columns = title => `<thead><tr><th>${title}</th><th>Kompilace</th><th>Nahrávání</th></tr></thead>`;
+  const outcomes = row => `<td>${withCounts(row.compileOk, row.compileError)}</td><td>${withCounts(row.uploadOk, row.uploadError)}</td>`;
+  const timingRows = [["compile_ok", "Kompilace"], ["upload_ok", "Přenos do desky"]].map(([kind, label]) => {
+    const median = timingSummary(times[kind], .5);
+    const p90 = timingSummary(times[kind], .9);
+    return `<tr><th scope="row">${label}</th><td>${median.label}</td><td>${p90.label}</td><td>${integer.format(median.count)}</td></tr>`;
+  }).join("");
+  return `<section><h2>Úspěšnost podle režimu a editoru</h2>
+    <p class="hint">V závorce je počet úspěchů z celkového počtu pokusů. Přepnutí režimu se do počtu pokusů nepočítá.</p>
+    ${editors.length ? `<div class="table"><table>${columns("Režim a editor")}<tbody>${editors.map(row =>
+      `<tr><th scope="row">${modeLabel(row.mode)} · ${editorLabel(row.editor)}</th>${outcomes(row)}</tr>`).join("")}</tbody></table></div>`
+      : '<p class="hint">Ve vybraném období nejsou pokusy.</p>'}
+  </section>
+  <section><h2>Doba kompilace a přenosu</h2>
+    <p class="hint">Započítávají se úspěšné operace s naměřenou dobou. Přenos začíná po výběru portu a kompilaci a zahrnuje ověření zápisu. V intervalu P90 nebo v kratším intervalu končí alespoň devět z deseti měření.</p>
+    <div class="table"><table><thead><tr><th>Operace</th><th>Medián</th><th>P90</th><th>Měření</th></tr></thead><tbody>${timingRows}</tbody></table></div>
+  </section>
+  <section><h2>Úspěšnost podle vybrané desky</h2>
+    <p class="hint">Typ desky vychází z volby v editoru. Počty zahrnují pokusy, u kterých je cíl známý.</p>
+    ${boards.length ? `<div class="table"><table>${columns("Deska")}<tbody>${boards.map(row =>
+      `<tr><th scope="row">${esc(BOARDS[row.board])}</th>${outcomes(row)}</tr>`).join("")}</tbody></table></div>`
+      : '<p class="hint">Dřívější záznamy typ desky neobsahují. Tabulka se naplní s novými pokusy.</p>'}
+  </section>`;
 }
 
 function chart(title, series, filters, palette, legendText) {
@@ -67,10 +132,11 @@ const outcomes = (trend, kind) => trend.filter(row => row.kind.startsWith(kind))
 export function statsCsv(stats, filters) {
   const { totals, blockRanks } = calculateStats(stats);
   const rows = [["sekce", "od_utc", "do_utc", "den_utc", "rezim", "verze_filtru", "verze_editoru", "metrika", "faze",
-    "pocet", "programy_s_blokem", "podil_pct", "tier"]];
-  const row = (section, day, mode, version, metric, stage, count, programs = "", share = "", tier = "") =>
+    "pocet", "programy_s_blokem", "podil_pct", "tier", "editor", "deska", "interval_doby"]];
+  const row = (section, day, mode, version, metric, stage, count, programs = "", share = "", tier = "",
+    { editor = filters.editor || "", board = "", duration = "" } = {}) =>
     [section, date(filters.from), date(filters.to - dayMs), day, mode, filters.version, version,
-      metric, stage, count, programs, share, tier];
+      metric, stage, count, programs, share, tier, editor, board, duration];
   for (const [kind, count] of Object.entries(totals)) rows.push(row("souhrn", "", filters.mode, "", kind, "", count));
   for (const kind of ["compile", "upload"]) {
     const den = totals[kind + "_ok"] + totals[kind + "_error"];
@@ -78,6 +144,10 @@ export function statsCsv(stats, filters) {
   }
   for (const item of stats.trend) rows.push(row("den", item.day, item.mode, "", item.kind, "", item.count));
   for (const item of stats.errors) rows.push(row("chyba", "", item.mode, item.version, item.category, item.stage, item.count));
+  for (const item of stats.operations || []) rows.push(row("operace", "", item.mode, "", item.kind, item.stage,
+    item.count, "", "", "", { editor: item.editor }));
+  for (const item of stats.measurements || []) rows.push(row("mereni", "", filters.mode, "", item.kind, "",
+    item.count, "", "", "", { board: item.board, duration: TIME_BUCKETS[item.duration]?.label || "" }));
   for (const item of blockRanks) rows.push(row("blok", "", filters.mode, "", item.type, "", item.uses, item.programs,
     totals.upload_ok ? (100 * item.share).toFixed(2) : "", item.tier));
   for (const item of stats.blockTrend) rows.push(row("blok_den", item.day, filters.mode, "", item.type, "", item.uses, item.programs));
@@ -102,6 +172,8 @@ a{color:var(--accent)}summary{cursor:pointer;color:var(--accent)}small,.hint,.ch
 
 export function renderOverview(stats, filters) {
   const { totals, views, blockRanks } = calculateStats(stats);
+  const operations = summarizeOperations(stats);
+  const uploadErrorsAsideFromCompilation = totals.upload_error - operations.beforeUpload;
   const card = (kind, title) => `<article class="card"><h3>${title}</h3><strong>${pct(totals[kind + "_ok"], totals[kind + "_ok"] + totals[kind + "_error"])}</strong>
     <p>${integer.format(totals[kind + "_ok"])} úspěšných · ${integer.format(totals[kind + "_error"])} neúspěšných</p></article>`;
   const byCategory = new Map();
@@ -117,6 +189,8 @@ export function renderOverview(stats, filters) {
   return `<div id="analyticsOverview">
   <section><h2>Přehled</h2><div class="cards">
     ${card("upload", "Nahrávání")}${card("compile", "Kompilace")}
+    <article class="card"><h3>Nahrávání mimo chyby kompilace</h3><strong>${pct(totals.upload_ok, totals.upload_ok + uploadErrorsAsideFromCompilation)}</strong>
+    <p>${integer.format(uploadErrorsAsideFromCompilation)} selhání spojení nebo zápisu · ${integer.format(operations.beforeUpload)} pokusů zastavila kompilace</p></article>
     <article class="card"><h3>Vstupy do režimů</h3><strong>${integer.format(totals.view)}</strong><p>Basic ${integer.format(views.basic)} · Advanced ${integer.format(views.advanced)}</p></article>
     </div><p class="hint">Statistiky vycházejí z dobrovolného měření. Každá ruční kontrola spustí novou kompilaci. Zrušené pokusy a opětovné použití výsledku při nahrávání nezvyšují počet kompilací.</p></section>
   <section><h2>Vývoj v čase</h2><div class="charts">
@@ -126,6 +200,7 @@ export function renderOverview(stats, filters) {
       day: row.day, first: row.mode === "basic" ? row.count : 0, second: row.mode === "advanced" ? row.count : 0,
     })), filters, blue, ["Basic", "Advanced"])}
     </div></section>
+  ${renderOperationDetails(operations)}
   <section id="blocks"><h2>Žebříček bloků</h2><p class="hint">Podíl ze všech úspěšných nahrání. S ≥ 50 %, A ≥ 25 %, B ≥ 10 %, C ≥ 2 %, D pod 2 %. Kliknutím na typ otevřete jeho historii.</p>
     ${filters.block ? `<div class="block-chart">${chart(filters.block, stats.blockTrend.map(row => ({
       day: row.day, first: row.uses, second: row.programs,
@@ -166,6 +241,7 @@ export function renderControlCenter(stats, reports, filters, dataset) {
     <label>Od<input type="date" name="from" value="${date(filters.from)}"></label>
     <label>Do<input type="date" name="to" value="${date(filters.to - dayMs)}"></label>
     <label>Režim<select name="mode">${option("", "Všechny", filters.mode)}${["basic", "advanced"].map(value => option(value, modeLabel(value), filters.mode)).join("")}</select></label>
+    <label>Editor<select name="editor">${option("", "Všechny", filters.editor)}${["blocks", "code"].map(value => option(value, editorLabel(value), filters.editor)).join("")}</select></label>
     <label>Verze editoru<select name="version">${option("", "Všechny", filters.version)}${versions.map(value => option(value, value, filters.version)).join("")}</select></label>
     <label>Stav hlášení<select name="state">${option("", "Všechny", filters.state)}${Object.entries(reportStates).map(([value, label]) => option(value, label, filters.state)).join("")}</select></label>
     ${filters.block ? `<input type="hidden" name="block" value="${esc(filters.block)}">` : ""}

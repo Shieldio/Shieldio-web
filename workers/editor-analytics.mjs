@@ -1,9 +1,10 @@
-import { BLOCK_TYPES, EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES } from "../assets/js/shieldio-analytics-schema.mjs";
+import { BLOCK_TYPES, BOARDS, EDITOR_VERSION, LEGACY_EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES, TIME_BUCKETS } from "../assets/js/shieldio-analytics-schema.mjs";
 import { renderControlCenter, renderOverview, statsCsv } from "./editor-control-center.mjs";
 
 const DAYS = 86400000;
 const MODES = ["basic", "advanced"];
 const EDITORS = ["blocks", "code"];
+const ACCEPTED_VERSIONS = [EDITOR_VERSION, LEGACY_EDITOR_VERSION];
 const KINDS = ["compile_ok", "compile_error", "upload_ok", "upload_error", "view", "diagnostic"];
 const REPORT_STATES = ["new", "in_progress", "resolved"];
 const BLOCK_SET = new Set(BLOCK_TYPES);
@@ -31,7 +32,7 @@ function shape(value, keys) {
 
 export function validateEventBatch(data) {
   if (!shape(data, ["id", "version", "events"]) || !isId(data.id) ||
-      data.version !== EDITOR_VERSION || !Array.isArray(data.events) ||
+      !ACCEPTED_VERSIONS.includes(data.version) || !Array.isArray(data.events) ||
       data.events.length < 1 || data.events.length > 2) return false;
   if (data.events.length === 2) {
     const [first, second] = data.events;
@@ -39,11 +40,16 @@ export function validateEventBatch(data) {
       first?.kind === "compile_ok" && ["upload_ok", "upload_error"].includes(second?.kind) ||
       first?.kind === "compile_error" && second?.kind === "upload_error" &&
         second.stage === "compile" && second.category === first.category;
-    if (!validPair || first.mode !== second.mode || first.editor !== second.editor) return false;
+    if (!validPair || first.mode !== second.mode || first.editor !== second.editor || first.board !== second.board) return false;
   } else if (data.events[0]?.kind === "upload_error" && data.events[0].stage === "compile") return false;
   return data.events.every(event => {
-    if (!shape(event, ["kind", "mode", "editor", "category", "stage", "blocks"]) ||
+    if (!shape(event, ["kind", "mode", "editor", "category", "stage", "blocks", "board", "duration"]) ||
         !KINDS.includes(event.kind) || !MODES.includes(event.mode) || !EDITORS.includes(event.editor)) return false;
+    const operation = event.kind.startsWith("compile_") || event.kind.startsWith("upload_");
+    if ("board" in event && (!operation || data.version !== EDITOR_VERSION ||
+        typeof event.board !== "string" || !Object.hasOwn(BOARDS, event.board))) return false;
+    if ("duration" in event && (data.version !== EDITOR_VERSION || !["compile_ok", "upload_ok"].includes(event.kind) ||
+        !Number.isInteger(event.duration) || event.duration < 0 || event.duration >= TIME_BUCKETS.length)) return false;
     const failure = event.kind.endsWith("_error") || event.kind === "diagnostic";
     if (failure ? !Object.hasOwn(ERRORS, event.category) || !Object.hasOwn(STAGES, event.stage) :
       "category" in event || "stage" in event) return false;
@@ -64,7 +70,7 @@ export function validateReport(data) {
   if (/[@<>]|https?:|www\.|\b(?:\d[\s.()-]*){7,}|(?:^|\n)\s*#\s*include|\b(?:void\s+(?:setup|loop)|Serial\.\w+)\s*\(|\x60{3}|\b(?:sériové číslo|serial number|s\/n)\s*[:=]/iu.test(description)) return 422;
   const info = data.diagnostic;
   if (info !== null && (!shape(info, ["version", "mode", "editor", "category", "stage"]) ||
-      info.version !== EDITOR_VERSION || !MODES.includes(info.mode) || !EDITORS.includes(info.editor) ||
+      !ACCEPTED_VERSIONS.includes(info.version) || !MODES.includes(info.mode) || !EDITORS.includes(info.editor) ||
       (("category" in info || "stage" in info) && (!Object.hasOwn(ERRORS, info.category) || !Object.hasOwn(STAGES, info.stage))))) return 400;
   return 200;
 }
@@ -118,6 +124,7 @@ export function readFilters(url, now = Date.now()) {
   const start = parseDate(url.searchParams.get("from"));
   const end = parseDate(url.searchParams.get("to"));
   const mode = url.searchParams.get("mode");
+  const editor = url.searchParams.get("editor");
   const version = url.searchParams.get("version");
   const state = url.searchParams.get("state");
   const block = url.searchParams.get("block");
@@ -125,7 +132,7 @@ export function readFilters(url, now = Date.now()) {
   const to = Number.isFinite(end) ? Math.min(today, Math.max(today - 179 * DAYS, end)) : today;
   const from = Number.isFinite(start) ? Math.max(today - 179 * DAYS, Math.min(to, start)) : Math.max(today - 179 * DAYS, to - 29 * DAYS);
   return {
-    from, to: to + DAYS, mode: MODES.includes(mode) ? mode : "",
+    from, to: to + DAYS, mode: MODES.includes(mode) ? mode : "", editor: EDITORS.includes(editor) ? editor : "",
     version: VERSION.test(version || "") ? version : "", state: REPORT_STATES.includes(state) ? state : "",
     block: BLOCK_SET.has(block) ? block : "", page: Math.min(500, Math.max(1, page || 1)),
   };
@@ -231,6 +238,10 @@ export class EditorAnalyticsStore {
         PRIMARY KEY (id, kind)
       );
       CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
+      CREATE TABLE IF NOT EXISTS event_metrics (
+        id TEXT NOT NULL, kind TEXT NOT NULL, board TEXT NOT NULL, duration INTEGER,
+        PRIMARY KEY (id, kind)
+      );
       CREATE TABLE IF NOT EXISTS blocks (
         id TEXT NOT NULL, type TEXT NOT NULL, uses INTEGER NOT NULL,
         PRIMARY KEY (id, type)
@@ -260,6 +271,10 @@ export class EditorAnalyticsStore {
       for (const event of data.events) {
         this.sql.exec("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
           data.id, event.kind, now, event.mode, event.editor, data.version, event.category || "", event.stage || "");
+        if ("board" in event || "duration" in event) {
+          this.sql.exec("INSERT INTO event_metrics VALUES (?, ?, ?, ?)",
+            data.id, event.kind, event.board || "", event.duration ?? null);
+        }
         for (const [type, count] of Object.entries(event.blocks || {})) {
           this.sql.exec("INSERT INTO blocks VALUES (?, ?, ?)", data.id, type, count);
         }
@@ -279,14 +294,21 @@ export class EditorAnalyticsStore {
     });
   }
 
-  summary({ from, to, mode, version, block }) {
+  summary({ from, to, mode, editor, version, block }) {
     const parts = ["e.ts >= ?", "e.ts < ?"], values = [from, to];
     if (mode) { parts.push("e.mode = ?"); values.push(mode); }
+    if (editor) { parts.push("e.editor = ?"); values.push(editor); }
     if (version) { parts.push("e.version = ?"); values.push(version); }
     const where = parts.join(" AND ");
     const day = "strftime('%Y-%m-%d', e.ts / 1000, 'unixepoch')";
     const trend = this.sql.exec(`SELECT ${day} AS day, kind, mode, COUNT(*) AS count
       FROM events e WHERE ${where} GROUP BY day, kind, mode ORDER BY day`, ...values).toArray();
+    const operations = this.sql.exec(`SELECT kind, mode, editor, stage, COUNT(*) AS count
+      FROM events e WHERE ${where} AND kind IN ('compile_ok','compile_error','upload_ok','upload_error')
+      GROUP BY kind, mode, editor, stage`, ...values).toArray();
+    const measurements = this.sql.exec(`SELECT e.kind, m.board, m.duration, COUNT(*) AS count
+      FROM events e JOIN event_metrics m ON e.id = m.id AND e.kind = m.kind
+      WHERE ${where} GROUP BY e.kind, m.board, m.duration`, ...values).toArray();
     // A failed upload caused by compilation has two KPI outcomes and one root cause.
     const errors = this.sql.exec(`SELECT category, stage, mode, version, COUNT(*) AS count,
       MIN(ts) AS first, MAX(ts) AS last
@@ -300,12 +322,13 @@ export class EditorAnalyticsStore {
       GROUP BY day, b.type ORDER BY day`, ...values, block).toArray() : [];
     const versions = this.sql.exec("SELECT DISTINCT version FROM events WHERE ts >= ? ORDER BY version DESC",
       Date.now() - 180 * DAYS).toArray().map(row => row.version);
-    return { trend, errors, blocks, blockTrend, versions };
+    return { trend, errors, blocks, blockTrend, versions, operations, measurements };
   }
 
-  reports({ from, to, mode, version, state, page }) {
+  reports({ from, to, mode, editor, version, state, page }) {
     const parts = ["ts >= ?", "ts < ?"], values = [from, to];
     if (mode) { parts.push("mode = ?"); values.push(mode); }
+    if (editor) { parts.push("json_extract(diagnostic, '$.editor') = ?"); values.push(editor); }
     if (version) { parts.push("version = ?"); values.push(version); }
     if (state) { parts.push("state = ?"); values.push(state); }
     const where = parts.join(" AND ");
@@ -338,6 +361,7 @@ export class EditorAnalyticsStore {
     const reportsBefore = now - 90 * DAYS + 3600000;
     this.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM blocks WHERE id IN (SELECT id FROM events WHERE ts < ? AND kind = 'upload_ok')", eventsBefore);
+      this.sql.exec("DELETE FROM event_metrics WHERE id IN (SELECT id FROM events WHERE ts < ?)", eventsBefore);
       this.sql.exec("DELETE FROM events WHERE ts < ?", eventsBefore);
       this.sql.exec("DELETE FROM reports WHERE ts < ?", reportsBefore);
       this.sql.exec("DELETE FROM budget WHERE minute < ?", Math.floor(now / 60000));

@@ -4977,8 +4977,8 @@
     "en": "Local storage holds language (<code>shieldio-lang</code>), theme (<code>shieldio-theme</code>), guide progress and options (<code>shieldio-guide-*</code>), blocks (<code>shieldio-workspace-v1*</code>), source code (<code>shieldio-source-v1*</code>) and editor panel width (<code>shieldio-blockly-split</code>). The code sets no automatic expiry. Entries remain until overwritten or the browser’s site data is cleared. Clearing it also removes saved work and progress. On a shared computer, export your work and clear site data afterwards."
   },
   "legal2026.privacy.cookies": {
-    "cs": "Volitelné statistiky editoru se odesílají po povolení v úvodním okně editoru nebo v nabídce Statistiky editoru. Souhlas i odmítnutí si editor pamatuje místně pod klíčem <code>shieldio-analytics-choice-v1</code>. Volbu lze kdykoli změnit v nabídce Projekt → Statistiky editoru. Vypnutí zastaví další odesílání. Měříme režim, verzi, výsledky operací, kategorie chyb a počty typů bloků bez hodnot. Analytika nepoužívá trvalý identifikátor uživatele ani zařízení. IP adresu Cloudflare využívá při omezení četnosti požadavků a do analytické databáze ji nezapisujeme. Události uchováváme nejdéle 180 dní.",
-    "en": "Optional editor statistics are sent once allowed in the editor welcome dialog or in Editor statistics. The editor remembers both choices locally under <code>shieldio-analytics-choice-v1</code>. You can change your choice at any time under Project → Editor statistics. Turning it off stops future collection. We measure mode, version, operation outcomes, error categories and counts by block type without block values. Analytics uses no persistent user or device identifier. Cloudflare uses the IP address for request rate limiting and we do not write it to the analytics database. Events are retained for up to 180 days."
+    "cs": "Volitelné statistiky editoru se odesílají po povolení v úvodním okně editoru nebo v nabídce Statistiky editoru. Souhlas i odmítnutí si editor pamatuje místně pod klíčem <code>shieldio-analytics-choice-v1</code>. Volbu lze kdykoli změnit v nabídce Projekt → Statistiky editoru. Vypnutí zastaví další odesílání. Měříme režim, verzi, výsledky operací, volbu cílové desky, interval doby úspěšných operací, kategorie chyb a počty typů bloků bez hodnot. Analytika nepoužívá trvalý identifikátor uživatele ani zařízení. IP adresu Cloudflare využívá při omezení četnosti požadavků a do analytické databáze ji nezapisujeme. Události uchováváme nejdéle 180 dní.",
+    "en": "Optional editor statistics are sent once allowed in the editor welcome dialog or in Editor statistics. The editor remembers both choices locally under <code>shieldio-analytics-choice-v1</code>. You can change your choice at any time under Project → Editor statistics. Turning it off stops future collection. We measure mode, version, operation outcomes, the selected target board, time ranges for successful operations, error categories and counts by block type without block values. Analytics uses no persistent user or device identifier. Cloudflare uses the IP address for request rate limiting and we do not write it to the analytics database. Events are retained for up to 180 days."
   },
   "legal2026.privacy.editor_h": {
     "cs": "4. Editor a údaje v prohlížeči",
@@ -6849,8 +6849,8 @@
     "en": "Let’s get started"
   },
   "analytics.bannerDescription": {
-    "cs": "Pomoz nám vylepšit Shieldio sdílením výsledků kompilací, nahrávání a počtů typů bloků. Kód programu se neodesílá.",
-    "en": "Help improve Shieldio by sharing compilation and upload results and counts by block type. Your program code stays in your browser."
+    "cs": "Pomoz nám vylepšit Shieldio sdílením výsledků a doby kompilace a nahrávání, vybrané desky a počtů typů bloků. Kód programu zůstává u tebe.",
+    "en": "Help improve Shieldio by sharing compilation and upload outcomes and timing, the selected board and counts by block type. Your program code stays with you."
   },
   "analytics.accept": {
     "cs": "Povolit statistiky",

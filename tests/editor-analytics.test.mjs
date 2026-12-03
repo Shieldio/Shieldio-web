@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { EDITOR_VERSION, BLOCK_TYPES } from "../assets/js/shieldio-analytics-schema.mjs";
+import { EDITOR_VERSION, LEGACY_EDITOR_VERSION, BLOCK_TYPES } from "../assets/js/shieldio-analytics-schema.mjs";
 import { classifyError, countProgramBlocks, createEditorAnalytics } from "../assets/js/shieldio-analytics.mjs";
 import { EditorAnalyticsStore, readFilters, validateEventBatch, handleEditorAnalytics } from "../workers/editor-analytics.mjs";
 import { calculateStats } from "../workers/editor-control-center.mjs";
@@ -95,11 +95,17 @@ test("diagnostic classification never returns raw compiler text and distinguishe
 test("event payloads reject arbitrary fields, block values, duplicate outcomes and spoofed versions", () => {
   assert.equal(validateEventBatch(batch()), true);
   assert.equal(validateEventBatch(batch([failure, uploadFailure])), true);
+  assert.equal(validateEventBatch({ ...batch(), version: LEGACY_EDITOR_VERSION }), true);
+  assert.equal(validateEventBatch(batch([{ ...compile, board: "red", duration: 0 }, { ...upload, board: "red", duration: 4 }])), true);
   for (const data of [
     { ...batch(), ip: "192.0.2.1" }, { ...batch(), version: "2026.11.25.999" },
     batch([compile, { ...upload, blocks: { serial_number: 1 } }]),
     batch([compile, { ...upload, blocks: { shieldio_led: "HIGH" } }]),
     batch([compile, compile]), batch([uploadFailure]), batch([compile, { ...upload, source: "int x;" }]),
+    batch([{ ...compile, board: "custom" }]), batch([{ ...compile, board: [] }]),
+    batch([{ ...compile, duration: 9 }]), batch([{ ...compile, duration: 1.5 }]),
+    batch([{ ...failure, duration: 1 }]), batch([{ ...compile, board: "red" }, { ...upload, board: "uno" }]),
+    { ...batch([{ ...compile, board: "red" }]), version: LEGACY_EDITOR_VERSION },
   ]) assert.equal(validateEventBatch(data), false);
 });
 
@@ -125,6 +131,30 @@ test("replays are idempotent, modes are filterable, failed uploads never add blo
   assert.equal((await f.request("https://preview.example.org/control-center/")).status, 404);
   f.env.EDITOR_EVENT_LIMIT = { limit: async () => ({ success: false }) };
   assert.equal((await f.submit("events", batch())).status, 429);
+});
+
+test("dashboard separates compilation failures, board targets and timings while retaining earlier events", async () => {
+  const f = fixture();
+  const first = batch([{ ...compile, board: "red", duration: 1 }, { ...upload, board: "red", duration: 2 }]);
+  assert.equal((await f.submit("events", first)).status, 204);
+  assert.equal((await f.submit("events", first)).status, 204);
+  assert.equal((await f.submit("events", batch([{ ...failure, board: "red" }, { ...uploadFailure, board: "red" }]))).status, 204);
+  assert.equal((await f.submit("events", { ...batch([compile]), version: LEGACY_EDITOR_VERSION })).status, 204);
+  const cxx = { ...compile, mode: "advanced", editor: "code", board: "uno", duration: 3 };
+  assert.equal((await f.submit("events", batch([cxx]))).status, 204);
+  const headers = { Authorization: f.authorization };
+  const page = await f.request("/control-center/overview", { headers });
+  const html = await page.text();
+  assert.equal(page.status, 200);
+  assert.match(html, /Nahrávání mimo chyby kompilace<\/h3><strong>100/);
+  assert.match(html, /1 pokusů zastavila kompilace/);
+  assert.match(html, /Basic · Bloky<\/th><td>66,7\s*% \(2 \/ 3\)/);
+  assert.match(html, /Arduino Uno<\/th><td>100\s*% \(1 \/ 1\)/);
+  assert.match(html, /Kompilace<\/th><td>1–3 s<\/td><td>10–30 s<\/td><td>2<\/td>/);
+  const onlyBlocks = await f.request("/control-center/overview?editor=blocks", { headers });
+  assert.doesNotMatch(await onlyBlocks.text(), /Arduino Uno|Advanced · Arduino C\+\+/);
+  const csv = await f.request("/control-center/statistics.csv", { headers });
+  assert.match(await csv.text(), /"mereni".*"red","3–10 s"/);
 });
 
 test("reports work independently, dashboard and export require auth, and states reject cross-site writes", async () => {
@@ -202,13 +232,16 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
     elements.get("analyticsAccept").dispatchEvent(new Event("click"));
     assert.equal(!elements.get("analyticsPrompt").open, true);
     assert.equal(preferences.get("shieldio-analytics-choice-v1"), "on");
-    const measured = client.attempt(snapshot, false);
+    const measured = client.attempt(snapshot, false, undefined, "red");
+    measured.startPhase();
     measured.compileSucceeded();
     measured.finish();
     measured.finish();
     await Promise.all(responses);
 
     assert.deepEqual(submissions.map(batch => batch.events[0].kind), ["view", "compile_ok"]);
+    assert.equal(submissions[1].events[0].board, "red");
+    assert.equal(submissions[1].events[0].duration, 0);
     assert.match(elements.get("analyticsDelivery").textContent, /Statistika uložena/);
     const response = await f.request("/control-center/overview", { headers: { Authorization: f.authorization } });
     assert.equal(response.status, 200);

@@ -104,7 +104,7 @@ const flashLimit = () => selectedBoard() === "uno" ? UNO_FLASH_BYTES : NANO_FLAS
 const mode = () => $("codeTab").getAttribute("aria-selected") === "true" ? "code" : "blocks";
 const analyticsContext = () => ({ mode: toolsOpen ? "advanced" : "basic", editor: mode() });
 let analytics, countProgramBlocks;
-void import("./shieldio-analytics.mjs?v=20261203-blocks").then(module => {
+void import("./shieldio-analytics.mjs?v=20261203-kpi").then(module => {
   countProgramBlocks = module.countProgramBlocks;
   analytics = module.createEditorAnalytics({ context: analyticsContext, supported });
 }).catch(() => {});
@@ -781,7 +781,7 @@ async function run(upload) {
       const snapshot = analyticsContext();
       const blockCounts = upload && analytics.enabled && snapshot.editor === "blocks" ?
         (window.SHIELDIO_EDITOR?.getBlockCounts?.(countProgramBlocks) || {}) : undefined;
-      attempt = analytics.attempt(snapshot, upload, blockCounts);
+      attempt = analytics.attempt(snapshot, upload, blockCounts, $("boardSelect").value);
     }
   } catch {}
   uploadRequested = upload;
@@ -796,6 +796,7 @@ async function run(upload) {
       catch (error) { if (error.name === "NotFoundError") { status("noPort"); return; } throw error; }
     }
     stage = "compile";
+    attempt?.startPhase();
     const result = await compile(controller.signal, {
       reuseCached: upload,
       onBuild: () => { freshBuild = true; },
@@ -811,6 +812,7 @@ async function run(upload) {
       }
       controller.signal.throwIfAborted();
       stage = "upload";
+      attempt?.startPhase();
       await flashArduino(selectedPort, result.hex, {
         board: selectedBoard(),
         baudRate: selectedBoard() === "uno" ? 115200 : Number($("bootloaderSelect").value), signal: controller.signal,

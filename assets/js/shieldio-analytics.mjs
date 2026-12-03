@@ -1,4 +1,4 @@
-import { EDITOR_VERSION, BLOCK_TYPES, ERRORS, STAGES } from "./shieldio-analytics-schema.mjs";
+import { EDITOR_VERSION, BLOCK_TYPES, BOARDS, ERRORS, STAGES, TIME_BUCKETS } from "./shieldio-analytics-schema.mjs?v=20261203-kpi";
 
 const PREFERENCE = "shieldio-analytics-choice-v1";
 const endpoint = "/api/editor-feedback/";
@@ -174,16 +174,22 @@ export function createEditorAnalytics({ context, supported }) {
     } catch {}
   }
 
-  function attempt(snapshot, upload, blockCounts) {
+  function attempt(snapshot, upload, blockCounts, board) {
     const revisionAtStart = consentRevision;
     const permittedAtStart = optedIn;
     let compileResult;
     let uploadResult;
     let finished = false;
+    let phaseStarted;
     function outcome(kind, category, stage, blocks) {
-      return { ...snapshot, kind, ...(category ? { category, stage } : {}), ...(blocks ? { blocks } : {}) };
+      const elapsed = phaseStarted === undefined ? NaN : (performance.now() - phaseStarted) / 1000;
+      const duration = kind.endsWith("_ok") && Number.isFinite(elapsed) && elapsed >= 0
+        ? TIME_BUCKETS.findIndex(bucket => elapsed < bucket.until) : -1;
+      return { ...snapshot, kind, ...(category ? { category, stage } : {}), ...(blocks ? { blocks } : {}),
+        ...(Object.hasOwn(BOARDS, board) ? { board } : {}), ...(duration >= 0 ? { duration } : {}) };
     }
     return {
+      startPhase() { if (permittedAtStart) phaseStarted = performance.now(); },
       compileSucceeded() { compileResult = outcome("compile_ok"); },
       uploadSucceeded() { uploadResult = outcome("upload_ok", null, null, blockCounts); },
       failed(error, stage) {

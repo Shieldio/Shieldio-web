@@ -1,4 +1,14 @@
-export const EDITOR_VERSION = "2026.11.25.1";
+export const EDITOR_VERSION = "2026.12.03.1";
+export const LEGACY_EDITOR_VERSION = "2026.11.25.1";
+export const BOARDS = Object.freeze({ red: "Shieldio RED", nano: "Arduino Nano", uno: "Arduino Uno" });
+export const TIME_BUCKETS = Object.freeze([
+  { until: 1, label: "Pod 1 s" },
+  { until: 3, label: "1–3 s" },
+  { until: 10, label: "3–10 s" },
+  { until: 30, label: "10–30 s" },
+  { until: 60, label: "30–60 s" },
+  { until: Infinity, label: "60 s a více" },
+]);
 export const BLOCK_TYPES = Object.freeze([
   "arduino_analog_read",
   "arduino_digital_read",
