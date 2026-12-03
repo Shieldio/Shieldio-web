@@ -207,13 +207,17 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByText('Vytvořit vlastní blok',{exact:true}).filter({visible:true}).click();
   await page.locator('#procedureName').fill('Zapni světlo');
   await page.getByRole('button',{name:'Vytvořit blok',exact:true}).click();
-  await page.waitForFunction(() => {
+  const customBlock = await page.evaluate(() => {
     const ws=Blockly.getMainWorkspace();
-    return ws.getBlocksByType('procedures_defnoreturn',false)
-      .some(block => block.getFieldValue('NAME') === 'Zapni světlo' && block.hat === 'cap')
-      && ws.getFlyout().getWorkspace().getBlocksByType('procedures_callnoreturn',false)
-        .some(block => block.getProcedureCall() === 'Zapni světlo');
+    return {
+      dialogOpen:document.getElementById('procedureDialog').open,
+      definitions:ws.getBlocksByType('procedures_defnoreturn',false).map(block => [block.getFieldValue('NAME'),block.hat]),
+      calls:ws.getFlyout().getWorkspace().getBlocksByType('procedures_callnoreturn',false).map(block => block.getProcedureCall()),
+    };
   });
+  assert.equal(customBlock.dialogOpen,false,errors.join('\n') || 'The create dialog closes after submission');
+  assert.deepEqual(customBlock.definitions,[['Zapni světlo','cap']]);
+  assert.deepEqual(customBlock.calls,['Zapni světlo']);
   assert.match(await page.evaluate(() => window.SHIELDIO_EDITOR.getCode()), /^\/\/ Vygenerováno v kompilátoru Shieldio/);
   await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());
   await page.locator('#codeTab').click();
