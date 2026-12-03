@@ -734,7 +734,7 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
       overlay.id = "guide-modal-overlay";
       overlay.className = "modal-overlay";
       overlay.innerHTML = `<div class="modal-card" id="guide-modal-card"></div>`;
-      document.body.appendChild(overlay);
+      (root.closest("dialog") || document.body).appendChild(overlay);
       overlay.addEventListener("click", (e) => {
         if (e.target === overlay) closeModal();
       });

@@ -50,6 +50,9 @@ for (const lang of ['cs', 'en']) {
   const opener = w.document.querySelector('#opener');
   opener.focus(); w.SHIELDIO_OPEN_ASSEMBLY();
   assert.equal(w.document.querySelector('dialog').open, true);
+  w.document.querySelector('.term').click();
+  assert.equal(w.document.querySelector('#guide-modal-overlay').parentElement, w.document.querySelector('dialog'), 'glossary stays inside the active native dialog');
+  w.document.querySelector('.modal-close').click();
   assert.match(w.document.querySelector('#guide-progress').textContent, /1.*3/);
   for (let i=0; i<3; i++) w.document.querySelector('[data-action="ok"]').click();
   assert.equal(w.document.querySelector('dialog').open, false);
