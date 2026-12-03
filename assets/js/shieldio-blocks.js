@@ -8,7 +8,7 @@
   // One palette for category markers, custom blocks and Blockly's built-in blocks.
   const palette = window.SHIELDIO_BLOCK_PALETTE = Object.freeze({
     start: "#FFBF00", hardware: "#f72338", control: "#FFAB19",
-    pins: "#4C97FF", conditions: "#59C059", values: "#59C059", variables: "#FF8C1A", serial: "#9966FF",
+    pins: "#4C97FF", conditions: "#59C059", values: "#59C059", variables: "#FF8C1A", functions: "#FF6680", serial: "#9966FF",
   });
   const {hardware:RED, start:GOLD, control:ORANGE, pins:SENSE_BLUE, values:OPERATOR_GREEN} = palette;
 
@@ -168,6 +168,7 @@
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setStyle("loop_blocks");
+        this.setInputsInline(true);
         this.setTooltip("Rozhodne, které příkazy se provedou podle zadané podmínky.");
       },
     };
@@ -428,7 +429,32 @@
   };
 
   arduino.forBlock.math_random_int = b => [`shieldioRandomInt(${arduino.valueToCode(b,"FROM",arduino.ORDER_NONE)||"1"}, ${arduino.valueToCode(b,"TO",arduino.ORDER_NONE)||"6"})`, arduino.ORDER_ATOMIC];
-  const loopUsesDistance = block => block.getDescendants(false).some(child => ["shieldio_distance", "shieldio_distance_valid"].includes(child.type));
+  const procedureTypes = new Set(["procedures_defnoreturn", "procedures_defreturn"]);
+  const callTypes = new Set(["procedures_callnoreturn", "procedures_callreturn"]);
+  const findDefinition = block => Blockly.Procedures.getDefinition(block.getProcedureCall(), block.workspace);
+  arduino.isProcedureDefinition = block => procedureTypes.has(block.type);
+  arduino.calledDefinition = block => callTypes.has(block.type) ? findDefinition(block) : null;
+
+  // Follow calls as well as block connections so the sketch includes peripherals
+  // used inside a called function. A visited set also handles recursive functions.
+  arduino.executableBlocks = roots => {
+    const pending = [...roots];
+    const visited = new Set();
+    while (pending.length) {
+      const root = pending.pop();
+      for (const block of root.getDescendants(false)) {
+        if (visited.has(block)) continue;
+        visited.add(block);
+        if (!block.isEnabled()) continue;
+        const definition = arduino.calledDefinition(block);
+        if (definition?.isEnabled() && !visited.has(definition)) pending.push(definition);
+      }
+    }
+    return [...visited];
+  };
+
+  const loopUsesDistance = block => arduino.executableBlocks([block]).some(child =>
+    child.type === "shieldio_distance" || child.type === "shieldio_distance_valid");
   arduino.forBlock["controls_repeat_ext"] = function (block) {
     const times = arduino.valueToCode(block, "TIMES", arduino.ORDER_NONE) || "0";
     const branch = arduino.statementToCode(block, "DO");
@@ -484,7 +510,43 @@
   arduino.forBlock.arduino_serial_begin = b => `Serial.begin(${value(b,"BAUD","9600")});\n`;
   arduino.forBlock.arduino_serial_print = b => `Serial.println(${value(b,"TEXT",'""')});\n`;
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
-  arduino.variableName = b => "v_" + b.workspace.getVariableMap().getAllVariables().findIndex(v => v.getId() === b.getFieldValue("VAR"));
+  const variableName = (workspace, id) => "v_" + workspace.getVariableMap().getAllVariables().findIndex(v => v.getId() === id);
+  arduino.variableName = block => variableName(block.workspace, block.getFieldValue("VAR"));
+
+  const functionName = definition => {
+    const index = definition.workspace.getTopBlocks(false).filter(arduino.isProcedureDefinition).indexOf(definition);
+    const label = definition.getFieldValue("NAME").normalize("NFD").replace(/\p{Diacritic}/gu, "")
+      .replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 32);
+    return `shieldioFunction_${index + 1}_${label}`;
+  };
+  arduino.functionSignature = definition => {
+    const returnType = definition.getInput("RETURN") ? "float" : "void";
+    const parameters = definition.getVarModels().map(model => "float " + variableName(definition.workspace, model.getId()));
+    return `${returnType} ${functionName(definition)}(${parameters.join(", ")})`;
+  };
+  arduino.functionBody = definition => {
+    const statements = definition.getInput("STACK") ? arduino.statementToCode(definition, "STACK") : "";
+    const result = definition.getInput("RETURN") ? `  return ${value(definition, "RETURN", "0")};\n` : "";
+    return statements + result;
+  };
+  const generateCall = block => {
+    const definition = findDefinition(block);
+    if (!definition || !arduino.isProcedureDefinition(definition)) throw new Error(L("Chybí definice funkce.", "The function definition is missing."));
+    const parameters = definition.getVarModels().map((_, index) => value(block, "ARG" + index, "0"));
+    return `${functionName(definition)}(${parameters.join(", ")})`;
+  };
+  arduino.forBlock.procedures_defnoreturn = () => "";
+  arduino.forBlock.procedures_defreturn = () => "";
+  arduino.forBlock.procedures_callnoreturn = block => generateCall(block) + ";\n";
+  arduino.forBlock.procedures_callreturn = block => [generateCall(block), arduino.ORDER_UNARY_POSTFIX];
+  arduino.forBlock.procedures_ifreturn = block => {
+    let owner = block.getSurroundParent();
+    while (owner && !arduino.isProcedureDefinition(owner)) owner = owner.getSurroundParent();
+    if (!owner) return "";
+    const condition = value(block, "CONDITION", "false");
+    const result = owner.getInput("RETURN") ? " " + (block.getInput("VALUE") ? value(block, "VALUE", "0") : "0") : "";
+    return `if (${condition}) return${result};\n`;
+  };
   arduino.forBlock.variables_get = b => [arduino.variableName(b), arduino.ORDER_ATOMIC];
   arduino.forBlock.variables_set = b => `${arduino.variableName(b)} = ${value(b,"VALUE","0")};\n`;
   arduino.forBlock.math_change = b => `${arduino.variableName(b)} += ${value(b,"DELTA","1")};\n`;
@@ -561,6 +623,7 @@
     contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext",advanced?"shieldio_for_step":"shieldio_for","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic","math_random_int",...(advanced?["text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
+    contents.push({kind:"category",name:L("Funkce","Functions"),colour:palette.functions,custom:"PROCEDURE"});
     if(advanced) {
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print"]));
     }

@@ -6951,5 +6951,10 @@
   "teacher.start.otherResources": {"cs":"Další výukové podklady a vysvětlení součástek","en":"More teaching resources and explanations of components"},
   "teacher.start.pilot": {"cs":"Vyzkoušejte RED ve své skupině","en":"Try RED with your group"},
   "teacher.start.pilotDetails": {"cs":"RED V4 testujeme ve školách a kroužcích. Napište, s jak starými žáky pracujete, kolik jich je a kdy byste chtěli začít. Možnosti ukázky nebo zapůjčení domluvíme podle dostupnosti desek.","en":"We are testing RED V4 in schools and clubs. Tell us the age and size of your group and when you would like to start. We can arrange a demonstration or a loan depending on board availability."},
-  "teacher.start.contact": {"cs":"Ozvat se kvůli školnímu pilotu","en":"Ask about a school pilot"}
+  "teacher.start.contact": {"cs":"Ozvat se kvůli školnímu pilotu","en":"Ask about a school pilot"},
+  "start.dice.heading": {"cs":"Podmínka, náhodné číslo a vlastní funkce","en":"Conditions, random numbers and custom functions"},
+  "start.dice.boolean": {"cs":"Blok <b>pravda / nepravda</b> najdeš v Operátorech. Zasuň ho do otvoru vedle <b>pokud</b>. Vyzkoušej obě hodnoty a sleduj, kdy se příkaz uvnitř provede.","en":"Find <b>true / false</b> in Operators. Snap it into the slot beside <b>if</b>. Try both values and observe when the blocks inside run."},
+  "start.dice.functions": {"cs":"V kategorii <b>Funkce</b> pojmenuj vlastní blok. Příkazová funkce provede skupinu bloků, funkce s výsledkem vrátí hodnotu. Kostka vrací číslo od 1 do 6 včetně. Stiskni B1 a sleduj výsledek na OLED.","en":"In <b>Functions</b>, name your own block. A function can run a group of blocks or return a value. The die returns a number from 1 to 6 inclusive. Press B1 to show the result on the OLED."},
+  "start.dice.extend": {"cs":"Rozšíření hry: zavolej funkci dvakrát, každý výsledek ulož do vlastní proměnné a porovnej je. Při shodě můžeš rozsvítit zelenou LED.","en":"Extend the game: call the function twice, save each result in its own variable and compare them. Light the green LED if they match."},
+  "start.dice.open": {"cs":"Otevřít kostku v editoru","en":"Open the die in the editor"}
 }

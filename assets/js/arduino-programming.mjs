@@ -93,7 +93,7 @@ const serialPlotter = new SerialPlotter();
 let plotPaused = false, plotTimer = null;
 let lastCompile = null, failedBuild = null, errorLine = null, renderedLineCount = 0;
 const sourceInput = $("arduinoSource"), blocksPanel = $("blocksPanel"), codePanel = $("arduinoCodePanel");
-const exampleFiles = {shieldio_race_timer:"/assets/code/shieldio_race_timer/shieldio_race_timer.ino",zemepisny_kviz:"/assets/code/zemepisny_kviz/zemepisny_kviz.ino",experience:"/assets/code/experience/experience.ino",seriova_linka:"/assets/code/seriova_linka/seriova_linka.ino",zviratko:"/assets/code/zviratko/zviratko.ino",digitalni_metr:"/assets/code/digitalni_metr/digitalni_metr.ino",ultrazvukovy_radar:"/assets/code/ultrazvukovy_radar/ultrazvukovy_radar.ino"};
+const exampleFiles = {shieldio_morse:"/assets/code/shieldio_morse/shieldio_morse.ino",shieldio_race_timer:"/assets/code/shieldio_race_timer/shieldio_race_timer.ino",zemepisny_kviz:"/assets/code/zemepisny_kviz/zemepisny_kviz.ino",experience:"/assets/code/experience/experience.ino",seriova_linka:"/assets/code/seriova_linka/seriova_linka.ino",zviratko:"/assets/code/zviratko/zviratko.ino",digitalni_metr:"/assets/code/digitalni_metr/digitalni_metr.ino",ultrazvukovy_radar:"/assets/code/ultrazvukovy_radar/ultrazvukovy_radar.ino"};
 const entryParams = new URLSearchParams(window.location?.search || "");
 const workId = window.SHIELDIO_CREATIVE_ENTRY?.id;
 const requestedExample = workId ? null : entryParams.get("example");
@@ -104,7 +104,7 @@ const flashLimit = () => selectedBoard() === "uno" ? UNO_FLASH_BYTES : NANO_FLAS
 const mode = () => $("codeTab").getAttribute("aria-selected") === "true" ? "code" : "blocks";
 const analyticsContext = () => ({ mode: toolsOpen ? "advanced" : "basic", editor: mode() });
 let analytics, countProgramBlocks;
-void import("./shieldio-analytics.mjs?v=20261125-consent-contrast").then(module => {
+void import("./shieldio-analytics.mjs?v=20261203-blocks").then(module => {
   countProgramBlocks = module.countProgramBlocks;
   analytics = module.createEditorAnalytics({ context: analyticsContext, supported });
 }).catch(() => {});

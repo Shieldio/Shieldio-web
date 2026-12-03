@@ -104,6 +104,54 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const fixtures={servoSlow:servoSlowFixture};
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
+    const {loop}=roots();
+    const append=state=>Blockly.serialization.blocks.append(state,workspace);
+    const define=append({type:'procedures_defnoreturn',fields:{NAME:'Nastav úhel'},
+      extraState:{params:[{id:'angle_param',name:'úhel'}]},
+      inputs:{STACK:{block:{type:'shieldio_servo',inputs:{ANGLE:{block:{type:'variables_get',fields:{VAR:{id:'angle_param'}}}}}}}}
+    });
+    assert.ok(!regenerate().includes('#include <Servo.h>'),'Unused function does not require Servo');
+    const call=append({type:'procedures_callnoreturn',extraState:{name:'Nastav úhel',params:['úhel']},
+      inputs:{ARG0:{block:{type:'math_number',fields:{NUM:42.5}}}}});
+    const condition=make('shieldio_if');
+    const truth=make('logic_boolean');
+    truth.setFieldValue('TRUE','BOOL');
+    assert.deepEqual(Array.from(condition.getInput('IF0').connection.getCheck()),['Boolean']);
+    condition.getInput('IF0').connection.connect(truth.outputConnection);
+    assert.equal(condition.getInputTargetBlock('IF0'),truth);
+    condition.getInput('DO0').connection.connect(call.previousConnection);
+    loop.getInput('LOOP').connection.connect(condition.previousConnection);
+    const code=fixtures.functionWithParameter=regenerate();
+    assert.match(code,/#include <Servo.h>/);
+    assert.match(code,/void shieldioFunction_1_Nastav_uhel\(float v_0\);/);
+    assert.match(code,/shieldioServo.write\(.*v_0/);
+    assert.match(code,/if \(true\) \{\s*shieldioFunction_1_Nastav_uhel\(42.5\);/);
+    assert.equal(define.getVarModels().length,1);
+    truth.setFieldValue('FALSE','BOOL');
+    assert.match(regenerate(),/if \(false\)/);
+    const state=api.SHIELDIO_EDITOR.getProjectState();
+    get('loadBlocksInput').files=[{text:async()=>JSON.stringify(state)}];
+    await get('loadBlocksInput').emit('change');
+    assert.match(regenerate(),/if \(false\) \{\s*shieldioFunction_1_Nastav_uhel\(42.5\);/);
+    workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
+  }
+  if(search.includes('preset=morzeovka')) {
+    fixtures.morseSOS=regenerate();
+    assert.match(fixtures.morseSOS, /#define LED_GREEN 6/);
+    assert.match(fixtures.morseSOS, /shieldioDisplay.text\(0, 0, "SOS"\)/);
+    assert.equal((fixtures.morseSOS.match(/tone\(BUZZER, 660,/g) || []).length,3);
+    assert.equal((fixtures.morseSOS.match(/delay\(240\);/g) || []).length,2);
+    assert.match(fixtures.morseSOS, /delay\(360\);/);
+  }
+  if(search.includes('preset=kostka')) {
+    fixtures.dice=regenerate();
+    assert.match(fixtures.dice,/randomSeed\(/);
+    assert.match(fixtures.dice,/return shieldioRandomInt\(1, 6\);/);
+    assert.match(fixtures.dice,/shieldioDisplay.begin\(\)/);
+    assert.match(fixtures.dice,/while \(\(digitalRead\(BUTTON1\) == LOW\)\)/);
+  }
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
     for(const advanced of [false,true]) {
       const control=api.SHIELDIO_CREATE_TOOLBOX({advanced}).contents.find(c=>c.name==='Řízení').contents;
       assert.ok(control.some(b=>b.type===(advanced?'shieldio_for_step':'shieldio_for')));
@@ -369,6 +417,10 @@ if(typeof process !== "undefined" && process.argv[1] && import.meta.url===pathTo
   const parking=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=parkovani'});
   const pet=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=zviratko'});
   fixtures.animalStarter=pet.animalStarter;
+  const dice=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=kostka'});
+  fixtures.dice=dice.dice;
+  const morse=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=morzeovka'});
+  fixtures.morseSOS=morse.morseSOS;
   fixtures.barrierStarter=barrier.barrierStarter;fixtures.parkingStarter=parking.parkingStarter;
   if(process.env.BLOCKLY_FIXTURES)await fs.writeFile(process.env.BLOCKLY_FIXTURES,JSON.stringify(fixtures));
 }

@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
         text_blocks: blockStyle(palette.values),
         variable_blocks: blockStyle(palette.variables),
         variable_dynamic_blocks: blockStyle(palette.variables),
+        procedure_blocks: blockStyle(palette.functions),
       },
       fontStyle: { family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Arial, sans-serif", weight: "500", size: 13 },
       componentStyles: {
@@ -152,6 +153,47 @@ document.addEventListener("DOMContentLoaded", () => {
       },next:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(0.1)}}}}});
       loop.getInput("LOOP").connection.connect(decision.previousConnection);
     },
+    kostka(ws, loop) {
+      const en = document.documentElement.lang === "en";
+      const name = en ? "Roll a die" : "Hod kostkou";
+      presetBlock(ws, {type:"procedures_defreturn",fields:{NAME:name},inputs:{
+        RETURN:{block:{type:"math_random_int",inputs:{FROM:{shadow:presetNumber(1)},TO:{shadow:presetNumber(6)}}}},
+      }});
+      const prompt = presetBlock(ws, {type:"shieldio_oled_text",fields:{TEXT:en ? "B1: Roll the die" : "B1: Hod kostkou"}});
+      setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      const isPressed = {type:"shieldio_button",fields:{BTN:"BUTTON1"}};
+      const showRoll = {type:"shieldio_oled_print",inputs:{TEXT:{block:{type:"procedures_callreturn",extraState:{name}}}}};
+      const waitForRelease = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{
+        BOOL:{block:isPressed},DO:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(0.02)}}}},
+      }};
+      const roll = presetBlock(ws, {type:"shieldio_if",inputs:{
+        IF0:{block:isPressed},DO0:{block:{...showRoll,next:{block:waitForRelease}}},
+      }});
+      loop.getInput("LOOP").connection.connect(roll.previousConnection);
+    },
+    morzeovka(ws, loop) {
+      const chain = (...states) => states.reduceRight((next, state) =>
+        next ? {...state,next:{block:next}} : state, null);
+      const wait = seconds => ({type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(seconds)}}});
+      const show = text => ({type:"shieldio_oled_text",fields:{TEXT:text}});
+      const led = state => ({type:"shieldio_led",fields:{COLOR:"LED_GREEN",STATE:state}});
+      const isPressed = {type:"shieldio_button",fields:{BTN:"BUTTON1"}};
+      const letter = seconds => ({type:"controls_repeat_ext",inputs:{
+        TIMES:{shadow:presetNumber(3)},DO:{block:chain(
+          led("HIGH"),
+          {type:"shieldio_buzzer_seconds",inputs:{FREQ:{shadow:presetNumber(660)},SECONDS:{shadow:presetNumber(seconds)}}},
+          wait(seconds), led("LOW"), wait(0.12),
+        )},
+      }});
+      const prompt = presetBlock(ws, show("B1: SOS"));
+      setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      const release = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{BOOL:{block:isPressed},DO:{block:wait(0.02)}}};
+      const transmission = presetBlock(ws, {type:"shieldio_if",inputs:{
+        IF0:{block:isPressed},
+        DO0:{block:chain(show("SOS"), letter(0.12), wait(0.24), letter(0.36), wait(0.24), letter(0.12), release, show("B1: SOS"))},
+      }});
+      loop.getInput("LOOP").connection.connect(transmission.previousConnection);
+    },
     kviz(ws, loop) {
       const text = value => ({type:"shieldio_oled_text",fields:{TEXT:value}});
       const button = id => ({type:"shieldio_button",fields:{BTN:id}});
@@ -211,7 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try { hasManualWork = Boolean(JSON.parse(localStorage.getItem("shieldio-workspace-v1") || "null")?.workspace); } catch {}
   }
   const contextualStarter = entryParams.get("starter");
-  let presetId = workId ? (["kviz", "zviratko"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
+  let presetId = workId ? (["kviz", "zviratko", "morzeovka"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
     : !requestedPreset && !entryParams.has("example") && !entryParams.has("module") && !entryParams.has("profile") && !hasManualWork ? "blikani" : null;
   let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? ":preset:" + presetId : "");
   if (presetId) {
@@ -308,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusEl = document.getElementById("editorStatus");
   let generationError = null;
   window.SHIELDIO_EDITOR = {
-    getBlockCounts: count => count(workspace),
+    getBlockCounts: count => count(workspace, window.SHIELDIO_ARDUINO_GENERATOR.calledDefinition),
     getProjectState: projectState,
     useWorkStorage: id => {
       clearTimeout(saveTimer);
@@ -362,8 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (requestPro) {window.dispatchEvent(new Event("shieldio:request-pro"));requestPro=false;}
 
-  function detectFeatures() {
-    const blocks = ["shieldio_setup", "shieldio_loop"].flatMap(type => workspace.getBlocksByType(type, false).flatMap(block => block.getDescendants(false)));
+  function detectFeatures(blocks) {
     const types = new Set(blocks.map(block => block.type));
     const leds = new Set(blocks.filter(block => block.type === "shieldio_led").map(block => block.getFieldValue("COLOR")));
     const buttons = new Set(blocks.filter(block => block.type === "shieldio_button").map(block => block.getFieldValue("BTN")));
@@ -380,7 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  function assembleSketch(setupBody, loopBody, features) {
+  function assembleSketch(setupBody, loopBody, features, functions) {
     const includes = [];
     const defines = [];
     const globals = [];
@@ -466,7 +507,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     workspace.getVariableMap().getAllVariables().forEach((variable, index) => globals.push(`float v_${index} = 0; // ${variable.name.replace(/[\r\n]/g, " ")}`));
-    const preamble = [includes.join("\n"), defines.join("\n"), globals.join("\n"), helpers.join("\n\n")].filter(Boolean).join("\n\n");
+    const signatures = functions.map(({signature}) => signature + ";").join("\n");
+    const definitions = functions.map(({signature, body}) => `${signature} {\n${body}}`).join("\n\n");
+    const preamble = [includes.join("\n"), defines.join("\n"), globals.join("\n"), helpers.join("\n\n"), signatures, definitions]
+      .filter(Boolean).join("\n\n");
     const autoSetup = setup.length ? setup.map(line => "  " + line).join("\n") + "\n" : "";
     return `// Vygenerováno v editoru Shieldio; piny jsou určeny použitými bloky.
 ${preamble ? preamble + "\n\n" : ""}void setup() {
@@ -503,7 +547,12 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         loopBody = loopStart ? gen.blockToCode(loopStart) : "";
         if (Array.isArray(loopBody)) loopBody = loopBody[0];
       }
-      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures());
+      const blocks = gen.executableBlocks([setupRoot, loopRoot].filter(Boolean));
+      const functions = blocks.filter(gen.isProcedureDefinition).map(definition => ({
+        signature: gen.functionSignature(definition),
+        body: gen.functionBody(definition),
+      }));
+      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions);
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("error"); }

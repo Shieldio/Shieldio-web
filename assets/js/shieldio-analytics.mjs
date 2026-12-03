@@ -30,9 +30,10 @@ export function classifyError(error, stage) {
   return "unexpected";
 }
 
-export function countProgramBlocks(workspace) {
+export function countProgramBlocks(workspace, calledDefinition = () => null) {
   if (!workspace) return {};
   const counts = {};
+  const visited = new Set();
   for (const [type, input] of [["shieldio_setup", "SETUP"], ["shieldio_loop", "LOOP"]]) {
     const root = workspace.getBlocksByType(type, false)[0];
     if (!root) continue;
@@ -40,10 +41,13 @@ export function countProgramBlocks(workspace) {
     const pending = [root.getInputTargetBlock(input)];
     while (pending.length) {
       const block = pending.pop();
-      if (!block) continue;
+      if (!block || visited.has(block)) continue;
+      visited.add(block);
       pending.push(block.getNextBlock());
       if (!block.isEnabled()) continue;
       if (!block.isShadow() && knownTypes.has(block.type)) counts[block.type] = (counts[block.type] || 0) + 1;
+      const definition = calledDefinition(block);
+      if (definition) pending.push(definition);
       for (const socket of block.inputList) pending.push(socket.connection?.targetBlock());
     }
   }

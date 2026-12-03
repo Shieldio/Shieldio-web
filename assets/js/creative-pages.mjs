@@ -28,7 +28,7 @@ function art(project) {
   if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/RED_barrier_open_white.jpg", alt: "", loading: "lazy", width: "1254", height: "1254" }));
   if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
   const labels = {
-    alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"]
+    alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"]
   };
   const [label, value] = labels[project.visual];
   return el("div", attrs, el("div", { class: "creative-readout" }, el("small", {}, label), el("strong", {}, value)));
@@ -124,14 +124,19 @@ function resources(id) {
 function projectPage(id, project) {
   const title = pick(project.title);
   document.title = title + " | Shieldio";
+  const projectStart = id === "morzeovka"
+    ? start({ project: id, starter: id }, t("Otevřít SOS v blocích", "Open SOS in blocks"))
+    : start({ project: id });
   return [
     link(t("← Všechny projekty", "← All projects"), libraryPath, "creative-back"),
     el("div", { class: "creative-project-hero" }, el("div", {},
       header(title, pick(project.pitch), t("Projekt pro RED", "RED project")),
       meta(pick(levels[project.level]) + " · " + estimate(project) + " · " + pick(statuses[project.status])),
-      pills(project.cap), group(start({ project: id }),
+      pills(project.cap), group(projectStart,
         id === "kviz" ? secondary(t("Začít s jednou otázkou v blocích", "Start with one question in blocks"),
-          href(editorPath, { project: id, starter: "kviz" })) : null)), art(project)),
+          href(editorPath, { project: id, starter: "kviz" })) : null,
+        id === "morzeovka" ? secondary(t("Otevřít telegraf v C++", "Open the C++ telegraph"),
+          href(editorPath, { project: id, example: "shieldio_morse" })) : null)), art(project)),
     el("div", { class: "creative-facts" },
       fact(t("K čemu to je", "Why make it"), pick(project.context)),
       fact(t("Cíl projektu", "Project goal"), pick(project.goal)),
@@ -142,7 +147,7 @@ function projectPage(id, project) {
         el("p", {}, pick(step.task)), details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
           details(t("Ještě jedna nápověda", "One more hint"), el("p", {}, pick(step.hints[1])))))))),
     el("section", { class: "creative-section" }, el("h2", {}, t("Vylepši výsledek", "Make it your own")),
-      el("p", {}, pick(project.extension)), group(start({ project: id }))), resources(id)
+      el("p", {}, pick(project.extension)), group(projectStart.cloneNode(true))), resources(id)
   ];
 }
 
@@ -202,8 +207,8 @@ function lessonPage(id, lesson) {
     meta(minutes(lesson.duration) + " · " + pick(levels[projects[lesson.project].level]) + " · " + pick(statuses[lesson.status])),
     el("section", { class: "creative-share" }, el("h2", {}, t("Zadání pro žáky", "Student assignment")), address,
       group(copy, secondary(t("Otevřít jako žák", "Open as student"), assignment),
-        lesson.project === "kviz" ? secondary(t("Otevřít školní zadání s bloky", "Open the assignment with starter blocks"),
-          href(editorPath, { lesson: id, starter: "kviz" })) : null,
+        ["kviz", "morzeovka"].includes(lesson.project) ? secondary(t("Otevřít školní zadání s bloky", "Open the assignment with starter blocks"),
+          href(editorPath, { lesson: id, starter: lesson.project })) : null,
         link(t("Přehled projektu", "Project overview"), projectUrl(lesson.project))), status),
     el("div", { class: "creative-facts" },
       fact(t("Co už mají žáci umět", "Prior knowledge"), pick(lesson.prior)),
@@ -215,7 +220,9 @@ function lessonPage(id, lesson) {
     el("section", { class: "creative-section" }, el("h2", {}, t("Vedení a hodnocení", "Teaching and assessment")),
       details(t("Vzorové řešení", "Sample solution"), el("p", {}, pick(lesson.solution)),
         id === "zavod" ? link(t("Otevřít vzor v Arduino C++", "Open the Arduino C++ sample"),
-          href(editorPath, { example: "shieldio_race_timer" })) : null),
+          href(editorPath, { example: "shieldio_race_timer" })) : null,
+        id === "morzeovka" ? link(t("Otevřít telegraf v C++", "Open the C++ telegraph"),
+          href(editorPath, { example: "shieldio_morse" })) : null),
       details(t("Časté chyby", "Common mistakes"), el("p", {}, pick(lesson.pitfalls))),
       details(t("Co hodnotit", "Assessment criteria"), el("p", {}, pick(lesson.criteria))),
       details(t("Pro rychlejší žáky", "For students who finish early"), el("p", {}, pick(lesson.extra))))

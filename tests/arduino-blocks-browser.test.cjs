@@ -129,7 +129,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   const origin = new URL(url).origin;
   await page.goto(origin + '/projekty/');
   await page.locator('#hlavni .creative-project-card').last().waitFor();
-  assert.equal(await page.locator('#hlavni .creative-project-card').count(), 5);
+  assert.equal(await page.locator('#hlavni .creative-project-card').count(), 6);
+  assert.ok(await page.getByRole('link',{name:'Morseovka na RED',exact:true}).isVisible());
   const combiner = page.locator('#kombinator');
   await combiner.getByRole('button', {name:'Ultrazvuk',exact:true}).click();
   await combiner.getByRole('button', {name:'Servo',exact:true}).click();
@@ -196,6 +197,23 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.match(quizCode, /Volba B/);
   assert.match(quizCode, /digitalRead\(BUTTON1\) == LOW/);
 
+  await page.goto(url + '?preset=kostka');
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
+  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Funkce$/}).click();
+  assert.ok(await page.evaluate(() => Blockly.getMainWorkspace().getFlyout().getWorkspace()
+    .getBlocksByType('procedures_callreturn',false).some(block => block.getProcedureCall() === 'Hod kostkou')));
+  await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());
+  const conditionShape = await page.evaluate(() => {
+    const ws=Blockly.getMainWorkspace();
+    const condition=ws.getBlocksByType('shieldio_if',false)[0];
+    const truth=Blockly.serialization.blocks.append({type:'logic_boolean'},ws);
+    const constants=ws.getRenderer().getConstants();
+    return [constants.shapeFor(condition.getInput('IF0').connection).type,
+      constants.shapeFor(truth.outputConnection).type, constants.SHAPES.HEXAGONAL];
+  });
+  assert.equal(conditionShape[0],conditionShape[2],'The condition slot is a hexagon');
+  assert.equal(conditionShape[1],conditionShape[2],'True/false uses the same hexagon shape');
+
   const monitor = page.locator('#serialMonitorPanel');
   const plotter = page.locator('#serialPlotterPanel');
   await monitor.locator('summary').click();
@@ -205,6 +223,13 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('button',{name:'Přejít na monitor',exact:true}).click();
   assert.notEqual(await monitor.getAttribute('open'), null);
   assert.equal(await plotter.getAttribute('open'), null);
+  await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
+  await page.getByRole('link',{name:'Otevřít SOS v blocích',exact:true}).first().click();
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('tone(BUZZER, 660'));
+  await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
+  await page.getByRole('link',{name:'Otevřít telegraf v C++',exact:true}).click();
+  await page.waitForFunction(() => document.getElementById('arduinoSource').value.includes('char decode()'));
+
   assert.deepEqual(errors,[],'no browser errors');
  } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
