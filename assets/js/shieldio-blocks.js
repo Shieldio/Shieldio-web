@@ -783,7 +783,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate",
       "math_number","math_arithmetic","math_random_int",...(pro?["logic_boolean"]:[]),...(advanced?["text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
-    if (pro) contents.push({kind:"category",name:L("Vlastní bloky","Custom blocks"),colour:palette.functions,custom:"SHIELDIO_PROCEDURES"});
+    if (pro) contents.push({kind:"category",name:L("Vlastní bloky","Custom blocks"),colour:palette.functions,id:"shieldio-custom-blocks",custom:"SHIELDIO_PROCEDURES"});
     if (pro) contents.push(category(L("Pole","Arrays"),palette.arrays,[
       "shieldio_array_define","shieldio_array_set","shieldio_array_get","shieldio_array_length","shieldio_array_fill","shieldio_array_summary",
     ]));

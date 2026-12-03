@@ -343,7 +343,10 @@ document.addEventListener("DOMContentLoaded", () => {
       Blockly.Events.setGroup(false);
     }
     procedureDialog.close();
-    workspace.getToolbox()?.refreshSelection();
+    const toolbox = workspace.getToolbox();
+    const category = toolbox?.getToolboxItemById("shieldio-custom-blocks");
+    if (category && toolbox.getSelectedItem() !== category) toolbox.setSelectedItem(category);
+    else toolbox?.refreshSelection();
   });
 
   function updateToolbox() {
