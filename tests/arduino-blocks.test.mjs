@@ -210,7 +210,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   api.SHIELDIO_EDITOR.setExperienceMode('simple');
   assert.equal(get('blockProfileSelect').value,'red');assert.equal(get('advancedBlocksToggle').checked,false);
   assert.ok(!toolbox.contents.some(c=>['Piny Arduino','Sériová linka'].includes(c.name)));
-  assert.equal(toolbox.contents.find(c=>c.name==='Proměnné (čísla)').custom,'VARIABLE');
+  assert.equal(toolbox.contents.find(c=>c.name==='Proměnné').custom,'VARIABLE');
   for (const type of ['shieldio_oled_text_at','shieldio_oled_print']) assert.ok(toolbox.contents.find(c=>c.name==='Displej').contents.some(b=>b.type===type));
   assert.ok(!toolbox.contents.find(c=>c.name==='Operátory').contents.some(b=>b.type==='text'));
   assert.ok(toolbox.contents.find(c=>c.name==='Řízení').contents.some(b=>b.type==='shieldio_wait_seconds'));

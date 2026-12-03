@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pro učitele | Shieldio</title>
-<meta name="description" content="Přípravy vyučovacích hodin, metodiky a školní zadání pro Shieldio RED.">
+<meta name="description" content="Přípravy na 45 nebo 2 × 45 minut pro školy a kroužky. První hodina s deskou Shieldio RED, zadání pro žáky, metodika, pracovní list a pilotní testování.">
 <link rel="canonical" href="https://shieldio.cz/pro-ucitele/">
 <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
 <link rel="stylesheet" href="/assets/css/style.css?v=20261125-flow">
@@ -29,9 +29,62 @@
   </div>
 </div>
 <main class="creative-page" id="creativePage" data-page="teachers">
-  <h1>Pro učitele</h1>
-  <p>Přípravy vyučovacích hodin, metodiky a školní zadání pro Shieldio RED.</p>
-  <noscript><p>Pro práci s projekty a výtvory povol JavaScript.</p></noscript>
+  <header class="creative-hero">
+    <p class="creative-eyebrow" data-i18n="teacher.start.audience">Pro učitele a vedoucí kroužků</p>
+    <h1 data-i18n="teacher.start.heading">Připravte první hodinu se Shieldio RED</h1>
+    <p data-i18n="teacher.start.intro">Vyberte blokové programování na 45 nebo 2 × 45 minut. U každé hodiny najdete pomůcky, průběh, zadání pro žáky a způsob hodnocení.</p>
+    <nav class="creative-anchors" aria-label="Obsah stránky" data-i18n-aria-label="beta.contents">
+      <a class="btn btn-primary" href="#hodiny" data-i18n="teacher.start.choose">Vybrat hodinu</a>
+      <a class="btn btn-ghost" href="#prvni-hodina" data-i18n="teacher.start.prepare">Připravit první hodinu</a>
+      <a class="btn btn-ghost" href="#pilot" data-i18n="teacher.start.pilotLink">Domluvit pilot ve škole nebo kroužku</a>
+    </nav>
+  </header>
+
+  <section class="creative-section" id="prvni-hodina">
+    <h2 data-i18n="teacher.start.firstTitle">Než přijdou žáci</h2>
+    <div class="creative-grid">
+      <article class="creative-card creative-card-body">
+        <h3 data-i18n="teacher.start.usbHeading">Ověřte školní počítač</h3>
+        <p data-i18n="teacher.start.usb">Na žákovském účtu otevřete editor v Chrome nebo Edge. Připojte RED datovým USB kabelem a zkuste vybrat port, zkompilovat a nahrát první program.</p>
+        <a href="/start/" data-i18n="teacher.start.firstProgram">První spuštění a blikání LED</a>
+      </article>
+      <article class="creative-card creative-card-body">
+        <h3 data-i18n="teacher.start.firstLesson">Vyzkoušejte první aktivitu</h3>
+        <p data-i18n="teacher.start.firstLessonText">Začněte blikáním. Až žáci zvládnou nahrát a upravit program, nechte je ve dvojicích naprogramovat přechod s tlačítkem a dvěma LED.</p>
+        <a href="/pro-ucitele/?hodina=prechod" data-i18n="teacher.start.firstPlan">Přechod pro chodce · 45 min</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="creative-section" id="hodiny">
+    <h2 data-i18n="teacher.start.lessons">Přípravy hodin</h2>
+    <p data-i18n="teacher.start.lessonTiming">Časy berte jako návrh. Po blikání a přechodu přejděte k podmínkám a stavům zařízení. Kvíz a časomíru zařaďte po proměnných.</p>
+    <div id="teacherLessonList">
+      <ul class="creative-reference-links">
+        <li><a href="/company/metodika-zavora.html" data-i18n="teacher.start.fallbackBarrier">Automatická závora · metodika na 45 nebo 2 × 45 min</a></li>
+        <li><a href="/edu/zviratko/" data-i18n="edu.pet.title">Zvířátko na displeji · pro učitele</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="creative-section" id="metodiky">
+    <h2 data-i18n="teacher.start.resources">Metodiky a pracovní listy</h2>
+    <ul class="creative-reference-links">
+      <li><a href="/company/metodika-zavora.html#pracovni-list" data-i18n="teacher.start.worksheet">Automatická závora · pracovní list k vytištění</a></li>
+      <li><a href="/company/metodika-zavora.html" data-i18n="teacher.start.method">Metodika závory, vazba na RVP a hodnoticí rubrika</a></li>
+      <li><a href="/company/pro-ucitele.html" data-i18n="teacher.start.safety">Požadavky na počítače a bezpečnost ve výuce</a></li>
+      <li><a href="/edu/index.html" data-i18n="teacher.start.otherResources">Další výukové podklady a vysvětlení součástek</a></li>
+    </ul>
+  </section>
+
+  <section class="creative-section" id="pilot">
+    <h2 data-i18n="teacher.start.pilot">Vyzkoušejte RED ve své skupině</h2>
+    <p data-i18n="teacher.start.pilotDetails">RED V4 testujeme ve školách a kroužcích. Napište, s jak starými žáky pracujete, kolik jich je a kdy byste chtěli začít. Možnosti ukázky nebo zapůjčení domluvíme podle dostupnosti desek.</p>
+    <div class="creative-actions">
+      <a class="btn btn-primary" href="/index.html#kontakt" data-i18n="teacher.start.contact">Ozvat se kvůli školnímu pilotu</a>
+      <a class="btn btn-ghost" href="/company/beta-testovani.html" data-i18n="beta.homeEntry">Průvodce beta testováním pro učitele a vedoucí</a>
+    </div>
+  </section>
 </main>
 <footer class="shieldio-footer">
   <div class="wrap">
@@ -61,6 +114,6 @@
 <script src="/assets/js/navbar.js?v=20261125-flow"></script>
 <script src="/assets/js/theme.js"></script>
 <script src="/assets/js/lang.js"></script>
-<script type="module" src="/assets/js/creative-pages.mjs?v=20261125-flow"></script>
+<script type="module" src="/assets/js/creative-pages.mjs?v=20261203-teachers"></script>
 </body>
 </html>
