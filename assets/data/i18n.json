@@ -3089,8 +3089,8 @@
     "en": "<a href=\"/company/terms.html\">Terms of Use</a> · <a href=\"/company/privacy.html\">Privacy Policy</a> · <a href=\"/index.html#kontakt\">Contact</a>"
   },
   "legal.trademarks": {
-    "cs": "Arduino® je ochranná známka Arduino SA. Shieldio není oficiální produkt Arduino. Názvy Arduino, mBlock a dalších třetích stran slouží k označení kompatibility nebo referenci, nikoli k tvrzení partnerství, certifikace či podpory.",
-    "en": "Arduino® is a trademark of Arduino SA. Shieldio is not an official Arduino product. Arduino, mBlock and other third-party names identify compatibility or provide references, not partnership, certification or endorsement."
+    "cs": "Arduino® je ochranná známka Arduino SA.",
+    "en": "Arduino® is a trademark of Arduino SA."
   },
   "terms.title": {
     "cs": "Podmínky používání webu | Shieldio",
