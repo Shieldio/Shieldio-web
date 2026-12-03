@@ -196,6 +196,23 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.match(quizCode, /Volba B/);
   assert.match(quizCode, /digitalRead\(BUTTON1\) == LOW/);
 
+  await page.goto(url + '?preset=kostka');
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
+  await page.getByText('Funkce',{exact:true}).click();
+  assert.ok(await page.evaluate(() => Blockly.getMainWorkspace().getFlyout().getWorkspace()
+    .getBlocksByType('procedures_callreturn',false).some(block => block.getProcedureCall() === 'Hod kostkou')));
+  await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());
+  const conditionShape = await page.evaluate(() => {
+    const ws=Blockly.getMainWorkspace();
+    const condition=ws.getBlocksByType('shieldio_if',false)[0];
+    const truth=Blockly.serialization.blocks.append({type:'logic_boolean'},ws);
+    const constants=ws.getRenderer().getConstants();
+    return [constants.shapeFor(condition.getInput('IF0').connection).type,
+      constants.shapeFor(truth.outputConnection).type, constants.SHAPES.HEXAGONAL];
+  });
+  assert.equal(conditionShape[0],conditionShape[2],'The condition slot is a hexagon');
+  assert.equal(conditionShape[1],conditionShape[2],'True/false uses the same hexagon shape');
+
   const monitor = page.locator('#serialMonitorPanel');
   const plotter = page.locator('#serialPlotterPanel');
   await monitor.locator('summary').click();

@@ -16,6 +16,9 @@ Návody na webu, průvodci projektů a textové verze odkazují na tento společ
 - Pokročilý režim přidává Arduino C++, výběr desky, soubory, knihovny, sériový
   plotter a odesílání zpráv. Volba Pokročilé bloky přidává matematiku, číselné
   proměnné a sériové příkazy; pro časovač a theremin je potřeba.
+- Oba režimy mají kategorii Funkce. Používá Blockly definice a volání, včetně číselných
+  parametrů a číselného výsledku. Parametry jsou místní pro dané volání. Překladač
+  přidá funkce a jejich závislosti, když jsou dostupné voláním z programů setup/loop.
 - Návrat do jednoduchého režimu obnoví RED a základní kategorie bez smazání bloků.
   Opětovné otevření pokročilého režimu obnoví předchozí pro nastavení a desku.
   Import univerzálního/pokročilého projektu otevře odpovídající režim.
@@ -116,7 +119,7 @@ Bloky a C++ se ukládají do localStorage, předvolby mají samostatné klíče.
 vytvoří prázdnou práci, Vymazat bloky ponechá oba starty. Neprázdná práce vyžaduje
 potvrzení smazání. Ukládej export pro přenos a zálohu; data prohlížeče mohou zmizet.
 
-Předvolby: blikani, zavora, parkovani, zviratko. C++ ukázky: digitalni_metr,
+Předvolby: blikani, zavora, parkovani, zviratko, kostka. C++ ukázky: digitalni_metr,
 ultrazvukovy_radar, zviratko, seriova_linka. Časovač a theremin jsou zadání
 pro vlastní program, nikoli předstírané hotové sketche.
 
