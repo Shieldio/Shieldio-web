@@ -138,6 +138,570 @@ export const inspirations = {
   ukol: [["Počítadlo pokusů", "Attempt counter"], ["B1 přičte pokus a B2 vrátí počítadlo na nulu.", "B1 counts an attempt and B2 resets the counter."], ["Rozsviť LED po dosažení cíle.", "Light an LED when the target is reached."], 0, ["buttons","display","memory","led"]]
 };
 
+// Bilingual open-ended project briefs; keep the compact inspiration cards unchanged.
+export const inspirationDetails = {
+  "parkovani": [
+    [
+      "Vytvoř parkovací asistent, který upozorňuje na překážku podle její vzdálenosti.",
+      "Build a parking aid that warns of an obstacle according to its distance."
+    ],
+    [
+      [
+        "Nad 50 cm je ticho; od více než 20 do 50 cm pípe pomalu.",
+        "Above 50 cm stay silent; over 20 and up to 50 cm beep slowly."
+      ],
+      [
+        "Od více než 5 do 20 cm pípe rychle, do 5 cm zní souvislý tón.",
+        "Over 5 and up to 20 cm beep quickly; at 5 cm or less play a continuous tone."
+      ]
+    ],
+    [
+      [
+        "Nejprve si vyzkoušej měření vzdálenosti.",
+        "First try measuring distance."
+      ],
+      [
+        "Rozděl platné hodnoty do zón a každé přiřaď zvuk.",
+        "Divide valid readings into zones and assign each a sound."
+      ]
+    ],
+    [
+      [
+        "Zobraz vzdálenost na OLED a přidej zelenou a červenou LED.",
+        "Show distance on the OLED and add green and red LEDs."
+      ],
+      [
+        "Tlačítkem vypínej zvuk; neplatné měření odliš od skutečné překážky.",
+        "Mute sound with a button; distinguish invalid readings from actual obstacles."
+      ]
+    ],
+    [
+      "Při pomalém přibližování a vzdalování ruky se správně vystřídají všechny čtyři zóny.",
+      "All four zones respond correctly as you move your hand closer and farther."
+    ]
+  ],
+  "reakce": [
+    [
+      "Vytvoř hru pro dva hráče, která prověří rychlost jejich reakcí.",
+      "Build a two-player game that tests reaction speed."
+    ],
+    [
+      [
+        "LED se rozsvítí po čekání. První platný stisk B1 nebo B2 určí vítěze.",
+        "After a wait the LED lights up. The first valid B1 or B2 press determines the winner."
+      ],
+      [
+        "Výsledek zůstane zobrazený až do nového kola.",
+        "Keep the result visible until a new round."
+      ]
+    ],
+    [
+      [
+        "Vyzkoušej obě tlačítka a LED samostatně.",
+        "Test both buttons and the LED separately."
+      ],
+      [
+        "Rozliš čekání, soutěž a konec kola.",
+        "Distinguish waiting, racing and the end of the round."
+      ]
+    ],
+    [
+      [
+        "Přidej náhodnou délku čekání a pravidlo pro předčasný stisk.",
+        "Add a random delay and a false-start rule."
+      ],
+      [
+        "Zobraz reakční čas nebo skóre na OLED.",
+        "Show reaction time or scores on the OLED."
+      ]
+    ],
+    [
+      "Oba hráči mohou vyhrát a jedno kolo má nejvýše jednoho vítěze.",
+      "Either player can win and each round has at most one winner."
+    ]
+  ],
+  "zamek": [
+    [
+      "Navrhni elektronický zámek pro lehkou papírovou krabičku.",
+      "Design an electronic lock for a lightweight paper box."
+    ],
+    [
+      [
+        "Zámek začíná zavřený. Správná posloupnost, například B1–B2–B1, jej otevře.",
+        "Start locked. A correct sequence, such as B1–B2–B1, opens it."
+      ],
+      [
+        "Chybná posloupnost jej neotevře a umožní nový pokus.",
+        "An incorrect sequence leaves it locked and allows another attempt."
+      ]
+    ],
+    [
+      [
+        "Najdi bezpečné krajní polohy serva bez mechanického dorazu.",
+        "Find safe servo positions without hitting mechanical stops."
+      ],
+      [
+        "Vymysli, jak si program zapamatuje pořadí stisků.",
+        "Consider how the program remembers button order."
+      ]
+    ],
+    [
+      [
+        "Přidej omezený počet pokusů a ruční reset.",
+        "Add a limited number of attempts and a manual reset."
+      ],
+      [
+        "Použij OLED nebo LED k zobrazení stavu.",
+        "Show lock status using the OLED or LEDs."
+      ]
+    ],
+    [
+      "Správný kód otevře krabičku, chybný ji nechá zavřenou a zámek lze znovu zavřít.",
+      "The correct code opens the box, a wrong code leaves it locked and the lock can be closed again."
+    ]
+  ],
+  "hudba": [
+    [
+      "Postav jednoduchý bezdotykový hudební nástroj ovládaný rukou.",
+      "Build a simple touchless musical instrument controlled by your hand."
+    ],
+    [
+      [
+        "Poloha ruky před senzorem určuje výšku tónu bzučáku.",
+        "Hand position in front of the sensor determines the buzzer pitch."
+      ],
+      [
+        "Mimo zvolený rozsah nástroj mlčí.",
+        "Outside the selected range the instrument stays silent."
+      ]
+    ],
+    [
+      [
+        "Vyzkoušej několik tónů a zjisti vhodný rozsah senzoru.",
+        "Try several notes and find a suitable sensor range."
+      ],
+      [
+        "Rozděl rozsah na pásma s různými tóny.",
+        "Divide the range into zones with different notes."
+      ]
+    ],
+    [
+      [
+        "Přidej pět tónů nebo tlačítko pro změnu stupnice.",
+        "Add five notes or a button to change the scale."
+      ],
+      [
+        "Zobraz hraný tón na OLED.",
+        "Show the current note on the OLED."
+      ]
+    ],
+    [
+      "Pohyb ruky opakovaně vyvolá alespoň tři odlišné tóny a mimo rozsah je ticho.",
+      "Moving your hand repeatedly produces at least three distinct notes and silence outside the range."
+    ]
+  ],
+  "navstevy": [
+    [
+      "Vytvoř počítadlo průchodů maketou dveří.",
+      "Build a counter for crossings through a model doorway."
+    ],
+    [
+      [
+        "Každé přiblížení objektu do průchodu přidá právě jeden průchod.",
+        "Each object entering the detection zone adds exactly one crossing."
+      ],
+      [
+        "Dokud objekt neodejde, hodnota se znovu nezvyšuje; OLED ukazuje součet.",
+        "While the object remains, the count does not increase again; the OLED shows the total."
+      ]
+    ],
+    [
+      [
+        "Najdi hranici, která odliší volný a obsazený průchod.",
+        "Find a threshold separating clear and occupied states."
+      ],
+      [
+        "Rozliš nově zjištěný objekt od objektu, který už byl započítán.",
+        "Distinguish a newly detected object from one already counted."
+      ]
+    ],
+    [
+      [
+        "Přidej reset a upozornění při dosažení zadaného počtu.",
+        "Add a reset and an alert at a chosen count."
+      ],
+      [
+        "Zkus evidovat rekord od posledního resetu.",
+        "Try tracking a record since the last reset."
+      ]
+    ],
+    [
+      "Tři oddělené průchody zobrazí číslo 3, stojící objekt nepřičítá další hodnoty. Jeden senzor nerozlišuje směr.",
+      "Three separate crossings show 3; a stationary object does not add counts. One sensor cannot distinguish direction."
+    ]
+  ],
+  "rozhodnuti": [
+    [
+      "Vytvoř zařízení, které za tebe náhodně vybere jednu z možností.",
+      "Build a device that randomly selects one of several options."
+    ],
+    [
+      [
+        "Po stisku B1 vybere například Ano, Ne nebo Zkus znovu.",
+        "Press B1 to choose, for example, Yes, No or Try again."
+      ],
+      [
+        "OLED ponechá výsledek až do dalšího stisku.",
+        "Keep the result on the OLED until the next press."
+      ]
+    ],
+    [
+      [
+        "Zobraz na displeji jednotlivé možnosti.",
+        "Display each option on the screen."
+      ],
+      [
+        "Vyzkoušej blok náhodného čísla a přiřaď hodnotám odpovědi.",
+        "Try the random-number block and associate values with answers."
+      ]
+    ],
+    [
+      [
+        "Přidej vlastní seznam možností nebo výběr režimu tlačítkem B2.",
+        "Add a custom list of options or a mode selected using B2."
+      ],
+      [
+        "Přidej krátkou animaci před výsledkem.",
+        "Add a short animation before revealing the result."
+      ]
+    ],
+    [
+      "Jeden stisk znamená jeden výsledek; při opakování se mohou objevit všechny možnosti.",
+      "One press produces one result; repeated presses can produce every option."
+    ]
+  ],
+  "minutka": [
+    [
+      "Postav kuchyňskou minutku, která upozorní na uplynutí nastavené doby.",
+      "Build a kitchen timer that alerts when the set time expires."
+    ],
+    [
+      [
+        "B1 spustí například desetisekundový odpočet a OLED ukazuje zbývající čas.",
+        "B1 starts a countdown, for example ten seconds, and the OLED shows time remaining."
+      ],
+      [
+        "Na nule se odpočet zastaví a zazní upozornění.",
+        "At zero the countdown stops and an alert sounds."
+      ]
+    ],
+    [
+      [
+        "Vyzkoušej odpočítávání po sekundách.",
+        "Try counting down once per second."
+      ],
+      [
+        "Odděl čekání na start od běžícího a dokončeného odpočtu.",
+        "Separate waiting to start from running and finished states."
+      ]
+    ],
+    [
+      [
+        "B2 nastavuje další délku odpočtu.",
+        "Use B2 to set the next countdown duration."
+      ],
+      [
+        "Přidej pozastavení nebo potvrzení zvukového upozornění.",
+        "Add pause or alarm acknowledgement."
+      ]
+    ],
+    [
+      "Odpočet dojde na nulu, upozorní a jde znovu spustit bez restartu desky.",
+      "The timer reaches zero, alerts and can be restarted without rebooting the board."
+    ]
+  ],
+  "mazlicek": [
+    [
+      "Vytvoř virtuálního mazlíčka, který reaguje na péči a plynutí času.",
+      "Build a virtual pet that responds to care and the passage of time."
+    ],
+    [
+      [
+        "Na OLED má mazlíček alespoň dvě nálady, například spokojený a hladový.",
+        "The OLED pet has at least two moods, such as happy and hungry."
+      ],
+      [
+        "Časem se zhorší nálada, tlačítko B1 mu pomůže.",
+        "Its mood worsens over time; B1 helps it recover."
+      ]
+    ],
+    [
+      [
+        "Vyber výrazy v kategorii Displej – Zvířátka.",
+        "Choose expressions in Display – Animals."
+      ],
+      [
+        "Vymysli proměnnou pro potřebu péče a pravidla její změny.",
+        "Think of a variable for care needs and rules for changing it."
+      ]
+    ],
+    [
+      [
+        "Přidej krmení, hraní a další výraz obličeje.",
+        "Add feeding, playing and another facial expression."
+      ],
+      [
+        "Přidej krátký zvuk nebo indikaci nízké energie.",
+        "Add a short sound or a low-energy indicator."
+      ]
+    ],
+    [
+      "Bez zásahu se nálada změní a tlačítkem ji lze opakovaně zlepšit.",
+      "Mood changes without input and a button can repeatedly improve it."
+    ]
+  ],
+  "metronom": [
+    [
+      "Vytvoř metronom pro pravidelné hudební tempo.",
+      "Build a metronome for keeping a steady musical beat."
+    ],
+    [
+      [
+        "Bzučák vydává krátké pravidelné tóny; při 60 BPM jeden za sekundu.",
+        "The buzzer plays short regular tones; at 60 BPM there is one beat per second."
+      ],
+      [
+        "Mezi tóny je ticho.",
+        "There is silence between beats."
+      ]
+    ],
+    [
+      [
+        "Vyzkoušej krátký tón a pauzu.",
+        "Try a short tone and a pause."
+      ],
+      [
+        "Zvaž délku tónu i pauzy při volbě tempa.",
+        "Consider both tone and pause duration when choosing a tempo."
+      ]
+    ],
+    [
+      [
+        "Přepínej mezi 60 a 120 BPM tlačítkem.",
+        "Switch between 60 and 120 BPM with a button."
+      ],
+      [
+        "Odliš první dobu ze čtyř nebo přidej bliknutí LED.",
+        "Accent the first of four beats or add a flashing LED."
+      ]
+    ],
+    [
+      "Za deset sekund při 60 BPM zazní přibližně deset pravidelných úderů.",
+      "At 60 BPM approximately ten regular beats occur in ten seconds."
+    ]
+  ],
+  "smerovka": [
+    [
+      "Vytvoř model směrových světel pro vozidlo.",
+      "Build a model of vehicle turn signals."
+    ],
+    [
+      [
+        "B1 zapne pravidelné blikání jedné LED a B2 druhé.",
+        "B1 starts one LED flashing and B2 starts the other."
+      ],
+      [
+        "Aktivní směr lze stejným tlačítkem vypnout; přepnutí zruší předchozí směr.",
+        "The active signal can be stopped with the same button; switching cancels the previous direction."
+      ]
+    ],
+    [
+      [
+        "Vyzkoušej blikání každé LED.",
+        "Try flashing each LED."
+      ],
+      [
+        "Rozliš vypnuto, levý a pravý směr.",
+        "Distinguish off, left and right states."
+      ]
+    ],
+    [
+      [
+        "Přidej výstražný režim pro obě LED.",
+        "Add a hazard mode for both LEDs."
+      ],
+      [
+        "Přidej pravidelný zvuk při blikání.",
+        "Add a regular sound while flashing."
+      ]
+    ],
+    [
+      "Oba směry fungují, lze je přepínat a vypnout bez restartu.",
+      "Both directions work and can be switched or stopped without rebooting."
+    ]
+  ],
+  "ukazatel": [
+    [
+      "Postav digitální měřič vzdálenosti od předmětu.",
+      "Build a digital distance meter for an object."
+    ],
+    [
+      [
+        "OLED průběžně ukazuje platnou vzdálenost v centimetrech.",
+        "The OLED continuously shows valid distance in centimetres."
+      ],
+      [
+        "Při chybě měření zobrazí informaci místo zavádějící hodnoty.",
+        "If a reading fails, show a message instead of a misleading value."
+      ]
+    ],
+    [
+      [
+        "Změř několik známých vzdáleností.",
+        "Measure several known distances."
+      ],
+      [
+        "Zobraz výsledek s jednotkou na OLED a pravidelně jej obnovuj.",
+        "Show the result with its unit on the OLED and refresh it regularly."
+      ]
+    ],
+    [
+      [
+        "Přidej grafický proužek podle vzdálenosti.",
+        "Add a graphical bar based on distance."
+      ],
+      [
+        "Přidej LED upozornění nebo měření minima.",
+        "Add an LED warning or minimum-distance tracking."
+      ]
+    ],
+    [
+      "Při posunu předmětu se údaj mění správným směrem a odpovídá přibližně pravítku.",
+      "Moving the object changes the reading in the correct direction and it approximately matches a ruler."
+    ]
+  ],
+  "loutka": [
+    [
+      "Rozpohybuj lehkou papírovou postavu pomocí serva.",
+      "Animate a lightweight paper character using a servo."
+    ],
+    [
+      [
+        "Po stisku B1 postava provede krátký pohyb a vrátí se do výchozí polohy.",
+        "Press B1 to make the character perform a short movement and return home."
+      ],
+      [
+        "Pohyb je možné opakovat bez mechanického zaseknutí.",
+        "The movement can be repeated without mechanical jamming."
+      ]
+    ],
+    [
+      [
+        "Nejprve vyzkoušej bezpečné polohy serva bez připojené postavy.",
+        "Test safe servo positions before attaching the character."
+      ],
+      [
+        "Připevni lehkou postavu a navrhni jednoduchou sekvenci pohybů.",
+        "Attach a lightweight character and design a simple motion sequence."
+      ]
+    ],
+    [
+      [
+        "Přidej druhou scénu ovládanou B2 a zvuk při pohybu.",
+        "Add a second scene controlled by B2 and a sound during movement."
+      ],
+      [
+        "Vymysli krátký příběh s více pohyby.",
+        "Create a short story using several movements."
+      ]
+    ],
+    [
+      "Postava třikrát za sebou provede pohyb a vždy se vrátí do výchozí polohy.",
+      "The character performs its movement three times in a row and returns home each time."
+    ]
+  ],
+  "signal": [
+    [
+      "Vytvoř vysílač jednoduchých tajných zpráv pro spoluhráče.",
+      "Build a transmitter for simple secret messages to a partner."
+    ],
+    [
+      [
+        "B1 zapíná LED nebo tón po dobu stisku; uvolnění signál ukončí.",
+        "B1 activates an LED or tone while held; releasing it ends the signal."
+      ],
+      [
+        "Krátké a dlouhé stisky umožní rozlišit dva druhy signálu.",
+        "Short and long presses create two distinguishable signals."
+      ]
+    ],
+    [
+      [
+        "Vyzkoušej reakci LED na stisk a uvolnění.",
+        "Test LED response to pressing and releasing."
+      ],
+      [
+        "Domluv se se spoluhráčem na významu krátkých a dlouhých signálů.",
+        "Agree with a partner on the meaning of short and long signals."
+      ]
+    ],
+    [
+      [
+        "Přidej vlastní abecedu nebo Morseovu abecedu.",
+        "Add your own alphabet or Morse code."
+      ],
+      [
+        "Přidej B2 pro druhý druh signálu.",
+        "Add B2 for a second kind of signal."
+      ]
+    ],
+    [
+      "Spoluhráč dokáže bez pohledu na tlačítko rozpoznat domluvenou zprávu.",
+      "A partner can recognise an agreed message without looking at the button."
+    ]
+  ],
+  "ukol": [
+    [
+      "Vytvoř počítadlo splněných pokusů nebo úkolů.",
+      "Build a counter for completed attempts or tasks."
+    ],
+    [
+      [
+        "Každý nový stisk B1 zvýší hodnotu o jedna a OLED ji zobrazí.",
+        "Each new B1 press increases the value by one and the OLED shows it."
+      ],
+      [
+        "B2 vrátí hodnotu na nulu; držení B1 nepřičítá další pokusy.",
+        "B2 resets to zero; holding B1 does not add more attempts."
+      ]
+    ],
+    [
+      [
+        "Založ proměnnou pro počet a zobraz ji.",
+        "Create a count variable and display it."
+      ],
+      [
+        "Odliš nový stisk od dlouhého držení tlačítka.",
+        "Distinguish a new press from holding the button."
+      ]
+    ],
+    [
+      [
+        "Při dosažení cíle, například deseti pokusů, rozsviť LED.",
+        "Light an LED when a target, such as ten attempts, is reached."
+      ],
+      [
+        "Přidej zvuk nebo možnost změnit cílovou hodnotu.",
+        "Add a sound or an option to change the target."
+      ]
+    ],
+    [
+      "Pět samostatných stisků zobrazí 5, dlouhé držení nepřičítá opakovaně a reset zobrazí 0.",
+      "Five separate presses show 5, holding does not repeatedly count, and reset shows 0."
+    ]
+  ]
+};
+
 export const checkpoints = project => project.steps.map(([cs, en, descCs, descEn, a, b, c, d], index) => ({
   id: String(index + 1), title: [cs, en], task: [descCs, descEn], hints: [[a,b],[c,d]]
 }));
