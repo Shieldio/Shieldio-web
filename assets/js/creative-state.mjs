@@ -15,7 +15,7 @@ export const href = (path, entries = {}) => {
 
 export function contextFrom(params) {
   const lesson = known(lessons, params.get("lesson"));
-  const project = lesson ? lessons[lesson].project : known(projects, params.get("project"));
+  const project = lesson ? lessons[lesson].project : known(projects, params.get("project")) || (params.get("idea") === "parkovani" ? "parkovani" : "");
   const idea = project ? "" : known(inspirations, params.get("idea"));
   const cap = [...new Set((params.get("caps") || "").split(",").filter(id => Object.hasOwn(capabilities, id)))];
   return { lesson, project, idea, cap };

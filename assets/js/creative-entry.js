@@ -4,6 +4,18 @@
   const params = url.searchParams;
   let id = params.get("work") || "";
   if (!/^[a-f0-9-]{36}$/.test(id)) id = "";
+  // A repeat visit through the pilot guide resumes its last saved creation.
+  if (!id && params.get("preset") === "parkovani") {
+    try {
+      const previous = localStorage.getItem("shieldio-guide-work:parkovani");
+      const record = JSON.parse(localStorage.getItem("shieldio-creation:" + previous));
+      if (/^[a-f0-9-]{36}$/.test(previous || "") && record?.id === previous && record.project === "parkovani") {
+        id = previous;
+        params.set("work", id);
+        history.replaceState(null, "", url);
+      }
+    } catch {}
+  }
   const contextual = ["project", "lesson", "idea", "caps", "blank"].some(key => params.has(key));
   if (!id && contextual) {
     id = crypto.randomUUID ? crypto.randomUUID() :

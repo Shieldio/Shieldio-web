@@ -975,6 +975,7 @@ if (window.SHIELDIO_CREATIVE_ENTRY) {
       if (saved.mode === "code") switchMode("code");
     }
   };
+  window.dispatchEvent(new Event("shieldio:creation-editor-ready"));
 }
 
 // Fixed, same-origin examples only. Their autosave is separate from the visitor's manual program.

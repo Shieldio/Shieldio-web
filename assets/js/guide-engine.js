@@ -7,9 +7,7 @@
 // site-wide language (same localStorage key + toggle as assets/js/lang.js).
 // Fixed engine-authored UI strings (buttons, labels) live in the UI dict below.
 
-(() => {
-  const DATA = window.SHIELDIO_GUIDE;
-  const root = document.getElementById("guide-app");
+window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
   if (!DATA || !root) return;
 
   // Progressive enhancement: no-JS visitors see the full guide by default.
@@ -126,6 +124,7 @@
   let referenceLinkEl = null;
   let languageNoticeEl = null;
   function renderBackLink() {
+    if (options.assemblyOnly) return;
     if (!DATA.meta.parentHref) return;
     const wrap = root.querySelector(".wrap");
     if (!wrap) return;
@@ -159,10 +158,10 @@
 
   const STORAGE_KEY = `shieldio-guide-${DATA.id}`;
   const DEFAULT_MODE = { lang: "blocks", depth: "detailed", kit: "assembled", skill: "beginner" };
-  const supportsKit = tier === "red" && DATA.id !== "sestaveni-red";
+  const supportsKit = !options.assemblyOnly && !DATA.assembly && tier === "red" && DATA.id !== "sestaveni-red";
   const supportsSkill = !!(DATA.meta && DATA.meta.skillCheck);
 
-  const state = loadState();
+  const state = options.assemblyOnly ? {started: true, stepIndex: 0, missingParts: [], mode: {...DEFAULT_MODE}} : loadState();
   state.uiLang = currentUiLang();
 
   function loadState() {
@@ -180,6 +179,7 @@
   }
 
   function saveState() {
+    if (options.assemblyOnly) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
   }
 
@@ -211,7 +211,7 @@
     if (!supportsKit) return DATA.steps;
     return DATA.steps.filter(s => !s.kit || s.kit === state.mode.kit);
   }
-  const supportsDepth = ["assembled", "unassembled"].some(kit =>
+  const supportsDepth = !DATA.assembly && ["assembled", "unassembled"].some(kit =>
     findWiringGroups(DATA.steps.filter(s => !s.kit || s.kit === kit)).length > 0
   );
 
@@ -229,8 +229,8 @@
   }
 
   function getSteps() {
-    const base = kitFilteredSteps();
-    if (state.mode.depth !== "fast" || !supportsDepth) return base;
+    const base = options.assemblyOnly ? DATA.steps.filter(step => step.type === "wiring") : kitFilteredSteps();
+    if (DATA.assembly || state.mode.depth !== "fast" || !supportsDepth) return base;
     const groups = findWiringGroups(base);
     const result = [];
     let i = 0;
@@ -440,6 +440,33 @@
     `;
   }
 
+  function renderAssemblyScene(step) {
+    const a = DATA.assembly;
+    const index = DATA.steps.filter(s => s.scene).findIndex(s => s.id === step.id);
+    const target = a.targets[index];
+    const [tx, ty, tw, th] = target.box;
+    const destinationX = tx + tw / 2 - 110, destinationY = ty + th / 2 - 80;
+    const movingPart = `<image class="assembly-moving-part" href="${step.photo}" x="${destinationX}" y="${destinationY}" width="220" height="160" style="--travel-x:${1150 - destinationX}px;--travel-y:${80 - destinationY}px"/>`;
+    const targets = a.targets.map((target, i) => {
+      const [x,y,width,height] = target.box;
+      return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="12"
+        class="assembly-target ${i === index ? "is-current" : i < index ? "is-done" : ""}"/>`;
+    }).join("");
+    return `<p class="assembly-revision" role="note">${state.uiLang === "en" ? "Layout verified for RED V3. Physical connector positions on V4 are not verified by this photo." : "Rozmístění ověřené pro RED V3. Fyzické pozice konektorů V4 tato fotografie neověřuje."}</p><figure class="assembly-scene">
+      <div class="assembly-board">
+        <img src="${a.image}" alt="${t(a.alt)}" width="1600" height="1200">
+        <svg viewBox="0 0 1600 1200" aria-hidden="true">${targets}${movingPart}</svg>
+      </div>
+      <figcaption><strong>${t(a.caption)}</strong><p>${t(a.revisionNote)}</p>
+        <a href="${a.source}">${state.uiLang === "en" ? "Photo and assembly source" : "Podklad: fotonávod sestavení"}</a>
+        · <a href="/instructions/baseline/red/v4/">${state.uiLang === "en" ? "V4 pin map" : "Piny V4"}</a>
+      </figcaption>
+      <div class="assembly-component"><img src="${step.photo}" alt="${t(step.title).replace(/<[^>]+>/g, "")}">
+      <span>${t(step.scene.label)}</span></div>
+      <button type="button" class="btn btn-ghost assembly-replay">${state.uiLang === "en" ? "Replay placement highlight" : "Přehrát zvýraznění umístění"}</button>
+    </figure>`;
+  }
+
   function renderWiring(step) {
     const warning = step.warning ? `<div class="guide-step-warning"><p>${t(step.warning)}</p></div>` : "";
     const theory = step.theory ? `
@@ -448,7 +475,7 @@
         ${t(step.theory)}
       </details>` : "";
     return `
-      <div class="guide-wiring-media">${photoOrPlaceholder(step.photo, t(step.title).replace(/<[^>]+>/g, ""))}</div>
+      ${step.scene && DATA.assembly ? renderAssemblyScene(step) : `<div class="guide-wiring-media">${photoOrPlaceholder(step.photo, t(step.title).replace(/<[^>]+>/g, ""))}</div>`}
       <p class="guide-instructions">${t(step.instructions)}</p>
       ${warning}
       ${theory}
@@ -506,7 +533,7 @@
       ? (content.code ? `<pre class="guide-code-block"><code>${escapeHtml(content.code)}</code></pre>` : `<p class="guide-instructions">${content.note ? t(content.note) : ui("arduino_code_soon")}</p>`)
       : "";
     const actionArea = codeArea + (tier === "red"
-      ? `<p><a class="btn btn-primary" href="${editorHref}" target="_blank" rel="noopener">${ui("open_blocks_editor")}</a></p>`
+      ? `<p><a class="btn btn-primary" href="${editorHref}" ${DATA.assembly ? "" : 'target="_blank" rel="noopener"'}>${ui("open_blocks_editor")}</a></p>`
       : `<p>${state.uiLang === "en" ? "This board is a concept. The editor supports RED and classic Uno R3 / Nano with ATmega328P." : "Tato deska je zatím koncept. Editor podporuje RED a klasické Uno R3 / Nano s ATmega328P."}</p>`);
     const programmingHelp = DATA.meta.programmingGuideHref
       ? `<p style="margin-top:12px;"><a class="learn-theory-link" href="${DATA.meta.programmingGuideHref}#rezimy">${ui("first_programming")}</a></p>`
@@ -517,7 +544,7 @@
       ${content.instructions ? `<p class="guide-instructions">${t(content.instructions)}</p>` : ""}
       ${actionArea}
       ${tier === "red" ? `<p class="guide-instructions">${ui("editor_modes")}</p>` : ""}
-      <p class="guide-instructions">${ui("upload_next")}</p>
+      <p class="guide-instructions">${DATA.assembly ? (state.uiLang === "en" ? "Continue in the editor with the project adviser. You can reopen board assembly there without changing your program. Use Run on board to upload, then compare the result with the checkpoints." : "Pokračuj v editoru podle rádce projektu. Osazení tam znovu otevřeš bez změny programu. Tlačítkem Spustit na desce nahraj program a porovnej výsledek s checkpointy.") : ui("upload_next")}</p>
       ${programmingHelp}
       <div class="guide-step-actions" style="margin-top:24px;">
         <button type="button" class="btn btn-primary" data-action="ok">${ui("program_uploaded")}</button>
@@ -605,8 +632,13 @@
     const r = RENDERERS[step.type];
     const card = document.createElement("div");
     card.className = "guide-card fade-up visible";
-    card.innerHTML = `<h2 class="guide-step-title">${t(step.title)}</h2>` + (r ? r.render(step) : `<p>${ui("unknown_step")}</p>`);
+    card.innerHTML = `<h2 class="guide-step-title" tabindex="-1">${t(step.title)}</h2>` + (r ? r.render(step) : `<p>${ui("unknown_step")}</p>`);
     if (r) r.wire(card, step);
+    card.querySelector(".assembly-replay")?.addEventListener("click", () => {
+      const scene = card.querySelector(".assembly-board");
+      const clone = scene.cloneNode(true);
+      scene.replaceWith(clone);
+    });
     card.querySelectorAll(".term").forEach(el => {
       el.addEventListener("click", () => openTermModal(el.dataset.term));
     });
@@ -687,8 +719,10 @@
     state.stepIndex = 0;
     state.missingParts = [];
     saveState();
+    writeStepLink();
     renderCurrent();
-    root.scrollIntoView({ behavior: "smooth", block: "start" });
+    root.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    root.querySelector(".guide-step-title")?.focus();
   }
 
   // ---------- modals ----------
@@ -746,24 +780,29 @@
   // ---------- flow control ----------
 
   function advance() {
+    if (options.assemblyOnly && state.stepIndex >= totalSteps() - 1) { options.onComplete?.(); return; }
     state.stepIndex = Math.min(state.stepIndex + 1, totalSteps());
     saveState();
+    writeStepLink();
     renderCurrent();
-    root.scrollIntoView({ behavior: "smooth", block: "start" });
+    root.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    root.querySelector(".guide-step-title")?.focus();
   }
 
   function goBack() {
     if (state.stepIndex <= 0) return;
     state.stepIndex -= 1;
     saveState();
+    writeStepLink();
     renderCurrent();
-    root.scrollIntoView({ behavior: "smooth", block: "start" });
+    root.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    root.querySelector(".guide-step-title")?.focus();
   }
 
   function renderCurrent() {
     renderBackLink();
-    const stepsEl = document.getElementById("guide-steps");
-    const progressEl = document.getElementById("guide-progress");
+    const stepsEl = root.querySelector("#guide-steps");
+    const progressEl = root.querySelector("#guide-progress");
     stepsEl.innerHTML = "";
 
     if (!state.started) {
@@ -812,6 +851,7 @@
   // Keyboard navigation is useful at a workbench where the mouse may not be
   // within reach. Ignore editable controls and open dialogs.
   document.addEventListener("keydown", (event) => {
+    if (root.closest("dialog") && !root.closest("dialog").open) return;
     if (!state.started || document.querySelector(".modal-overlay.active")) return;
     const target = event.target;
     if (target && target.closest("input, textarea, select, button, a, summary, [contenteditable='true']")) return;
@@ -824,6 +864,24 @@
     }
   });
 
+  function writeStepLink() {
+    if (!DATA.assembly || options.assemblyOnly) return;
+    const step = getSteps()[state.stepIndex];
+    if (step) history.pushState(null, "", "#step=" + encodeURIComponent(step.id));
+  }
+  function readStepLink() {
+    if (!DATA.assembly || options.assemblyOnly) return;
+    const id = new URLSearchParams(location.hash.slice(1)).get("step");
+    const index = getSteps().findIndex(step => step.id === id);
+    if (index >= 0) { state.started = true; state.stepIndex = index; }
+  }
+  if (DATA.assembly && !options.assemblyOnly) {
+    window.addEventListener("popstate", () => {readStepLink(); renderCurrent();});
+    window.addEventListener("hashchange", () => {readStepLink(); renderCurrent();});
+    readStepLink();
+  }
   renderCurrent();
-})();
-
+};
+if (window.SHIELDIO_GUIDE && document.getElementById("guide-app")) {
+  window.SHIELDIO_MOUNT_GUIDE(window.SHIELDIO_GUIDE, document.getElementById("guide-app"));
+}

@@ -14,6 +14,21 @@ export const statuses = {
 };
 
 export const projects = {
+  parkovani: {
+    title: ["Parkovací asistent", "Parking assistant"], level: 1, minutes: [20, 30],
+    cap: ["distance", "display", "led", "logic"], status: "ready", visual: "parking",
+    pitch: ["Změř vzdálenost, zobraz ji a upozorni LED.", "Measure distance, display it and signal with LEDs."],
+    context: ["HC-SR04 měří překážku před deskou, OLED ukazuje vzdálenost.", "HC-SR04 measures the obstacle in front of the board; OLED shows the distance."],
+    goal: ["Ověř měření a uprav prahy červené a zelené LED.", "Verify readings and adjust the red and green LED thresholds."],
+    start: ["Nejdřív projdi osazením bez napájení. Fotodokumentace rozmístění je pro RED V3; pro V4 ověř popisky své desky.", "Check assembly with power disconnected first. The layout photos document RED V3; check the labels on your V4."],
+    behavior: ["Pod 15 cm svítí červená, od 15 do méně než 30 cm zelená, od 30 cm obě zhasnou. Bez echa obě zhasnou a OLED ohlásí chybu.", "Below 15 cm red lights; from 15 to below 30 cm green lights; at 30 cm and above both are off. Without an echo both are off and OLED reports an error."],
+    steps: [
+      ["Přečti program", "Read the program", "Najdi prahy 15 a 30 a předpověz výsledek pro 10, 20 a 50 cm.", "Find 15 and 30 and predict the result at 10, 20 and 50 cm.", "Která podmínka se vyhodnotí jako první?", "Which condition is evaluated first?", "Nejdřív se kontroluje platné echo, potom menší vzdálenost.", "A valid echo is checked before the closest distance."],
+      ["Nahraj a porovnej", "Upload and compare", "Spusť na desce a ověř 50 cm (zhasnuto), 20 cm (zelená) a 10 cm (červená).", "Run on board and test 50 cm (off), 20 cm (green) and 10 cm (red).", "Samotná kontrola programu ho nahraje?", "Does checking alone upload the program?", "Použij Spustit na desce v desktopovém Chrome nebo Edge s datovým USB kabelem.", "Use Run on board in desktop Chrome or Edge with a USB data cable."],
+      ["Změň a otestuj", "Change and test", "Změň jeden práh. Ověř nové chování i chybějící echo; při něm obě LED zhasnou.", "Change one threshold. Verify the new behavior and missing echoes; both LEDs must go off.", "Je chybějící echo platná nulová vzdálenost?", "Is a missing echo a valid zero distance?", "Ne. Větev chyby vypíše Bez echa/No echo a zhasne obě LED.", "No. The error branch displays Bez echa/No echo and turns both LEDs off."]
+    ],
+    extension: ["Přidej krátký tón pouze při platném měření pod červeným prahem.", "Add a short tone only for a valid measurement below the red threshold."]
+  },
   semafor: {
     title: ["Inteligentní semafor", "Smart traffic light"], level: 0, minutes: [25, 40],
     cap: ["led", "buttons", "time", "logic"], status: "ready", visual: "traffic",

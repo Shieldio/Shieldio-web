@@ -5,7 +5,18 @@ import { button, details, el, group, inspirationBrief, link, t } from "./creativ
 const dock = document.querySelector("#creativeDock");
 const actions = document.querySelector("#creativeEditorActions");
 const panel = document.querySelector("#creativePanel");
-if (dock) document.addEventListener("DOMContentLoaded", start, { once: true });
+let started = false;
+function boot() {
+  if (!dock || started || document.readyState === "loading" || !window.SHIELDIO_CREATION_EDITOR || !window.SHIELDIO_CREATIVE_ENTRY || !window.SHIELDIO_EDITOR) return;
+  started = true;
+  start();
+}
+if (dock) {
+  document.addEventListener("DOMContentLoaded", boot, {once: true});
+  window.addEventListener("shieldio:editor-ready", boot);
+  window.addEventListener("shieldio:creation-editor-ready", boot);
+  boot();
+}
 
 function start() {
   const adapter = window.SHIELDIO_CREATION_EDITOR;
@@ -15,7 +26,9 @@ function start() {
   let record = null;
   try { record = readWork(localStorage, entry.id); } catch {}
   const params = new URLSearchParams(location.search);
-  const context = record ? contextFrom(new URL(workHref(record), location.origin).searchParams) : contextFrom(params);
+  let context = record ? contextFrom(new URL(workHref(record), location.origin).searchParams) : contextFrom(params);
+  // Legacy preset links enter the same existing contextual adviser.
+  if (!context.project && params.get("preset") === "parkovani") context = {...context, project: "parkovani", idea: ""};
   const project = projects[context.project];
   const lesson = lessons[context.lesson];
   const idea = inspirations[context.idea];
@@ -59,6 +72,9 @@ function start() {
         entry.id = id;
         blocks?.useWorkStorage(id);
         adapter.useWorkStorage(id);
+      }
+      if (context.project === "parkovani") {
+        try { localStorage.setItem("shieldio-guide-work:parkovani", id); } catch {}
       }
       record = next;
       return true;
@@ -168,7 +184,8 @@ function start() {
     const task = button(project ? t("Zadání projektu", "Project brief") : t("Můj nápad", "My idea"), toggle, "blockly-toggle-code creative-panel-toggle");
     task.setAttribute("aria-controls", panel.id);
     task.setAttribute("aria-expanded", String(open));
-    actions.replaceChildren(hasContext ? task : "", save,
+    actions.replaceChildren(hasContext ? task : "",
+      context.project === "parkovani" ? button(t("Osazení desky", "Board assembly"), () => window.SHIELDIO_OPEN_ASSEMBLY?.(), "blockly-toggle-code") : "", save,
       record?.report ? link(t("Výstup pro učitele", "Report for teacher"), href(creationsPath,{ report: record.id })) : "",
       notify);
     if (record?.report) actions.querySelector("a")?.setAttribute("data-report", "");
@@ -185,6 +202,7 @@ function start() {
       button(t("Skrýt", "Hide"), toggle, "blockly-toggle-code")),
       el("p", {}, pick(project?.goal || idea?.[1] || ["Postav něco s vybranými schopnostmi.", "Build something with these capabilities."])),
       el("p", { class: "creative-meta" }, suggested.map(id => pick(capabilities[id])).join(" · ")));
+    if (context.project === "parkovani") panel.append(button(t("Zkontrolovat osazení desky", "Check board assembly"), () => window.SHIELDIO_OPEN_ASSEMBLY?.(), "btn btn-ghost"));
     if (lesson) panel.append(el("p", { class: "creative-meta" }, pick(lesson.title)),
       el("p", {}, pick(lesson.expected)));
     if (steps.length) {

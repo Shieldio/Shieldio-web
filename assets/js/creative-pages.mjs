@@ -28,7 +28,7 @@ function art(project) {
   if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/RED_barrier_open_white.jpg", alt: "", loading: "lazy", width: "1254", height: "1254" }));
   if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
   const labels = {
-    alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"], dice: ["BODY / SCORE", "⚃ ⚃ ⚄"]
+    parking: ["OLED · cm", "20"], alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"], dice: ["BODY / SCORE", "⚃ ⚃ ⚄"]
   };
   const [label, value] = labels[project.visual];
   return el("div", attrs, el("div", { class: "creative-readout" }, el("small", {}, label), el("strong", {}, value)));
@@ -50,6 +50,7 @@ function library() {
   const project = exact(projects, params.get("project"));
   if (project) return projectPage(params.get("project"), project);
   const idea = exact(inspirations, params.get("idea"));
+  if (idea && params.get("idea") === "parkovani") return projectPage("parkovani", projects.parkovani);
   if (idea) return inspirationPage(params.get("idea"), idea);
   const section = (id, title, ...body) => el("section", { id, class: "creative-section" }, el("h2", {}, title), body);
   return [
@@ -63,7 +64,7 @@ function library() {
       Object.entries(projects).map(([id, item]) => projectCard(id, item)))),
     section("kombinator", t("Kreativní kombinátor", "Creative combiner"), combiner()),
     section("inspirace", t("Inspirace", "Ideas"), el("div", { class: "creative-grid" },
-      Object.entries(inspirations).map(([id, item]) => inspirationCard(id, item)))),
+      Object.entries(inspirations).filter(([id]) => !Object.hasOwn(projects, id)).map(([id, item]) => inspirationCard(id, item)))),
     section("zacatek", t("První pokus a dokumentace", "First experiment and documentation"),
       el("article", { class: "creative-card creative-card-body" }, el("h3", {}, link(pick(exercises.blink.title), exercises.blink.href)),
         el("p", {}, pick(exercises.blink.goal))),
@@ -124,7 +125,9 @@ function resources(id) {
 function projectPage(id, project) {
   const title = pick(project.title);
   document.title = title + " | Shieldio";
-  const projectStart = id === "morzeovka"
+  const projectStart = id === "parkovani"
+    ? primary(t("Začít osazením desky", "Start with board assembly"), "/instructions/baseline/red/parkovaci-asistent/")
+    : id === "morzeovka"
     ? start({ project: id, starter: id }, t("Otevřít SOS v blocích", "Open SOS in blocks"))
     : id === "kostkova-vyzva"
       ? primary(t("Otevřít hru v Arduino C++", "Open the game in Arduino C++"), href(editorPath, { example: "shieldio_dice_game" }))
@@ -162,7 +165,7 @@ function inspirationPage(id, [title, pitch,, level, cap]) {
     id === "mazlicek" ? el("p", {}, t(
       "V editoru otevři Displej → Zvířátka. Blok pro výraz používá vestavěnou knihovnu ShieldioDisplay.",
       "Open Display → Animals in the editor. The face block uses the bundled ShieldioDisplay library.")) : null,
-    group(start({ idea: id }), id === "mazlicek" ? secondary(t("Otevřít zvířátko v blocích", "Open a pet in blocks"),
+    group(id === "parkovani" ? primary(t("Začít osazením desky", "Start with board assembly"), "/instructions/baseline/red/parkovaci-asistent/") : start({ idea: id }), id === "mazlicek" ? secondary(t("Otevřít zvířátko v blocích", "Open a pet in blocks"),
       href(editorPath, { idea: id, starter: "zviratko" })) : null), resources(id)].filter(Boolean);
 }
 

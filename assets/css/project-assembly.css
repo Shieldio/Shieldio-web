@@ -1,0 +1,53 @@
+/* Scoped enhancement to the existing guide format. Original photos stay intact. */
+.assembly-scene { margin: 0 0 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) 12rem; gap: 1rem; }
+.assembly-board { position: relative; grid-column: 1; background: var(--surface); border-radius: 1rem; overflow: hidden; }
+.assembly-board > img { display: block; width: 100%; height: auto; }
+.assembly-board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.assembly-target { fill: none; stroke: var(--accent); stroke-width: 7; opacity: 0; }
+.assembly-target.is-done { opacity: .75; stroke-dasharray: 14 10; }
+.assembly-target.is-current { opacity: 1; stroke-width: 12; animation: assembly-place .8s ease-out both; }
+.assembly-scene figcaption { grid-column: 1 / -1; color: var(--ink-soft); font-size: .9rem; line-height: 1.5; }
+.assembly-scene figcaption p { margin: .5rem 0; }
+.assembly-component { grid-column: 2; grid-row: 1; align-self: center; display: grid; gap: .75rem; font-size: 1rem; color: var(--ink); }
+.assembly-component img { width: 100%; border: 1px solid var(--line); border-radius: .75rem; }
+.assembly-component span { padding: .5rem; border-left: 3px solid var(--accent); }
+.assembly-dialog { width: min(64rem, calc(100% - 1rem)); max-height: calc(100dvh - 1rem); padding: 1rem; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; }
+.assembly-dialog::backdrop { background: var(--ink); opacity: .55; }
+.assembly-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; position: sticky; top: -1rem; z-index: 1; background: var(--paper); padding: .75rem 0; }
+.assembly-dialog h1 { font-size: 1.25rem; margin: 0; }
+.assembly-dialog .guide-app { padding: 0; }
+.assembly-dialog .wrap { padding: 0; }
+.assembly-dialog .guide-back-link, .assembly-dialog .guide-language-note { display: none; }
+.assembly-dialog button { min-height: 44px; }
+.assembly-editor-reveal { animation: assembly-reveal .7s ease-out both; }
+@keyframes assembly-place { from { transform: translateY(-45px); opacity: .2; } to { transform: translateY(0); opacity: 1; } }
+@keyframes assembly-reveal { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
+@media (max-width: 600px) {
+  .assembly-scene { grid-template-columns: 1fr; }
+  .assembly-component { grid-column: 1; grid-row: 2; display: flex; align-items: center; }
+  .assembly-component img { width: 5rem; }
+  .assembly-scene figcaption { grid-row: 3; }
+  .assembly-dialog > header { align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assembly-target.is-current, .assembly-editor-reveal { animation: none; }
+  .assembly-dialog *, .guide-app * { scroll-behavior: auto !important; }
+}
+
+.assembly-moving-part { animation: assembly-dock 1.4s ease-in-out both; opacity: 0; }
+.assembly-replay { grid-column: 1 / -1; justify-self: start; }
+@keyframes assembly-dock {
+  0% { transform: translate(var(--travel-x), var(--travel-y)); opacity: 0; }
+  20% { transform: translate(var(--travel-x), var(--travel-y)); opacity: 1; }
+  80% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(0, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assembly-moving-part { animation: none; display: none; }
+  .assembly-dialog #guide-steps > .guide-card { animation: none; }
+}
+
+.assembly-revision { border-left: 3px solid var(--accent); padding: .75rem 1rem; color: var(--ink); background: var(--surface); }
+@media (prefers-reduced-motion: reduce) {
+  .guide-app #guide-steps:has(.assembly-scene) > .guide-card { animation: none; }
+}

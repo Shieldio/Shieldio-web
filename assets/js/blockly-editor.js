@@ -269,7 +269,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try { hasManualWork = Boolean(JSON.parse(localStorage.getItem("shieldio-workspace-v1") || "null")?.workspace); } catch {}
   }
   const contextualStarter = entryParams.get("starter");
-  let presetId = workId ? (["kviz", "zviratko", "morzeovka"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
+  let presetId = workId ? (["kviz", "zviratko", "morzeovka", "parkovani"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
     : !requestedPreset && !entryParams.has("example") && !entryParams.has("module") && !entryParams.has("profile") && !hasManualWork ? "blikani" : null;
   let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? ":preset:" + presetId : "");
   if (presetId) {
@@ -781,6 +781,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     toggleBtn.setAttribute("aria-expanded", String(showing));
     Blockly.svgResize(workspace);
   });
+  window.dispatchEvent(new Event("shieldio:editor-ready"));
 });
 
 

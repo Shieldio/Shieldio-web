@@ -131,7 +131,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   const origin = new URL(url).origin;
   await page.goto(origin + '/projekty/');
   await page.locator('#hlavni .creative-project-card').last().waitFor();
-  assert.equal(await page.locator('#hlavni .creative-project-card').count(), 7);
+  assert.equal(await page.locator('#hlavni .creative-project-card').count(), Object.keys((await import('../assets/js/creative-content.mjs')).projects).length);
   assert.ok(await page.getByRole('link',{name:'Morseovka na RED',exact:true}).isVisible());
   const combiner = page.locator('#kombinator');
   await combiner.getByRole('button', {name:'Ultrazvuk',exact:true}).click();

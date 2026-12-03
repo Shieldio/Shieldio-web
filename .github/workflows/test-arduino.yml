@@ -185,6 +185,7 @@ jobs:
       - run: node tests/site-interactions.test.mjs
       - run: node tests/site-learning.test.mjs
       - run: node tests/site-journeys.test.mjs
+      - run: node --test tests/project-assembly.test.mjs
       - run: node tests/site-creative-model.test.mjs
       - run: node tests/arduino-distance.test.mjs
       - name: Download pinned AVR toolchain for real compilation tests
