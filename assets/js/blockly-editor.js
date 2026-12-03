@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
         variable_blocks: blockStyle(palette.variables),
         variable_dynamic_blocks: blockStyle(palette.variables),
         procedure_blocks: blockStyle(palette.functions),
+        shieldio_function_definition: blockStyle(palette.functions, "cap"),
         shieldio_arrays: blockStyle(palette.arrays),
       },
       fontStyle: { family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Arial, sans-serif", weight: "500", size: 13 },
@@ -94,6 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  Blockly.Scrollbar.scrollbarThickness = window.matchMedia?.("(pointer: coarse)")?.matches ? 16 : 11;
   const workspace = Blockly.inject(container, {
     toolbox: window.SHIELDIO_TOOLBOX,
     renderer: "zelos",
@@ -278,20 +280,72 @@ document.addEventListener("DOMContentLoaded", () => {
   const profileSelect = document.getElementById("blockProfileSelect");
   const moduleSelect = document.getElementById("moduleSelect");
   const advancedToggle = document.getElementById("advancedBlocksToggle");
-  const moduleHelp = document.getElementById("moduleHelp");
-  const hints = {
-    all:["LED D5/D6 · tlačítka D11/D12 · senzor D7/D8 · servo D9 · bzučák D10 · OLED A4/A5", "LED D5/D6 · buttons D11/D12 · sensor D7/D8 · servo D9 · buzzer D10 · OLED A4/A5"],
-    led:["Červená LED D5, zelená LED D6. Čas napiš přímo do políčka v bloku počkej.","Red LED D5, green LED D6. Type time directly into the wait block."],
-    buttons:["Tlačítka D11 a D12 mají externí pull-up. Stisk je LOW.","Buttons D11 and D12 use external pull-ups. Pressed means LOW."],
-    distance:["HC-SR04: TRIG D7, ECHO D8. Jeden vzorek pro celý průchod; bez echa je neplatný. Použij blok platnosti měření.","HC-SR04: TRIG D7, ECHO D8. One sample per loop; no echo is invalid. Use the measurement-valid block."],
-    servo:["Servo D9. Úhel 0–180° zadáš přímo do bloku.","Servo D9. Type an angle from 0–180° directly into the block."],
-    buzzer:["Bzučák D10. Frekvence v Hz, délka tónu v jednoduchém režimu v sekundách.","Buzzer D10. Frequency in Hz; simple-mode duration is in seconds."],
-    oled:["SSD1306 128×64 na A4/A5. ShieldioDisplay je připravená; text zatím bez diakritiky.","SSD1306 128×64 on A4/A5. ShieldioDisplay is included; text supports ASCII only."],
-    universal:["Piny určuješ v blocích. Výběr nabídky nemění hotový program. Cílovou desku Uno nebo Nano vybereš nahoře.","Choose pins in the blocks. Changing the toolbox keeps your program. Choose the Uno or Nano target above."],
-  };
-  let experienceMode = presetId === "pole" ? "pro" : "simple";
+  const proPreset = presetId === "pole" || presetId === "kostka";
+  let experienceMode = proPreset ? "pro" : "simple";
   let proSettings = {profile:"red", advanced:false};
-  let requestPro = presetId === "pole";
+  let requestPro = proPreset;
+
+  const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;
+  const procedureDialog = document.getElementById("procedureDialog");
+  const procedureForm = document.getElementById("procedureForm");
+  const procedureName = document.getElementById("procedureName");
+  const procedureResult = document.getElementById("procedureResult");
+  const label = (text) => ({kind:"label", text});
+  workspace.registerToolboxCategoryCallback?.("SHIELDIO_PROCEDURES", target => {
+    const nativeBlocks = Blockly.Procedures.flyoutCategory(target);
+    const calls = nativeBlocks.filter(item =>
+      item.type === "procedures_callnoreturn" || item.type === "procedures_callreturn");
+    const items = [{
+      kind:"button",
+      text:L("Vytvořit vlastní blok", "Create a custom block"),
+      callbackKey:"SHIELDIO_CREATE_PROCEDURE",
+    }];
+    if (calls.length) items.push(label(L("Použij v programu", "Use in your program")), ...calls);
+    if (calls.length && advancedToggle.checked) {
+      const earlyReturn = nativeBlocks.find(item => item.type === "procedures_ifreturn");
+      if (earlyReturn) items.push(label(L("Uvnitř definice", "Inside a definition")), earlyReturn);
+    }
+    return items;
+  });
+  workspace.registerButtonCallback?.("SHIELDIO_CREATE_PROCEDURE", () => {
+    procedureForm.reset();
+    procedureName.setCustomValidity("");
+    procedureDialog.showModal();
+    procedureName.focus();
+  });
+  procedureName?.addEventListener("input", () => procedureName.setCustomValidity(""));
+  document.getElementById("procedureCancel")?.addEventListener("click", () => procedureDialog.close());
+  procedureForm?.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = procedureName.value.trim().replace(/\s+/gu, " ");
+    if (!name || Blockly.Procedures.getDefinition(name, workspace)) {
+      procedureName.setCustomValidity(name
+        ? L("Blok s tímto názvem už existuje.", "A block with that name already exists.")
+        : L("Zadej název bloku.", "Enter a block name."));
+      procedureName.reportValidity();
+      return;
+    }
+    const type = procedureResult.value === "value" ? "procedures_defreturn" : "procedures_defnoreturn";
+    const view = workspace.getMetricsManager().getViewMetrics(true);
+    Blockly.Events.setGroup(true);
+    try {
+      const definition = workspace.newBlock(type);
+      definition.setFieldValue(name, "NAME");
+      definition.initSvg();
+      definition.render();
+      const existingBottom = workspace.getTopBlocks(false).reduce((bottom, block) =>
+        block === definition ? bottom : Math.max(bottom, block.getBoundingRectangle().bottom), view.top);
+      const top = existingBottom + 24;
+      definition.moveBy(Math.round(view.left + 24), Math.round(top));
+      if (top + definition.getHeightWidth().height > view.top + view.height) workspace.centerOnBlock(definition.id);
+      definition.select();
+    } finally {
+      Blockly.Events.setGroup(false);
+    }
+    procedureDialog.close();
+    workspace.getToolbox()?.refreshSelection();
+  });
+
   function updateToolbox() {
     if (experienceMode === "simple") {
       profileSelect.value = "red";
@@ -302,14 +356,13 @@ document.addEventListener("DOMContentLoaded", () => {
     moduleSelect.value = "red";
     workspace.updateToolbox(window.SHIELDIO_CREATE_TOOLBOX({profile,module:"all",advanced:advancedToggle.checked,pro:experienceMode === "pro"}));
     document.getElementById("moduleField").hidden = true;
-    const hint = hints[profile === "universal" ? "universal" : "all"];
-    moduleHelp.textContent = hint[document.documentElement.lang === "en" ? 1 : 0];
     Blockly.svgResize(workspace);
   }
   function restoreProjectSettings(checked) {
     proSettings = {profile:checked.profile,advanced:checked.advanced};
-    if (checked.profile === "universal" || checked.advanced ||
-        workspace.getAllBlocks(false).some(window.SHIELDIO_ARDUINO_GENERATOR.isArrayBlock)) {
+    const generator = window.SHIELDIO_ARDUINO_GENERATOR;
+    if (checked.profile === "universal" || checked.advanced || workspace.getAllBlocks(false).some(block =>
+      generator.isArrayBlock(block) || generator.isProcedureDefinition(block))) {
       experienceMode="pro";requestPro=true;
     }
     profileSelect.value = checked.profile;
@@ -438,7 +491,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  function assembleSketch(setupBody, loopBody, features, functions, arrays) {
+  function assembleSketch(setupBody, loopBody, features, functions, arrays, usedVariables) {
     const includes = [];
     const defines = [];
     const globals = [];
@@ -525,7 +578,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const generator = window.SHIELDIO_ARDUINO_GENERATOR;
     workspace.getVariableMap().getAllVariables().forEach((variable, index) => {
-      if (!generator.isArrayVariable(variable)) {
+      if (usedVariables.has(variable.getId())) {
         const name = variable.name.replace(/[\r\n\\]/g, " ");
         globals.push(`float v_${index} = 0; // ${name}`);
       }
@@ -539,7 +592,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const preamble = [includes.join("\n"), defines.join("\n"), globals.join("\n"), helpers.join("\n\n"), signatures, definitions]
       .filter(Boolean).join("\n\n");
     const autoSetup = setup.length ? setup.map(line => "  " + line).join("\n") + "\n" : "";
-    return `// Vygenerováno v editoru Shieldio; piny jsou určeny použitými bloky.
+    return `// Vygenerováno v kompilátoru Shieldio
+// Editor: https://shieldio.cz/instructions/blokovy-editor.html
+// Návod: https://shieldio.cz/instructions/programovani/
+
 ${preamble ? preamble + "\n\n" : ""}void setup() {
 ${autoSetup}${indent(setupBody)}}
 
@@ -580,7 +636,8 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         signature: gen.functionSignature(definition),
         body: gen.functionBody(definition),
       }));
-      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions, arrays);
+      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions, arrays,
+        gen.usedGlobalVariables(blocks));
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("error"); }

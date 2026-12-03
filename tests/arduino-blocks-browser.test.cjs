@@ -27,6 +27,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
   const url=`http://127.0.0.1:${server.address().port}/instructions/blokovy-editor.html`;
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
+  assert.equal(await page.locator('#moduleHelp, .blocklyToolboxCategory').filter({hasText:/Vlastní bloky|LED D5\/D6/}).count(),0);
   // Open/close categories and resize without changing a single saved block coordinate.
   let previousFont=0;
   for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
@@ -199,10 +200,28 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
 
   await page.goto(url + '?preset=kostka');
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
-  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Funkce$/}).click();
+  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).click();
   assert.ok(await page.evaluate(() => Blockly.getMainWorkspace().getFlyout().getWorkspace()
     .getBlocksByType('procedures_callreturn',false).some(block => block.getProcedureCall() === 'Hod kostkou')));
+  await page.getByText('Vytvořit vlastní blok',{exact:true}).filter({visible:true}).click();
+  await page.locator('#procedureName').fill('Zapni světlo');
+  await page.getByRole('button',{name:'Vytvořit blok',exact:true}).click();
+  await page.waitForFunction(() => {
+    const ws=Blockly.getMainWorkspace();
+    return ws.getBlocksByType('procedures_defnoreturn',false)
+      .some(block => block.getFieldValue('NAME') === 'Zapni světlo' && block.hat === 'cap')
+      && ws.getFlyout().getWorkspace().getBlocksByType('procedures_callnoreturn',false)
+        .some(block => block.getProcedureCall() === 'Zapni světlo');
+  });
+  assert.match(await page.evaluate(() => window.SHIELDIO_EDITOR.getCode()), /^\/\/ Vygenerováno v kompilátoru Shieldio/);
   await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());
+  await page.locator('#codeTab').click();
+  assert.equal(await page.locator('#arduinoSource').evaluate(source => getComputedStyle(source).scrollbarWidth),'thin');
+  assert.equal(await page.evaluate(() => Blockly.Scrollbar.scrollbarThickness),11);
+  const download = page.waitForEvent('download');
+  await page.locator('#downloadSourceBtn').click();
+  const savedCode = await fs.readFile(await (await download).path(),'utf8');
+  assert.match(savedCode, /^\/\/ Vygenerováno v kompilátoru Shieldio\n\/\/ Editor: https:\/\/shieldio\.cz\//);
   const conditionShape = await page.evaluate(() => {
     const ws=Blockly.getMainWorkspace();
     const condition=ws.getBlocksByType('shieldio_if',false)[0];

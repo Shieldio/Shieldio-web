@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261125-flow">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261125-project-layer">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261203-editor-controls">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -153,14 +153,13 @@
         </select>
         <div id="moduleField" hidden><select id="moduleSelect" hidden aria-label="Moduly RED"><option value="red">Shieldio RED</option></select></div>
         <strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong>
-        <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Pokročilé bloky</span></label>
+        <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Rozšířená sada bloků</span></label>
       </div>
       <div class="blockly-workspace-actions">
         <button type="button" id="fitBlocksBtn" class="blockly-toggle-code" data-i18n="programming.fitBlocks">Celý program</button>
         <button type="button" id="toggleCodeBtn" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
       </div>
     </div>
-    <p id="moduleHelp" class="programming-module-help programming-expert"></p>
     <p id="editorStatus" class="form-status"></p>
     <div class="blockly-editor-grid" id="blocklyGrid">
       <div id="blocklyDiv"></div>
@@ -344,13 +343,32 @@
   </form>
 </dialog>
 
+<dialog id="procedureDialog" class="programming-feedback programming-procedure-dialog" aria-labelledby="procedureTitle">
+  <form id="procedureForm">
+    <h2 id="procedureTitle" data-i18n="programming.procedureTitle">Vytvořit vlastní blok</h2>
+    <label><span data-i18n="programming.procedureName">Název bloku</span>
+      <input id="procedureName" type="text" required maxlength="60" autocomplete="off">
+    </label>
+    <label><span data-i18n="programming.procedureKind">Typ bloku</span>
+      <select id="procedureResult">
+        <option value="command" data-i18n="programming.procedureCommand">Příkaz</option>
+        <option value="value" data-i18n="programming.procedureValue">Vrací číslo</option>
+      </select>
+    </label>
+    <div class="programming-feedback-actions">
+      <button type="button" id="procedureCancel" class="btn btn-ghost" data-i18n="programming.procedureCancel">Zrušit</button>
+      <button type="submit" class="btn btn-primary" data-i18n="programming.procedureCreate">Vytvořit blok</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="https://unpkg.com/blockly@13.2.1/blockly_compressed.js" integrity="sha384-VxwXRQkavBp4XV+ByOYDl0rVvcn2UCYbQI3R1JGMoghZj2PY4GjXxMHTd3ulAzUt" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/blockly@13.2.1/blocks_compressed.js" integrity="sha384-qNEwxTFkUw2WdEHHnst5rH5H4tL/72gOR+mhBkC/cPK+Ny9zbo8IauaXx4l+CJLR" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/blockly@13.2.1/msg/cs.js" integrity="sha384-YNw7heMVKkaJ/OCIbmIYRlD+UpudnHNv19BZda716FM7XVK9JiNP5o9teEB7Us/3" crossorigin="anonymous"></script>
 <script src="../assets/js/creative-entry.js"></script>
-<script src="../assets/js/shieldio-blocks.js?v=20261203-arrays"></script>
+<script src="../assets/js/shieldio-blocks.js?v=20261203-editor-controls"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
-<script src="../assets/js/blockly-editor.js?v=20261203-arrays"></script>
+<script src="../assets/js/blockly-editor.js?v=20261203-editor-controls"></script>
 <script type="module" src="../assets/js/arduino-programming.mjs?v=20261203-dice"></script>
 <script type="module" src="../assets/js/creative-editor.mjs"></script>
 <script src="../assets/js/animations.js"></script>

@@ -72,7 +72,6 @@
 .programming-block-filter label { font-size: 12px; color: var(--ink-soft); }
 .programming-advanced { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 34px; }
 .programming-advanced input { accent-color: var(--accent); width: 16px; height: 16px; }
-.programming-module-help { flex: 0 0 auto; font-size: 12px; color: var(--ink-soft); line-height: 1.5; margin: 0 0 8px; }
 .programming-studio #editorStatus { flex: 0 0 auto; text-align: left; min-height: 0; margin: 0; font-size: 12px; }
 .programming-studio #editorStatus:empty { display: none; }
 .programming-studio .blockly-editor-grid { margin-top: 0; height: auto; flex: 1 1 0; min-height: 220px; min-width: 0; }
@@ -107,6 +106,16 @@
 .programming-source-wrap { position:relative; display: flex; flex: 1 1 0; min-width: 0; min-height: 220px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
 .programming-line-numbers { flex: 0 0 46px; overflow: hidden; white-space: pre; padding: 14px 9px; margin: 0; color: var(--ink-soft); text-align: right; border-right: 1px solid var(--line); background: var(--paper-2); user-select: none; }
 .programming-source { flex: 1 1 0; display: block; width: 0; min-width: 0; min-height: 0; height: 100%; resize: none; padding: 14px; margin: 0; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); tab-size: 2; }
+@media (pointer: fine) {
+  .programming-page :is(.programming-workspace, .programming-source, #generatedCode) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-soft) transparent;
+  }
+  .programming-page :is(.programming-workspace, .programming-source, #generatedCode)::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+}
 .programming-line-numbers, .programming-source { font: 13px/1.7 'JetBrains Mono', ui-monospace, monospace; }
 .programming-line-numbers span { display:block; }
 .programming-line-numbers .is-error { color:var(--code-error); font-weight:700; background:color-mix(in srgb,var(--code-error) 14%,transparent); }
@@ -367,7 +376,7 @@
   height: 100%; min-height: 0; max-height: none; padding: 0; border: 0; border-radius: 0;
 }
 .programming-page .programming-studio :is(.programming-toolbar, .programming-utilitybar,
-  .programming-block-actions, .programming-status, .programming-serial, .programming-module-help) { padding-inline: 8px; }
+  .programming-block-actions, .programming-status, .programming-serial) { padding-inline: 8px; }
 .programming-page .programming-studio :is(#blocksPanel, #arduinoCodePanel) { flex: 1 1 0; min-height: 140px; }
 .programming-page .programming-studio .blockly-editor-grid { min-height: 120px; }
 /* Keep Blockly’s toolbox below menus opened from the editor toolbar. */
@@ -409,7 +418,6 @@
 .programming-drag-hint { order: 1; color: var(--ink-soft); font-size: 11px; }
 @media (max-width: 700px) {
   .programming-drag-hint { display: none; }
-  .programming-page .programming-module-help { display: none; }
   .programming-page .programming-block-actions { padding-block: 3px; }
   .programming-page .programming-utilitybar .programming-boardbar { flex: 1 1 auto; gap: 4px 8px; }
 }
@@ -450,11 +458,13 @@
   background: var(--surface, var(--paper));
   color: var(--ink);
 }
+.programming-procedure-dialog { max-width: 24rem; }
 .programming-feedback::backdrop { background: rgb(0 0 0 / .52); }
 .programming-feedback form { display: grid; gap: .8rem; }
 .programming-feedback h2, .programming-feedback p { margin: 0; }
 .programming-feedback label:not(.programming-feedback-option) { display: grid; gap: .25rem; }
-.programming-feedback textarea, .programming-feedback select {
+.programming-feedback textarea, .programming-feedback select, .programming-procedure-dialog input {
+  box-sizing: border-box;
   width: 100%;
   padding: .5rem .65rem;
   border: 1px solid var(--line);

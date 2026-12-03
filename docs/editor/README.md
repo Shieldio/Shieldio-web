@@ -8,17 +8,21 @@ Návody na webu, průvodci projektů a textové verze odkazují na tento společ
 
 - Jednoduchý režim je určený pro Shieldio RED. Pod názvem desky jsou kategorie LED,
   Tlačítka, Vzdálenost, Servo, Zvuk a Displej. Horní filtr rodin/modulů se nepoužívá.
-- Displej má uvnitř sekce Text, Zvířátka a Kreslení. Text se píše přímo do bloku;
-  čísla, úhly a ostatní hodnoty mají editovatelné shadow bloky. Výraz může nahradit
-  hodnotu a po odebrání se editovatelné pole vrátí.
+- Na displej lze v jednoduchém režimu psát text a zobrazovat zvířátka. Kreslení
+  je v pokročilém režimu. Čísla a úhly jsou editovatelné přímo v bloku nebo je
+  lze nahradit výrazem.
 - Nové základní bloky čekání a délky tónu používají sekundy. Starší milisekundové
   bloky zůstávají platné a zachovávají čas. V C++ jsou delay() a millis() v ms.
 - Pokročilý režim přidává Arduino C++, výběr desky, soubory, knihovny, sériový
-  plotter a odesílání zpráv. Volba Pokročilé bloky přidává matematiku, číselné
-  proměnné a sériové příkazy; pro časovač a theremin je potřeba.
-- Oba režimy mají kategorii Funkce. Používá Blockly definice a volání, včetně číselných
-  parametrů a číselného výsledku. Parametry jsou místní pro dané volání. Překladač
-  přidá funkce a jejich závislosti, když jsou dostupné voláním z programů setup/loop.
+  plotter a odesílání zpráv. Volba Rozšířená sada bloků přidává například
+  milisekundy, čas od startu nebo opakování s vlastním krokem.
+- V pokročilém režimu otevři Vlastní bloky a zvol Vytvořit vlastní blok. Příkazový
+  blok zapojíš do programu jako další krok. Blok s výsledkem vložíš do vstupu
+  pro hodnotu. Definice je na ploše a volání v nabídce Vlastní bloky. Parametry
+  přidáš ozubeným kolečkem v definici.
+- Generovaný C++ obsahuje jen proměnné a vlastní bloky použité v běžícím programu.
+  Parametry mají vlastní místo v definici. Vygenerovaný soubor začíná odkazem
+  na editor a návod.
 - Kategorie Pole je v pokročilém režimu. Číselné pole má 1 až 64 prvků a jeho
   délka je pevná. Blok „připrav pole“ pole při provedení vynuluje. První prvek
   má index 1. Mimo rozsah nebo pro necelý index čtení vrátí 0 a zápis nic
