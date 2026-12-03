@@ -443,9 +443,8 @@
     while (pending.length) {
       const root = pending.pop();
       for (const block of root.getDescendants(false)) {
-        if (visited.has(block)) continue;
+        if (visited.has(block) || !block.isEnabled() || block.getInheritedDisabled?.()) continue;
         visited.add(block);
-        if (!block.isEnabled()) continue;
         const definition = arduino.calledDefinition(block);
         if (definition?.isEnabled() && !visited.has(definition)) pending.push(definition);
       }
@@ -473,6 +472,33 @@
   };
 
   const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;
+
+  // Keep the serialized BOOL values and Blockly's Boolean connection check.
+  Blockly.Blocks.logic_boolean = {
+    init() {
+      this.appendDummyInput().appendField(new Blockly.FieldDropdown([
+        [L("vždy platí", "always true"), "TRUE"],
+        [L("nikdy neplatí", "always false"), "FALSE"],
+      ]), "BOOL");
+      this.setOutput(true, "Boolean");
+      this.setStyle("logic_blocks");
+      this.setTooltip(L("Vlož do podmínky, když chceš vyzkoušet jednu větev programu.",
+        "Put this in a condition to test one branch of the program."));
+    },
+  };
+
+  // Reuse Blockly definitions and call shapes so older projects and parameters still work.
+  for (const type of procedureTypes) {
+    const definition = Blockly.Blocks[type];
+    const init = definition.init;
+    definition.init = function () {
+      init.call(this);
+      this.inputList[0].fieldRow[0].setValue(L("definuj", "define"));
+      this.getInput("RETURN")?.fieldRow[0].setValue(L("vrať hodnotu", "return value"));
+      this.setStyle("shieldio_function_definition");
+      this.setCommentText(null);
+    };
+  }
   const arrayType = "shieldio_array";
   const arrayField = {type:"field_variable",name:"VAR",variable:L("měření","readings"),variableTypes:[arrayType],defaultType:arrayType};
   const arrayLength = {type:"field_number",name:"LENGTH",value:5,min:1,max:64,precision:1};
@@ -546,6 +572,19 @@
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
   const variableName = (workspace, id) => "v_" + workspace.getVariableMap().getAllVariables().findIndex(v => v.getId() === id);
   arduino.variableName = block => variableName(block.workspace, block.getFieldValue("VAR"));
+  arduino.usedGlobalVariables = blocks => {
+    const used = new Set();
+    for (const block of blocks) {
+      const field = block.getField("VAR");
+      const variable = field?.getVariable?.();
+      if (!variable || arduino.isArrayVariable(variable)) continue;
+      const id = variable.getId();
+      let parent = block.getParent();
+      while (parent && !arduino.isProcedureDefinition(parent)) parent = parent.getParent();
+      if (!parent?.getVarModels().some(parameter => parameter.getId() === id)) used.add(id);
+    }
+    return used;
+  };
 
   const arrayName = block => "array_" + arduino.variableName(block);
   const arrayOperand = block => value(block, "INDEX", "1");
@@ -716,29 +755,35 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       const base = block(type);
       return {...base, fields, inputs:{...base.inputs,...Object.fromEntries(Object.entries(inputs).map(([name,n]) => [name,{shadow:number(n)}]))}};
     };
-    const toneType = advanced ? "shieldio_buzzer" : "shieldio_buzzer_seconds";
     const modules = {
       led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_RED",STATE:"LOW"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"LOW"})],
       buttons:[variant("shieldio_button",{BTN:"BUTTON1"}),variant("shieldio_button",{BTN:"BUTTON2"})],
       distance:["shieldio_distance","shieldio_distance_valid"],
-      servo:[variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"],
-      buzzer:[variant(toneType,{}, {FREQ:440}),variant(toneType,{}, {FREQ:262}),variant(toneType,{}, {FREQ:523})]
+      servo:pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
+        variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo"],
+      buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),
+        ...(pro ? [variant("shieldio_buzzer_seconds",{}, {FREQ:262}),variant("shieldio_buzzer_seconds",{}, {FREQ:523})] : []),
+        ...(advanced ? ["shieldio_buzzer"] : [])]
     };
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
     const contents = [category(L("Události","Events"),GOLD,["shieldio_setup"])];
     if(profile === "red") {
       for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
-        {kind:"label",text:L("Text","Text")},... ["shieldio_oled_text","shieldio_oled_text_at","shieldio_oled_print","shieldio_oled_clear"].map(block),
+        {kind:"label",text:L("Text","Text")},... ["shieldio_oled_text",...(pro?["shieldio_oled_text_at"]:[]),"shieldio_oled_print","shieldio_oled_clear"].map(block),
         {kind:"label",text:L("Zvířátka","Animals")},block("shieldio_oled_face"),
-        {kind:"label",text:L("Kreslení","Drawing")},... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)
+        ...(pro ? [{kind:"label",text:L("Kreslení","Drawing")},
+          ... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)] : [])
       ]});
     }
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin"]));
-    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop",advanced?"shieldio_wait":"shieldio_wait_seconds","controls_repeat_ext",advanced?"shieldio_for_step":"shieldio_for","shieldio_if","shieldio_if_else","controls_whileUntil",...(advanced?["shieldio_if_elseif_else","arduino_millis"]:[])]));
-    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate","logic_boolean","math_number","math_arithmetic","math_random_int",...(advanced?["text"]:[])]));
+    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop","shieldio_wait_seconds","controls_repeat_ext",
+      "shieldio_if","shieldio_if_else","controls_whileUntil",...(pro?["shieldio_for"]:[]),
+      ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","arduino_millis","shieldio_wait"]:[])]));
+    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate",
+      "math_number","math_arithmetic","math_random_int",...(pro?["logic_boolean"]:[]),...(advanced?["text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
-    contents.push({kind:"category",name:L("Funkce","Functions"),colour:palette.functions,custom:"PROCEDURE"});
+    if (pro) contents.push({kind:"category",name:L("Vlastní bloky","Custom blocks"),colour:palette.functions,toolboxitemid:"shieldio-custom-blocks",custom:"SHIELDIO_PROCEDURES"});
     if (pro) contents.push(category(L("Pole","Arrays"),palette.arrays,[
       "shieldio_array_define","shieldio_array_set","shieldio_array_get","shieldio_array_length","shieldio_array_fill","shieldio_array_summary",
     ]));

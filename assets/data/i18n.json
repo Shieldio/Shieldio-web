@@ -3813,8 +3813,36 @@
     "en": "Display"
   },
   "programming.advancedBlocks": {
-    "cs": "Pokročilé bloky",
-    "en": "Advanced blocks"
+    "cs": "Rozšířená sada bloků",
+    "en": "Extra blocks"
+  },
+  "programming.procedureTitle": {
+    "cs": "Vytvořit vlastní blok",
+    "en": "Create a custom block"
+  },
+  "programming.procedureName": {
+    "cs": "Název bloku",
+    "en": "Block name"
+  },
+  "programming.procedureKind": {
+    "cs": "Typ bloku",
+    "en": "Block type"
+  },
+  "programming.procedureCommand": {
+    "cs": "Příkaz",
+    "en": "Command"
+  },
+  "programming.procedureValue": {
+    "cs": "Vrací číslo",
+    "en": "Returns a number"
+  },
+  "programming.procedureCancel": {
+    "cs": "Zrušit",
+    "en": "Cancel"
+  },
+  "programming.procedureCreate": {
+    "cs": "Vytvořit blok",
+    "en": "Create block"
   },
   "programming.fitBlocks": {
     "cs": "Celý program",
@@ -5877,8 +5905,8 @@
     "en": "Finding your way around the editor"
   },
   "start.modesText": {
-    "cs": "<b>Jednoduchý režim</b> otevře bloky pro Shieldio RED. Kategorie jsou LED, Tlačítka, Vzdálenost, Servo, Zvuk a Displej. Čekání i délku tónu zapisuj v sekundách: 0,5 s je půl sekundy. Text napiš přímo do pole bloku „napiš na displej“. <b>Pokročilý režim</b> zpřístupní Arduino C++, výběr desky, soubory, knihovny a další bloky. Návrat do jednoduchého režimu obnoví základní nabídku; program se nemaže. Starší milisekundové bloky zůstávají v původních jednotkách.",
-    "en": "<b>Simple mode</b> opens Shieldio RED blocks. Categories are LEDs, Buttons, Distance, Servo, Sound and Display. Enter waits and tone duration in seconds: 0.5 s is half a second. Type text directly in the “write on display” block. <b>Advanced mode</b> adds Arduino C++, board selection, files, libraries and more blocks. Returning to simple mode restores the basic palette without deleting your program. Older millisecond blocks keep their original units."
+    "cs": "<b>Jednoduchý režim</b> nabízí základní bloky pro Shieldio RED. Čekání i délku tónu zadáš v sekundách. <b>Pokročilý režim</b> přidá Arduino C++, vlastní bloky, pole a výběr desky. Volba <b>Rozšířená sada bloků</b> přidá například čas v milisekundách a opakování s vlastním krokem. Režimy můžeš přepínat během práce.",
+    "en": "<b>Simple mode</b> offers core blocks for Shieldio RED. Enter waits and tone duration in seconds. <b>Advanced mode</b> adds Arduino C++, custom blocks, arrays and board selection. <b>Extra blocks</b> adds tools such as millisecond timing and loops with a custom step. You can switch modes while working."
   },
   "start.displayHeading": {
     "cs": "Displej: text, zvířátka a kreslení",
@@ -6953,8 +6981,14 @@
   "teacher.start.pilotDetails": {"cs":"RED V4 testujeme ve školách a kroužcích. Napište, s jak starými žáky pracujete, kolik jich je a kdy byste chtěli začít. Možnosti ukázky nebo zapůjčení domluvíme podle dostupnosti desek.","en":"We are testing RED V4 in schools and clubs. Tell us the age and size of your group and when you would like to start. We can arrange a demonstration or a loan depending on board availability."},
   "teacher.start.contact": {"cs":"Ozvat se kvůli školnímu pilotu","en":"Ask about a school pilot"},
   "start.dice.heading": {"cs":"Podmínka, náhodné číslo a vlastní funkce","en":"Conditions, random numbers and custom functions"},
-  "start.dice.boolean": {"cs":"Blok <b>pravda / nepravda</b> najdeš v Operátorech. Zasuň ho do otvoru vedle <b>pokud</b>. Vyzkoušej obě hodnoty a sleduj, kdy se příkaz uvnitř provede.","en":"Find <b>true / false</b> in Operators. Snap it into the slot beside <b>if</b>. Try both values and observe when the blocks inside run."},
-  "start.dice.functions": {"cs":"V kategorii <b>Funkce</b> pojmenuj vlastní blok. Příkazová funkce provede skupinu bloků, funkce s výsledkem vrátí hodnotu. Kostka vrací číslo od 1 do 6 včetně. Stiskni B1 a sleduj výsledek na OLED.","en":"In <b>Functions</b>, name your own block. A function can run a group of blocks or return a value. The die returns a number from 1 to 6 inclusive. Press B1 to show the result on the OLED."},
+  "start.dice.boolean": {
+    "cs": "V pokročilém režimu najdeš v <b>Operátorech</b> blok <b>vždy platí / nikdy neplatí</b>. Zasuň ho vedle <b>pokud</b> a vyzkoušej obě hodnoty. Ve vlastním programu dej do stejného otvoru třeba <b>B1 je stisknuté</b> nebo porovnání dvou čísel.",
+    "en": "In Advanced mode, find <b>always true / always false</b> in <b>Operators</b>. Snap it in beside <b>if</b> and try both values. In your own program, use the same slot for <b>B1 is pressed</b> or a comparison between two numbers."
+  },
+  "start.dice.functions": {
+    "cs": "V pokročilém režimu otevři <b>Vlastní bloky → Vytvořit vlastní blok</b>. Zadej název a vyber, jestli blok provádí příkazy, nebo vrací číslo. Do definice vlož, co má blok dělat. Pak použij jeho název ve svém programu. Ukázkový blok <b>Hod kostkou</b> vrací číslo od 1 do 6. Stiskni B1 a sleduj výsledek na OLED.",
+    "en": "In Advanced mode, open <b>Custom blocks → Create a custom block</b>. Enter a name and choose whether the block runs commands or returns a number. Add its instructions to the definition, then use the block by name in your program. The sample <b>Roll the die</b> block returns a number from 1 to 6. Press B1 to see the result on the OLED."
+  },
   "start.dice.extend": {"cs":"Rozšíření hry: zavolej funkci dvakrát, každý výsledek ulož do vlastní proměnné a porovnej je. Při shodě můžeš rozsvítit zelenou LED.","en":"Extend the game: call the function twice, save each result in its own variable and compare them. Light the green LED if they match."},
   "start.dice.open": {"cs":"Otevřít kostku v editoru","en":"Open the die in the editor"},
   "start.arraysTitle": {"cs":"Číselná pole v pokročilém režimu","en":"Numeric arrays in advanced mode"},

@@ -27,6 +27,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
   const url=`http://127.0.0.1:${server.address().port}/instructions/blokovy-editor.html`;
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
+  assert.equal(await page.locator('#moduleHelp').count(),0);
+  assert.equal(await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).count(),0);
   // Open/close categories and resize without changing a single saved block coordinate.
   let previousFont=0;
   for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
@@ -199,10 +201,51 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
 
   await page.goto(url + '?preset=kostka');
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
-  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Funkce$/}).click();
+  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).click();
   assert.ok(await page.evaluate(() => Blockly.getMainWorkspace().getFlyout().getWorkspace()
     .getBlocksByType('procedures_callreturn',false).some(block => block.getProcedureCall() === 'Hod kostkou')));
+  await page.getByText('Vytvořit vlastní blok',{exact:true}).filter({visible:true}).click();
+  await page.locator('#procedureName').fill('Zapni světlo');
+  await page.getByRole('button',{name:'Vytvořit blok',exact:true}).click();
+  const customBlock = await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const ws=Blockly.getMainWorkspace();
+    return {
+      dialogOpen:document.getElementById('procedureDialog').open,
+      definitions:ws.getBlocksByType('procedures_defnoreturn',false).map(block => [block.getFieldValue('NAME'),block.hat]),
+      calls:ws.getFlyout().getWorkspace().getBlocksByType('procedures_callnoreturn',false).map(block => block.getProcedureCall()),
+      selected:ws.getToolbox().getSelectedItem()?.getName(),
+      visible:ws.getFlyout().isVisible(),
+      category:ws.getToolbox().getToolboxItemById('shieldio-custom-blocks')?.getContents(),
+      nativeCalls:Blockly.Procedures.flyoutCategory(ws).filter(item => item.type === 'procedures_callnoreturn'),
+    };
+  });
+  assert.equal(customBlock.dialogOpen,false,errors.join('\n') || 'The create dialog closes after submission');
+  assert.deepEqual(customBlock.definitions,[['Zapni světlo','cap']]);
+  assert.deepEqual(customBlock.calls,['Zapni světlo'],JSON.stringify({customBlock,errors}));
+  assert.match(await page.evaluate(() => window.SHIELDIO_EDITOR.getCode()), /^\/\/ Vygenerováno v kompilátoru Shieldio/);
   await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());
+  await page.locator('#codeTab').click();
+  assert.equal(await page.locator('#arduinoSource').evaluate(source => getComputedStyle(source).scrollbarWidth),'thin');
+  assert.equal(await page.evaluate(() => Blockly.Scrollbar.scrollbarThickness),11);
+  await page.locator('#projectFiles summary').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#downloadSourceBtn').click();
+  const savedCode = await fs.readFile(await (await download).path(),'utf8');
+  assert.match(savedCode, /^\/\/ Vygenerováno v kompilátoru Shieldio\n\/\/ Editor: https:\/\/shieldio\.cz\//);
+  await page.setViewportSize({width:520,height:700});
+  const scroll = await page.locator('#arduinoSource').evaluate(source => {
+    const saved = source.value;
+    source.value = ('// ' + 'x'.repeat(220) + '\n').repeat(70);
+    source.scrollTop = 90;
+    source.scrollLeft = 120;
+    const result = [source.scrollTop,source.scrollLeft];
+    source.value = saved;
+    return result;
+  });
+  assert.ok(scroll.every(offset => offset > 0),'The compact code editor scrolls in both directions');
+  await page.setViewportSize({width:1366,height:900});
+  await page.locator('#blocksTab').click();
   const conditionShape = await page.evaluate(() => {
     const ws=Blockly.getMainWorkspace();
     const condition=ws.getBlocksByType('shieldio_if',false)[0];

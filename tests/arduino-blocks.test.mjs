@@ -44,9 +44,15 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const items=name=>categories.find(c=>c.name===name).contents;
     assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
     assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
-    assert.deepEqual(Array.from(items('Servo').slice(0,3),b=>b.inputs.ANGLE.shadow.fields.NUM),[0,90,180]);
-    assert.equal(items('Servo')[3].type,'shieldio_servo_slow');
-    assert.equal(items('Zvuk').length,3);
+    assert.deepEqual(Array.from(items('Servo'),b=>b.inputs.ANGLE.shadow.fields.NUM),[90]);
+    assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds']);
+    assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
+    assert.ok(!items('Operátory').some(b=>b.type==='logic_boolean'));
+    assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
+    const pro=api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents;
+    assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
+    assert.ok(pro.some(c=>c.name==='Pole'));
+    assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='logic_boolean'));
     for (const btn of ['BUTTON1','BUTTON2']) {
       const b=workspace.newBlock('shieldio_button'); b.setFieldValue(btn,'BTN');
       assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(b)[0],new RegExp('digitalRead\\(' + btn + '\\) == LOW')); b.dispose();
@@ -125,6 +131,8 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(code,/#include <Servo.h>/);
     assert.match(code,/void shieldioFunction_1_Nastav_uhel\(float v_0\);/);
     assert.match(code,/shieldioServo.write\(.*v_0/);
+    assert.doesNotMatch(code,/^float v_0 =/m,'A function parameter is local');
+    assert.match(code,/^\/\/ Vygenerováno v kompilátoru Shieldio\n\/\/ Editor: https:\/\/shieldio\.cz\//);
     assert.match(code,/if \(true\) \{\s*shieldioFunction_1_Nastav_uhel\(42.5\);/);
     assert.equal(define.getVarModels().length,1);
     truth.setFieldValue('FALSE','BOOL');
@@ -197,9 +205,10 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
     for(const advanced of [false,true]) {
-      const control=api.SHIELDIO_CREATE_TOOLBOX({advanced}).contents.find(c=>c.name==='Řízení').contents;
-      assert.ok(control.some(b=>b.type===(advanced?'shieldio_for_step':'shieldio_for')));
-      assert.ok(!control.some(b=>b.type===(advanced?'shieldio_for':'shieldio_for_step')));
+      const control=api.SHIELDIO_CREATE_TOOLBOX({pro:true,advanced}).contents.find(c=>c.name==='Řízení').contents;
+      assert.ok(control.some(b=>b.type==='shieldio_for'));
+      assert.ok(control.some(b=>b.type==='shieldio_wait_seconds'));
+      assert.equal(control.some(b=>b.type==='shieldio_for_step'),advanced);
     }
     for(const [type,from,to,step,key] of [
       ['shieldio_for',0,4,1,'countedLoop'],
@@ -303,7 +312,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.equal(get('blockProfileSelect').value,'red');assert.equal(get('advancedBlocksToggle').checked,false);
   assert.ok(!toolbox.contents.some(c=>['Piny Arduino','Sériová linka'].includes(c.name)));
   assert.equal(toolbox.contents.find(c=>c.name==='Proměnné').custom,'VARIABLE');
-  for (const type of ['shieldio_oled_text_at','shieldio_oled_print']) assert.ok(toolbox.contents.find(c=>c.name==='Displej').contents.some(b=>b.type===type));
+  assert.ok(toolbox.contents.find(c=>c.name==='Displej').contents.some(b=>b.type==='shieldio_oled_print'));
   assert.ok(!toolbox.contents.find(c=>c.name==='Operátory').contents.some(b=>b.type==='text'));
   assert.ok(toolbox.contents.find(c=>c.name==='Řízení').contents.some(b=>b.type==='shieldio_wait_seconds'));
   assert.equal(workspace.getAllBlocks(false).length,count,'Returning to simple keeps the program');
@@ -343,7 +352,18 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   setup.getInput('SETUP').connection.connect(mode.previousConnection);mode.nextConnection.connect(serial.previousConnection);
   loop.getInput('LOOP').connection.connect(write.previousConnection);write.nextConnection.connect(delay.previousConnection);delay.nextConnection.connect(print.previousConnection);
   fixtures.universal=regenerate();assert.match(fixtures.universal,/pinMode\(13, OUTPUT\)/);assert.match(fixtures.universal,/Serial.begin\(9600\)/);assert.ok(!/#define (?:LED_|TRIG|ECHO)|ShieldioDisplay|Servo\.h/.test(fixtures.universal));
-  const variable=workspace.getVariableMap().createVariable('napeti');const set=make('variables_set');set.setFieldValue(variable.getId(),'VAR');serial.nextConnection.connect(set.previousConnection);assert.match(regenerate(),/float v_0 = 0/);assert.match(regenerate(),/v_0 = 0/);
+  const variable=workspace.getVariableMap().createVariable('napeti');
+  workspace.getVariableMap().createVariable('nepouzita');
+  const set=make('variables_set');
+  set.setFieldValue(variable.getId(),'VAR');
+  assert.doesNotMatch(regenerate(),/^float v_\d+ =/m,'Unused and detached variables are omitted');
+  serial.nextConnection.connect(set.previousConnection);
+  assert.match(regenerate(),/^float v_0 = 0; \/\/ napeti$/m);
+  assert.match(regenerate(),/^  v_0 = 0;$/m);
+  assert.doesNotMatch(regenerate(),/nepouzita/);
+  set.setDisabledReason(true,'test');
+  assert.doesNotMatch(regenerate(),/napeti/,'A disabled variable block is omitted');
+  set.setDisabledReason(false,'test');
   ({setup,loop}=roots());const oled=make('shieldio_oled_print');loop.getInput('LOOP').connection.connect(oled.previousConnection);fixtures.OLED=regenerate();assert.match(fixtures.OLED,/#include <ShieldioDisplay.h>/);assert.match(fixtures.OLED,/shieldioDisplay.text/);
   ({setup,loop}=roots());
   const direct=make('shieldio_oled_text');direct.setFieldValue('A"\\\\B','TEXT');
@@ -391,7 +411,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.ok(fixtures.mixedDisplay.includes('dtostrf((float)(shieldioDistanceCm), 0, 2, shieldioValue);'));
   assert.ok(!fixtures.mixedDisplay.includes('String('));
   assert.ok(fixtures.mixedDisplay.includes('char shieldioValue[48];'));
-  const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled'});
+  const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled',pro:true});
   assert.deepEqual(Array.from(displayToolbox.contents.filter(c=>c.name.startsWith('Displej')).map(c=>c.name)),['Displej']);
   assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Text','Zvířátka','Kreslení']);
   ({setup,loop}=roots());
