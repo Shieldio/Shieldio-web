@@ -32,7 +32,7 @@ console.log('Site journeys: four RED guides, both languages and both programming
 
 const dictionary=JSON.parse(await fs.readFile(new URL('../assets/data/i18n.json',import.meta.url),'utf8'));
 const languageScript=await fs.readFile(new URL('../assets/js/lang.js',import.meta.url),'utf8');
-for(const [path,scope] of [['company/pro-ucitele.html','body'],['products/RED.html','#varianty']]){
+for(const [path,scope] of [['company/pro-ucitele.html','body'],['pro-ucitele/index.html','#creativePage'],['products/RED.html','#varianty']]){
  const html=await fs.readFile(new URL('../'+path,import.meta.url),'utf8');
  const dom=new JSDOM(html,{url:'https://shieldio.cz/'+path,runScripts:'outside-only'}),w=dom.window;
  w.localStorage.setItem('shieldio-lang','en');w.fetch=async()=>({json:async()=>dictionary});
@@ -47,6 +47,12 @@ for(const [path,scope] of [['company/pro-ucitele.html','body'],['products/RED.ht
  if(path.startsWith('company/')){
   assert.equal(root.querySelector('h1').textContent,'Preparing a lesson with RED.');
   assert.ok(!/Příprava hodiny|Doporučený věk|Průběh hodiny|Bezpečnost a pájení/.test(root.textContent));
+ } else if (path === 'pro-ucitele/index.html') {
+  assert.equal(root.querySelector('h1').textContent,'Plan your first class with Shieldio RED');
+  for(const id of ['prvni-hodina','hodiny','pilot']) {
+   assert.ok(root.querySelector('header a[href="#'+id+'"]'));
+   assert.ok(root.querySelector('section#'+id));
+  }
  } else assert.match(root.textContent,/RED is not on sale yet/);
  w.document.querySelector('.lang-toggle').click();assert.equal(w.document.documentElement.lang,'cs');
  for(const el of root.querySelectorAll('[data-i18n]')){

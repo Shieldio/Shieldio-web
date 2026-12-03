@@ -159,9 +159,7 @@ function inspirationPage(id, [title, pitch, extend, level, cap]) {
       href(editorPath, { idea: id, starter: "zviratko" })) : null), resources(id)].filter(Boolean);
 }
 
-function teachers() {
-  const lesson = exact(lessons, params.get("hodina"));
-  if (lesson) return lessonPage(params.get("hodina"), lesson);
+function teacherLessons() {
   const filters = group();
   const items = el("div", { class: "creative-lesson-list" });
   function update() {
@@ -178,20 +176,7 @@ function teachers() {
     filters.append(choose);
   }
   update();
-  return [
-    header(t("Pro učitele", "For teachers"), t("Přípravy hodin pro základní školy. Vyber hodinu, zkontroluj pomůcky a pošli žákům odkaz na zadání.", "Lesson plans for primary schools. Pick a lesson, check the materials and share the assignment link.")),
-    meta(t("Délky jsou pracovní odhady k ověření ve výuce.", "Times are estimates to be checked in class.")),
-    el("section", { class: "creative-section" }, el("h2", {}, t("Hodiny", "Lessons")), filters, items),
-    el("section", { class: "creative-section" }, el("h2", {}, t("Doporučené pořadí", "Suggested path")),
-      el("p", {}, t("Začni blikáním, pokračuj podmínkou a stavem zařízení. Kvíz a časomíru zařaď, až žáci zvládnou proměnné. Každá hodina funguje i samostatně.",
-        "Start with blinking, then introduce conditions and device state. Try the quiz and timer after students learn variables. Each lesson also stands on its own.")),
-      el("ol", { class: "creative-path" }, el("li", {}, link(pick(exercises.blink.title), exercises.blink.href)),
-        ["prechod", "prechodLaborator", "hlidac", "brana", "otazky", "zavod"].map(id => el("li", {}, link(pick(lessons[id].title), lessonUrl(id)))))),
-    el("section", { class: "creative-section" }, el("h2", {}, t("Před první hodinou", "Before your first class")),
-      el("ul", { class: "creative-reference-links" }, references.map(([title, path]) => el("li", {}, link(pick(title), path))),
-        el("li", {}, link(t("Bezpečnost a starší metodické listy", "Safety and previous lesson materials"), "/company/pro-ucitele.html")),
-        el("li", {}, link(t("Průvodce beta testováním", "Beta testing guide"), "/company/beta-testovani.html"))))
-  ];
+  return [filters, items];
 }
 
 function lessonPage(id, lesson) {
@@ -212,7 +197,7 @@ function lessonPage(id, lesson) {
     }
   });
   return [
-    link(t("← Všechny hodiny", "← All lessons"), teacherPath, "creative-back"),
+    link(t("← Všechny hodiny", "← All lessons"), teacherPath + "#hodiny", "creative-back"),
     header(title, pick(lesson.path), t("Příprava hodiny", "Lesson plan")),
     meta(minutes(lesson.duration) + " · " + pick(levels[projects[lesson.project].level]) + " · " + pick(statuses[lesson.status])),
     el("section", { class: "creative-share" }, el("h2", {}, t("Zadání pro žáky", "Student assignment")), address,
@@ -334,7 +319,14 @@ function reportPage(id) {
 }
 
 function render() {
-  const sections = { library, teachers, creations };
+  if (root.dataset.page === "teachers") {
+    const id = params.get("hodina");
+    const lesson = exact(lessons, id);
+    if (lesson) root.replaceChildren(...lessonPage(id, lesson));
+    else root.querySelector("#teacherLessonList").replaceChildren(...teacherLessons());
+    return;
+  }
+  const sections = { library, creations };
   root.replaceChildren(...sections[root.dataset.page]().filter(Boolean));
 }
 
