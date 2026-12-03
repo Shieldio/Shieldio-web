@@ -343,10 +343,14 @@ document.addEventListener("DOMContentLoaded", () => {
       Blockly.Events.setGroup(false);
     }
     procedureDialog.close();
-    const toolbox = workspace.getToolbox();
-    const category = toolbox?.getToolboxItemById("shieldio-custom-blocks");
-    if (category && toolbox.getSelectedItem() !== category) toolbox.setSelectedItem(category);
-    else toolbox?.refreshSelection();
+    // Blockly dispatches grouped creation and focus events asynchronously.
+    // Reopen the category after those events have updated the workspace.
+    requestAnimationFrame(() => {
+      const toolbox = workspace.getToolbox();
+      const category = toolbox?.getToolboxItemById("shieldio-custom-blocks");
+      if (category && toolbox.getSelectedItem() !== category) toolbox.setSelectedItem(category);
+      else toolbox?.refreshSelection();
+    });
   });
 
   function updateToolbox() {
