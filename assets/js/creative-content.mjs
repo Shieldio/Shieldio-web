@@ -74,6 +74,21 @@ export const projects = {
     ],
     extension: ["Přidej vtipnou hlášku podle výsledku nebo sadu otázek pro další předmět.", "Add a funny message depending on the result or a question set for another subject."]
   },
+  morzeovka: {
+    title: ["Morseovka na RED", "Morse code on RED"], level: 0, minutes: [25, 45],
+    cap: ["buttons", "led", "sound", "display", "time"], status: "ready", visual: "morse",
+    pitch: ["Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED.", "Send SOS with light and sound, or tap out a secret message on the OLED."],
+    context: ["Jeden z dvojice vyšle signál, druhý ho rozluští podle bliknutí nebo podle zvuku. Pak si role vyměňte.", "One player sends the signal and the other decodes it by watching the LED or listening. Then swap roles."],
+    goal: ["Rozliš krátký a dlouhý signál, sestav SOS a vyzkoušej převod vlastního signálu na písmeno.", "Tell short and long signals apart, put together SOS and decode a signal of your own."],
+    start: ["Otevři SOS v blocích. Na RED stiskni B1. Písmeno S tvoří tři tečky, O tři čárky.", "Open SOS in blocks. Press B1 on RED. S is three dots and O is three dashes."],
+    behavior: ["V SOS bliká zelená LED současně s tónem. V telegrafu drž B1 krátce pro tečku a alespoň 240 ms pro čárku. Klepnutí na B2 potvrdí znak. Klepnutí bez signálu přidá mezeru. Podržení B2 alespoň 0,7 s zprávu smaže.", "In SOS, the green LED flashes with the tone. In the telegraph, tap B1 for a dot and hold it for at least 240 ms for a dash. Tap B2 to confirm a letter. Tap with no signal to add a space. Hold B2 for at least 0.7 seconds to clear the message."],
+    steps: [
+      ["Tečka a čárka", "Dot and dash", "Najdi ve startovním programu krátký a dlouhý tón. Změň jejich délku a uprav stejně dlouhé čekání, po kterém LED zhasne.", "Find the short and long tones in the starter. Change their durations and match the waits that keep the LED on.", "Jaký poměr mají tečka a čárka?", "What is the ratio of a dot to a dash?", "Čárka trvá jako tři tečky. Tón a svícení mají stejnou délku.", "A dash is three dots long. Match the tone and LED duration."],
+      ["Pošli SOS", "Send SOS", "Spusť tři krátké, tři dlouhé a tři krátké signály. Spolužák hledá hranice jednotlivých písmen jen podle světla nebo zvuku.", "Send three short, three long and three short signals. A partner finds the letter boundaries using sight or sound.", "Proč nemají být všechny mezery stejně dlouhé?", "Why should the gaps differ in length?", "Uvnitř písmene čekej jeden díl, mezi písmeny tři díly.", "Wait one unit within a letter and three between letters."],
+      ["Rozlušti vlastní znak", "Decode your own signal", "Otevři telegraf v C++. Vyťukej krátký a dlouhý stisk, potvrď B2 a ověř, že se na OLED objeví A.", "Open the C++ telegraph. Tap once and hold once, confirm with B2 and check that A appears on the OLED.", "Co znamená otázník na displeji?", "What does a question mark mean?", "Kód nebyl v tabulce písmen A–Z a číslic 0–9. Podrž B2 a vyzkoušej znak znovu.", "The code did not match A–Z or 0–9. Hold B2 and try again."]
+    ],
+    extension: ["Vyšlete si tajné slovo. Jeden hráč použije jen LED, druhý jen zvuk. Prohoďte role a porovnejte, kde se čárka plete s tečkou.", "Send a secret word. One player uses only the LED and the other only sound. Swap and compare when you confuse a dash with a dot."]
+  },
   casomira: {
     title: ["Závodní časomíra", "Race timer"], level: 3, minutes: [60, 90],
     cap: ["buttons", "distance", "led", "time", "logic", "memory"], status: "ready", visual: "race",
@@ -172,6 +187,17 @@ export const lessons = {
     ["Přičítání v každém průchodu smyčkou. Text je příliš dlouhý. Nová hra si nechá staré skóre.", "Scoring every loop. Text is too long. A new game keeps the old score."],
     ["Žák vysvětlí obě proměnné, předvede dlouhý stisk a reset.", "The student explains both variables and demonstrates a held button and reset."],
     ["Přidejte časový limit nebo odlišné závěrečné hlášky.", "Add a time limit or different messages for different scores."]),
+  morzeovka: lesson("morzeovka", ["Tajná zpráva v morseovce", "A secret message in Morse code"], 45,
+    ["Zapnutí LED a čekání v blocích.", "Turning on an LED and using waits in blocks."],
+    ["Jedna sestavená RED a datový USB kabel na dvojici. Papír na zápis krátkých a dlouhých signálů.", "One assembled RED and USB data cable per pair. Paper to write down short and long signals."],
+    ["Ověřte nahrávání na žákovském účtu. Zkuste, zda je tón v místnosti slyšet, a připravte ukázku SOS.", "Check uploading on a student account. Test whether the tone can be heard in the room and prepare the SOS example."],
+    ["Rozlišit tečku, čárku a mezeru a ověřit, že signál rozluští i druhá dvojice.", "Tell a dot, dash and gap apart and check that another pair can decode the signal."],
+    [["0–8", "Poznejte tři krátké a tři dlouhé signály.", "Recognize three short and three long signals."], ["8–22","Otevřete SOS v blocích a upravte tempo.","Open SOS in blocks and adjust the tempo."], ["22–35","Vyšlete signál sousední dvojici a nechte jej zapsat.","Send a signal to another pair and have them write it down."], ["35–45","Vyzkoušejte telegraf a vysvětlete, proč záleží na pauzách.","Try the telegraph and explain why gaps matter."]],
+    ["Druhá dvojice rozezná vzor SOS bez sledování editoru.", "Another pair recognizes SOS without looking at the editor."],
+    ["Tečka jeden díl, čárka tři. Mezera mezi znaky v písmenu jeden díl, mezi písmeny tři.", "One unit for a dot, three for a dash. One unit between signals within a letter and three between letters."],
+    ["LED zhasne před koncem tónu nebo všechna bliknutí vypadají jako jeden dlouhý signál.", "The LED goes off before the tone finishes, or all flashes look like one long signal."],
+    ["Žák vysvětlí rozdíl mezi délkou signálu a délkou pauzy a předvede změnu tempa.", "The student explains the difference between signal length and gap length, and demonstrates a tempo change."],
+    ["Vyťukejte na B1 dvě písmena. Po každém potvrďte B2 a porovnejte je s OLED.", "Tap two letters on B1. Confirm each with B2 and compare them with the OLED."]),
   zavod: lesson("casomira", ["Měříme závod", "Timing a race"], 90,
     ["Arduino C++, proměnné, podmínky, práce s hodnotou millis() a sériový monitor.", "Arduino C++, variables, conditions, millis() and the serial monitor."],
     ["RED, datový USB kabel, model auta, karton a krátká dráha.", "RED, a data USB cable, model car, cardboard and short track."],
@@ -203,6 +229,10 @@ export const references = [
 ];
 
 export const practicalResources = {
+  morzeovka: [
+    [["Vyučovací hodina na 45 minut", "45-minute lesson plan"], "/pro-ucitele/?hodina=morzeovka"],
+    [["Soubor telegrafu pro Arduino IDE", "Telegraph sketch for Arduino IDE"], "/assets/code/shieldio_morse/shieldio_morse.ino"]
+  ],
   zavora: [
     [["Fotonávod k závoře", "Photo guide to the barrier"], "/instructions/baseline/red/zavora/"]
   ],

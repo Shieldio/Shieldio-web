@@ -119,7 +119,7 @@ Bloky a C++ se ukládají do localStorage, předvolby mají samostatné klíče.
 vytvoří prázdnou práci, Vymazat bloky ponechá oba starty. Neprázdná práce vyžaduje
 potvrzení smazání. Ukládej export pro přenos a zálohu; data prohlížeče mohou zmizet.
 
-Předvolby: blikani, zavora, parkovani, zviratko, kostka. C++ ukázky: digitalni_metr,
+Předvolby: blikani, zavora, parkovani, zviratko, kostka, morzeovka. C++ ukázky: digitalni_metr, shieldio_morse,
 ultrazvukovy_radar, zviratko, seriova_linka. Časovač a theremin jsou zadání
 pro vlastní program, nikoli předstírané hotové sketche.
 

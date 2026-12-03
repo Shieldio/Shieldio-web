@@ -135,6 +135,14 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(regenerate(),/if \(false\) \{\s*shieldioFunction_1_Nastav_uhel\(42.5\);/);
     workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
   }
+  if(search.includes('preset=morzeovka')) {
+    fixtures.morseSOS=regenerate();
+    assert.match(fixtures.morseSOS, /#define LED_GREEN 6/);
+    assert.match(fixtures.morseSOS, /shieldioDisplay.text\(0, 0, "SOS"\)/);
+    assert.equal((fixtures.morseSOS.match(/tone\(BUZZER, 660,/g) || []).length,3);
+    assert.equal((fixtures.morseSOS.match(/delay\(240\);/g) || []).length,2);
+    assert.match(fixtures.morseSOS, /delay\(360\);/);
+  }
   if(search.includes('preset=kostka')) {
     fixtures.dice=regenerate();
     assert.match(fixtures.dice,/randomSeed\(/);
@@ -411,6 +419,8 @@ if(typeof process !== "undefined" && process.argv[1] && import.meta.url===pathTo
   fixtures.animalStarter=pet.animalStarter;
   const dice=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=kostka'});
   fixtures.dice=dice.dice;
+  const morse=await runBlockTests(process.env.BLOCKLY_TEST_DIR,process.env.XMLDOM_TEST_PACKAGE,{search:'?preset=morzeovka'});
+  fixtures.morseSOS=morse.morseSOS;
   fixtures.barrierStarter=barrier.barrierStarter;fixtures.parkingStarter=parking.parkingStarter;
   if(process.env.BLOCKLY_FIXTURES)await fs.writeFile(process.env.BLOCKLY_FIXTURES,JSON.stringify(fixtures));
 }

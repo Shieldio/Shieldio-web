@@ -198,7 +198,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
 
   await page.goto(url + '?preset=kostka');
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
-  await page.locator('.blocklyToolboxCategory').getByText('Funkce',{exact:true}).click();
+  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Funkce$/}).click();
   assert.ok(await page.evaluate(() => Blockly.getMainWorkspace().getFlyout().getWorkspace()
     .getBlocksByType('procedures_callreturn',false).some(block => block.getProcedureCall() === 'Hod kostkou')));
   await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());
@@ -222,6 +222,13 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('button',{name:'Přejít na monitor',exact:true}).click();
   assert.notEqual(await monitor.getAttribute('open'), null);
   assert.equal(await plotter.getAttribute('open'), null);
+  await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
+  await page.getByRole('link',{name:'Otevřít SOS v blocích',exact:true}).first().click();
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('tone(BUZZER, 660'));
+  await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
+  await page.getByRole('link',{name:'Otevřít telegraf v C++',exact:true}).click();
+  await page.waitForFunction(() => document.getElementById('arduinoSource').value.includes('char decode()'));
+
   assert.deepEqual(errors,[],'no browser errors');
  } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

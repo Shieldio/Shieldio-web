@@ -5,8 +5,13 @@
     "url": "/projekty/?project=kviz"
   },
   {
+    "title": "Morseovka na RED",
+    "desc": "Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED.",
+    "url": "/projekty/?project=morzeovka"
+  },
+  {
     "title": "Projekty Shieldio RED",
-    "desc": "Semafor, alarm, závora, kvíz, časomíra, inspirace a kreativní kombinátor.",
+    "desc": "Semafor, alarm, závora, kvíz, Morseovka, časomíra, inspirace a kreativní kombinátor.",
     "url": "/projekty/"
   },
   {

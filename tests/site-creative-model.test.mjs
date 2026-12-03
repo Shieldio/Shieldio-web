@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { capabilities, checkpoints, lessons, projects } from "../assets/js/creative-content.mjs";
 import { contextFrom, duplicateWork, listWorks, matches, readWork, saveWork, scope } from "../assets/js/creative-state.mjs";
 
-assert.equal(Object.keys(projects).length, 5);
+assert.ok(Object.hasOwn(projects, "morzeovka"));
+assert.equal(lessons.morzeovka.project, "morzeovka");
+assert.equal(lessons.morzeovka.duration, 45);
 for (const project of Object.values(projects)) {
   assert.ok(project.cap.every(id => Object.hasOwn(capabilities, id)));
   assert.equal(checkpoints(project).length, 3);

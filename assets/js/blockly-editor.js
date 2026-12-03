@@ -171,6 +171,29 @@ document.addEventListener("DOMContentLoaded", () => {
       }});
       loop.getInput("LOOP").connection.connect(roll.previousConnection);
     },
+    morzeovka(ws, loop) {
+      const chain = (...states) => states.reduceRight((next, state) =>
+        next ? {...state,next:{block:next}} : state, null);
+      const wait = seconds => ({type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(seconds)}}});
+      const show = text => ({type:"shieldio_oled_text",fields:{TEXT:text}});
+      const led = state => ({type:"shieldio_led",fields:{COLOR:"LED_GREEN",STATE:state}});
+      const isPressed = {type:"shieldio_button",fields:{BTN:"BUTTON1"}};
+      const letter = seconds => ({type:"controls_repeat_ext",inputs:{
+        TIMES:{shadow:presetNumber(3)},DO:{block:chain(
+          led("HIGH"),
+          {type:"shieldio_buzzer_seconds",inputs:{FREQ:{shadow:presetNumber(660)},SECONDS:{shadow:presetNumber(seconds)}}},
+          wait(seconds), led("LOW"), wait(0.12),
+        )},
+      }});
+      const prompt = presetBlock(ws, show("B1: SOS"));
+      setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      const release = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{BOOL:{block:isPressed},DO:{block:wait(0.02)}}};
+      const transmission = presetBlock(ws, {type:"shieldio_if",inputs:{
+        IF0:{block:isPressed},
+        DO0:{block:chain(show("SOS"), letter(0.12), wait(0.24), letter(0.36), wait(0.24), letter(0.12), release, show("B1: SOS"))},
+      }});
+      loop.getInput("LOOP").connection.connect(transmission.previousConnection);
+    },
     kviz(ws, loop) {
       const text = value => ({type:"shieldio_oled_text",fields:{TEXT:value}});
       const button = id => ({type:"shieldio_button",fields:{BTN:id}});
@@ -230,7 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try { hasManualWork = Boolean(JSON.parse(localStorage.getItem("shieldio-workspace-v1") || "null")?.workspace); } catch {}
   }
   const contextualStarter = entryParams.get("starter");
-  let presetId = workId ? (["kviz", "zviratko"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
+  let presetId = workId ? (["kviz", "zviratko", "morzeovka"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
     : !requestedPreset && !entryParams.has("example") && !entryParams.has("module") && !entryParams.has("profile") && !hasManualWork ? "blikani" : null;
   let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? ":preset:" + presetId : "");
   if (presetId) {
