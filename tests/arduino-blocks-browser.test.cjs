@@ -198,7 +198,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
 
   await page.goto(url + '?preset=kostka');
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
-  await page.getByText('Funkce',{exact:true}).click();
+  await page.locator('.blocklyToolboxCategory').getByText('Funkce',{exact:true}).click();
   assert.ok(await page.evaluate(() => Blockly.getMainWorkspace().getFlyout().getWorkspace()
     .getBlocksByType('procedures_callreturn',false).some(block => block.getProcedureCall() === 'Hod kostkou')));
   await page.evaluate(() => Blockly.getMainWorkspace().getToolbox().clearSelection());

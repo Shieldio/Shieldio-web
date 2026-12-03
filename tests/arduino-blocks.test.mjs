@@ -140,7 +140,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(fixtures.dice,/randomSeed\(/);
     assert.match(fixtures.dice,/return shieldioRandomInt\(1, 6\);/);
     assert.match(fixtures.dice,/shieldioDisplay.begin\(\)/);
-    assert.match(fixtures.dice,/while \(digitalRead\(BUTTON1\) == LOW\)/);
+    assert.match(fixtures.dice,/while \(\(digitalRead\(BUTTON1\) == LOW\)\)/);
   }
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
