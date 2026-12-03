@@ -411,7 +411,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.ok(fixtures.mixedDisplay.includes('dtostrf((float)(shieldioDistanceCm), 0, 2, shieldioValue);'));
   assert.ok(!fixtures.mixedDisplay.includes('String('));
   assert.ok(fixtures.mixedDisplay.includes('char shieldioValue[48];'));
-  const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled'});
+  const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled',pro:true});
   assert.deepEqual(Array.from(displayToolbox.contents.filter(c=>c.name.startsWith('Displej')).map(c=>c.name)),['Displej']);
   assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Text','Zvířátka','Kreslení']);
   ({setup,loop}=roots());
