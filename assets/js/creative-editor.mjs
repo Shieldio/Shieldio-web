@@ -1,6 +1,6 @@
 import { capabilities, checkpoints, inspirations, lessons, projects } from "./creative-content.mjs";
 import { contextFrom, creationsPath, href, libraryPath, pick, readWork, saveWork, workHref } from "./creative-state.mjs";
-import { button, details, el, group, link, t } from "./creative-dom.mjs";
+import { button, details, el, group, inspirationBrief, link, t } from "./creative-dom.mjs";
 
 const dock = document.querySelector("#creativeDock");
 const actions = document.querySelector("#creativeEditorActions");
@@ -223,7 +223,7 @@ function start() {
       }
       panel.append(items);
     }
-    if (idea) panel.append(details(t("Jak nápad rozvinout", "Take it further"), el("p", {}, pick(idea[2]))));
+    if (idea) panel.append(inspirationBrief(context.idea));
     panel.append(group(button(lesson ? t("Dokončit a vysvětlit", "Finish and explain") :
       t("Uložit výtvor", "Save creation"), () => showDialog(Boolean(lesson)), "btn btn-primary"),
     link(project ? t("Celé zadání", "Full project brief") : t("Zpět k nápadům", "Back to ideas"),
