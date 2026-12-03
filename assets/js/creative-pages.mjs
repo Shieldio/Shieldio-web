@@ -1,6 +1,6 @@
 import { capabilities, checkpoints, exercises, inspirations, lessons, levels, practicalResources, projects, references, statuses } from "./creative-content.mjs";
 import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, scope, teacherPath, workHref } from "./creative-state.mjs";
-import { button, details, el, fact, group, link, t } from "./creative-dom.mjs";
+import { button, details, el, fact, group, inspirationBrief, link, t } from "./creative-dom.mjs";
 
 const root = document.querySelector("#creativePage");
 const params = new URLSearchParams(location.search);
@@ -153,12 +153,12 @@ function projectPage(id, project) {
   ];
 }
 
-function inspirationPage(id, [title, pitch, extend, level, cap]) {
+function inspirationPage(id, [title, pitch,, level, cap]) {
   document.title = pick(title) + " | Shieldio";
   return [link(t("← Inspirace", "← Ideas"), libraryPath + "#inspirace", "creative-back"),
     header(pick(title), pick(pitch), t("Inspirace pro RED", "Idea for RED")),
     meta(pick(levels[level])), pills(cap),
-    fact(t("Kam s nápadem dál", "Take it further"), pick(extend)),
+    inspirationBrief(id),
     id === "mazlicek" ? el("p", {}, t(
       "V editoru otevři Displej → Zvířátka. Blok pro výraz používá vestavěnou knihovnu ShieldioDisplay.",
       "Open Display → Animals in the editor. The face block uses the bundled ShieldioDisplay library.")) : null,
