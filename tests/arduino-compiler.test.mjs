@@ -26,6 +26,7 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
       Nano: 'static_assert(NUM_ANALOG_INPUTS == 8, "Nano has 8 analog inputs"); void setup(){} void loop(){analogRead(A7);}',
     };
     for (const project of ['digitalni_metr','ultrazvukovy_radar','zviratko','seriova_linka']) programs[project] = await fs.readFile(new URL(`../assets/code/${project}/${project}.ino`, import.meta.url), 'utf8');
+    programs.shieldioDiceGame = await fs.readFile(new URL('../assets/code/shieldio_dice_game/shieldio_dice_game.ino', import.meta.url), 'utf8');
     programs.shieldioMorse = await fs.readFile(new URL('../assets/code/shieldio_morse/shieldio_morse.ino', import.meta.url), 'utf8');
     if (process.env.BLOCKLY_FIXTURES) Object.assign(programs,Object.fromEntries(Object.entries(JSON.parse(await fs.readFile(process.env.BLOCKLY_FIXTURES,'utf8'))).map(([name,source])=>['blocks_'+name,source])));
     const display = JSON.parse(await fs.readFile(new URL('../assets/arduino/ShieldioDisplay.json',import.meta.url),'utf8'));

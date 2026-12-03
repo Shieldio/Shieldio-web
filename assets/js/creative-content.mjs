@@ -89,6 +89,21 @@ export const projects = {
     ],
     extension: ["Vyšlete si tajné slovo. Jeden hráč použije jen LED, druhý jen zvuk. Prohoďte role a porovnejte, kde se čárka plete s tečkou.", "Send a secret word. One player uses only the LED and the other only sound. Swap and compare when you confuse a dash with a dot."]
   },
+  "kostkova-vyzva": {
+    title: ["Kostková výzva", "Dice challenge"], level: 1, minutes: [20, 40],
+    cap: ["buttons", "display", "led", "sound", "logic", "memory"], status: "ready", visual: "dice",
+    pitch: ["Házej dvěma nebo třemi kostkami na OLED a získej body za shodu.", "Roll two or three dice on the OLED and score points for matches."],
+    context: ["Hrajte ve dvojici. Každý má pět hodů a zapisuje si skóre. Potom si režimy vyměňte a porovnejte, kde je snazší skórovat.", "Play in pairs. Each player takes five rolls and records their score. Swap modes and see which one is easier to score in."],
+    goal: ["Ulož hodnoty kostek do pole a rozliš hod bez shody, pár a trojici.", "Store the dice in an array and tell a non-match, a pair and a triple apart."],
+    start: ["Otevři hotovou hru v Arduino C++ a nahraj ji na RED. B1 hodí kostkami. B2 přepíná dvě a tři kostky. Podržení B2 alespoň 0,7 s vynuluje skóre.", "Open the starter game in Arduino C++ and upload it to RED. B1 rolls the dice. B2 switches between two and three dice. Hold B2 for at least 0.7 seconds to reset the score."],
+    behavior: ["Na OLED vidíš tečky kostek i celkové skóre. Pár je za jeden bod, trojice za tři. Při shodě se rozsvítí zelená LED a zazní vyšší tón.", "The OLED shows the dice pips and total score. A pair scores one point, a triple scores three. A match lights the green LED and plays a higher note."],
+    steps: [
+      ["Vlastní hod", "Roll the dice", "Nahraj ukázku a vyzkoušej oba režimy.", "Upload the starter and try both modes.", "Jak přepneš počet kostek?", "How do you change the number of dice?", "Krátce stiskni B2. Skóre zůstane uložené.", "Tap B2. The score stays the same."],
+      ["Najdi shodu", "Find a match", "Ověř, že shoda první a poslední kostky je také pár.", "Check that matching the first and last die also counts as a pair.", "Kolik dvojic porovnáváš při třech kostkách?", "How many pairs do you compare with three dice?", "U tří kostek porovnej 1–2, 1–3 a 2–3. Nejdřív ověř trojici.", "Compare 1–2, 1–3 and 2–3. Check for a triple first."],
+      ["Změň pravidla", "Change the rules", "Změň počet bodů za pár nebo trojici a zkus stanovit výherní skóre.", "Change the points for a pair or triple and set a winning score.", "Kde se rozhoduje o počtu bodů?", "Where does the program decide the points?", "Otevři funkci pointsFor. Hodnoty kostek jsou uložené v poli dice.", "Find pointsFor. The values of the dice are stored in the dice array."]
+    ],
+    extension: ["Postav jednodušší verzi v blocích. V kategorii Pole vytvoř tři místa, ulož do nich hody 1–6 a porovnej jednotlivé prvky.", "Build a simpler version in blocks. Use Arrays to create three slots, save rolls from 1 to 6 and compare the elements."]
+  },
   casomira: {
     title: ["Závodní časomíra", "Race timer"], level: 3, minutes: [60, 90],
     cap: ["buttons", "distance", "led", "time", "logic", "memory"], status: "ready", visual: "race",
@@ -229,6 +244,11 @@ export const references = [
 ];
 
 export const practicalResources = {
+  "kostkova-vyzva": [
+    [["Kostka v blocích", "Single die in blocks"], "/instructions/blokovy-editor.html?preset=kostka"],
+    [["Číselná pole a průměr v blocích", "Numeric arrays and their mean in blocks"], "/instructions/blokovy-editor.html?preset=pole"],
+    [["Soubor hry pro Arduino IDE", "Game sketch for Arduino IDE"], "/assets/code/shieldio_dice_game/shieldio_dice_game.ino"]
+  ],
   morzeovka: [
     [["Vyučovací hodina na 45 minut", "45-minute lesson plan"], "/pro-ucitele/?hodina=morzeovka"],
     [["Soubor telegrafu pro Arduino IDE", "Telegraph sketch for Arduino IDE"], "/assets/code/shieldio_morse/shieldio_morse.ino"]

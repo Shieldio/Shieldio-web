@@ -129,7 +129,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   const origin = new URL(url).origin;
   await page.goto(origin + '/projekty/');
   await page.locator('#hlavni .creative-project-card').last().waitFor();
-  assert.equal(await page.locator('#hlavni .creative-project-card').count(), 6);
+  assert.equal(await page.locator('#hlavni .creative-project-card').count(), 7);
   assert.ok(await page.getByRole('link',{name:'Morseovka na RED',exact:true}).isVisible());
   const combiner = page.locator('#kombinator');
   await combiner.getByRole('button', {name:'Ultrazvuk',exact:true}).click();
@@ -231,6 +231,13 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.waitForFunction(() => document.getElementById('codeTab').getAttribute('aria-selected') === 'true'
     && document.getElementById('arduinoSource').value.includes('char decode()'));
 
+  await page.goto(url + '?preset=pole');
+  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Pole$/}).waitFor();
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('SH_ARRAY_MEAN'));
+  await page.goto(origin + '/projekty/?project=kostkova-vyzva');
+  await page.getByRole('link',{name:'Otevřít hru v Arduino C++',exact:true}).first().click();
+  await page.waitForFunction(() => document.getElementById('codeTab').getAttribute('aria-selected') === 'true'
+    && document.getElementById('arduinoSource').value.includes('uint8_t pointsFor'));
   assert.deepEqual(errors,[],'no browser errors');
  } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

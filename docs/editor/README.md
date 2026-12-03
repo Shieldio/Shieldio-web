@@ -19,6 +19,11 @@ Návody na webu, průvodci projektů a textové verze odkazují na tento společ
 - Oba režimy mají kategorii Funkce. Používá Blockly definice a volání, včetně číselných
   parametrů a číselného výsledku. Parametry jsou místní pro dané volání. Překladač
   přidá funkce a jejich závislosti, když jsou dostupné voláním z programů setup/loop.
+- Kategorie Pole je v pokročilém režimu. Číselné pole má 1 až 64 prvků a jeho
+  délka je pevná. Blok „připrav pole“ pole při provedení vynuluje. První prvek
+  má index 1. Mimo rozsah nebo pro necelý index čtení vrátí 0 a zápis nic
+  nezmění. Pole lze vyplnit nebo z něj vypočítat součet, průměr, minimum
+  a maximum. Ukázka `?preset=pole` zobrazí průměr hodnot 2, 4 a 9 na OLED.
 - Návrat do jednoduchého režimu obnoví RED a základní kategorie bez smazání bloků.
   Opětovné otevření pokročilého režimu obnoví předchozí pro nastavení a desku.
   Import univerzálního/pokročilého projektu otevře odpovídající režim.
