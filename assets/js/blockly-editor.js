@@ -370,6 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return {
       leds,
       buttons,
+      random: types.has("math_random_int"),
       servo: types.has("shieldio_servo") || types.has("shieldio_servo_slow"),
       servoSlow: types.has("shieldio_servo_slow"),
       buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds"),
@@ -386,6 +387,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const helpers = [];
     const setup = [];
 
+    if (features.random) {
+      setup.push("randomSeed((unsigned long)analogRead(A0) ^ micros());");
+      helpers.push(`long shieldioRandomInt(long a, long b) {
+  if (a > b) { long t = a; a = b; b = t; }
+  if (a == b) return a;
+  if (b == 2147483647L) return random(a, b);
+  return random(a, b + 1);
+}`);
+    }
     if (features.servo) {
       includes.push("#include <Servo.h>");
       defines.push("#define SERVO_PIN 9");
