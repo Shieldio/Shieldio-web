@@ -210,3 +210,12 @@
   .creative-desktop-save { display: none !important; }
   .creative-editor-actions:not(:has(.creative-panel-toggle, a, .creative-edit-status:not(:empty))) { display: none; }
 }
+
+/* Shared inspiration brief in the editor and library. */
+.creative-idea-brief { display: grid; gap: .85rem; margin: 1rem 0; min-width: 0; }
+.creative-idea-section h3 { font-size: 1rem; margin: 0 0 .35rem; }
+.creative-idea-section p { margin: 0; }
+.creative-idea-brief ul, .creative-idea-brief ol { margin: .25rem 0; padding-inline-start: 1.25rem; }
+.creative-idea-brief li + li { margin-top: .35rem; }
+.creative-panel .creative-idea-section { border-top: 1px solid var(--line); padding-top: .7rem; }
+.creative-panel .creative-idea-brief { gap: .7rem; overflow-wrap: anywhere; }
