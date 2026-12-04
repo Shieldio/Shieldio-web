@@ -1,5 +1,6 @@
 .git
 .github
+.gitleaksignore
 .codex
 .wrangler
 .DS_Store
