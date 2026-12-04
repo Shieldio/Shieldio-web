@@ -139,6 +139,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // working starter program for that specific project, instead of a blank canvas
   const presetNumber = value => ({type:"math_number",fields:{NUM:value}});
   const presetCompare = (operator,limit) => ({type:"logic_compare",fields:{OP:operator},inputs:{A:{block:{type:"shieldio_distance"}},B:{shadow:presetNumber(limit)}}});
+  const presetMath = (operator, left, right) => ({
+    type: "math_arithmetic", fields: {OP: operator}, inputs: {A: {block: left}, B: {block: right}},
+  });
+  const presetWait = seconds => ({
+    type: "shieldio_wait_seconds", inputs: {SECONDS: {shadow: presetNumber(seconds)}},
+  });
   function presetBlock(ws, state) {
     const block = Blockly.serialization.blocks.append(state, ws);
     return block;
@@ -244,6 +250,52 @@ document.addEventListener("DOMContentLoaded", () => {
       }, next:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(0.06)}}}}});
       loop.getInput("LOOP").connection.connect(decision.previousConnection);
     },
+    casovac(ws, loop) {
+      const en = document.documentElement.lang === "en";
+      const start = ws.getVariableMap().createVariable(en ? "Start time" : "Čas začátku");
+      const fields = {VAR: {id: start.getId()}};
+      const readStart = {type: "variables_get", fields};
+      const saveStart = value => ({type: "variables_set", fields, inputs: {VALUE: {block: value}}});
+      const time = {type: "arduino_millis"};
+      const isIdle = {type: "logic_compare", fields: {OP: "LT"}, inputs: {
+        A: {block: readStart}, B: {shadow: presetNumber(0)},
+      }};
+      const isNear = {type: "logic_operation", fields: {OP: "AND"}, inputs: {
+        A: {block: {type: "shieldio_distance_valid"}}, B: {block: presetCompare("LT", 15)},
+      }};
+      const elapsed = presetMath("DIVIDE", presetMath("MINUS", time, readStart), presetNumber(1000));
+      const init = presetBlock(ws, {...saveStart(presetNumber(-1)), next: {block: {
+        type: "shieldio_oled_text", fields: {TEXT: en ? "Move hand closer" : "Pribliz ruku"},
+      }}});
+      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      const decision = presetBlock(ws, {
+        type: "shieldio_if_else", inputs: {
+          IF0: {block: isNear},
+          DO0: {block: {type: "shieldio_if", inputs: {IF0: {block: isIdle}, DO0: {block: saveStart(time)}},
+            next: {block: {type: "shieldio_oled_print", inputs: {TEXT: {block: elapsed}}}}}},
+          ELSE: {block: saveStart(presetNumber(-1))},
+        },
+        next: {block: presetWait(0.1)},
+      });
+      loop.getInput("LOOP").connection.connect(decision.previousConnection);
+    },
+    theremin(ws, loop) {
+      const inRange = {type: "logic_operation", fields: {OP: "AND"}, inputs: {
+        A: {block: presetCompare("GTE", 5)}, B: {block: presetCompare("LTE", 40)},
+      }};
+      const frequency = presetMath("MINUS", presetNumber(1000),
+        presetMath("MULTIPLY", presetNumber(15), {type: "shieldio_distance"}));
+      const decision = presetBlock(ws, {
+        type: "shieldio_if", inputs: {
+          IF0: {block: inRange},
+          DO0: {block: {type: "shieldio_buzzer_seconds", inputs: {
+            FREQ: {block: frequency}, SECONDS: {shadow: presetNumber(0.06)},
+          }}},
+        },
+        next: {block: presetWait(0.06)},
+      });
+      loop.getInput("LOOP").connection.connect(decision.previousConnection);
+    },
     parkovani(ws, loop) {
       const led = (color,state,next) => ({type:"shieldio_led",fields:{COLOR:color,STATE:state},...(next?{next:{block:next}}:{})});
       const both = (red,green) => led("LED_RED",red,led("LED_GREEN",green));
@@ -280,9 +332,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const profileSelect = document.getElementById("blockProfileSelect");
   const moduleSelect = document.getElementById("moduleSelect");
   const advancedToggle = document.getElementById("advancedBlocksToggle");
-  const proPreset = presetId === "pole" || presetId === "kostka";
+  const proPreset = presetId === "pole" || presetId === "kostka" || presetId === "casovac";
   let experienceMode = proPreset ? "pro" : "simple";
-  let proSettings = {profile:"red", advanced:false};
+  advancedToggle.checked = presetId === "casovac";
+  let proSettings = {profile:"red", advanced:advancedToggle.checked};
   let requestPro = proPreset;
 
   const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;

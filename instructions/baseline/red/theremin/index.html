@@ -85,19 +85,10 @@
 <section id="text-step-1"><h2>Krok 1: Připrav si součástky</h2>
 <p>Připrav položky ze seznamu součástek a vybavení.</p>
 </section>
-<section id="text-step-2"><h2>Krok 2: Připoj desku</h2>
-<p>Ultrazvukový senzor i bzučák jsou už na desce zapojené, nic navíc zapojovat nemusíš. Stačí desku připojit přes USB-C kabel k počítači.</p>
-<p><a href="../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg">Fotografie ke kroku 2: Připoj desku</a></p>
-<h3>Nejčastější chyby</h3>
-<ul>
-<li>Deska se v počítači vůbec neobjeví. Zkus jiný USB port.</li>
-<li>Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.</li>
-<li>Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.</li>
-</ul>
-</section>
-<section id="text-step-3"><h2>Krok 3: Zapoj ultrazvuk</h2>
+<section id="text-step-2"><h2>Krok 2: Zapoj ultrazvuk</h2>
+<p>Tento krok přeskoč, jestli je příslušný modul už osazený.</p>
 <p>Senzor HC-SR04 zapoj do konektoru označeného ULTRAZVUK na desce Shieldio RED. Před zasunutím bez napájení porovnej popisky napájení a signálů na modulu i desce. Bzučák je napájený přímo na desce, nic dalšího zapojovat nemusíš.</p>
-<p><a href="../../../../assets/images/red-build-clean/16-ultrazvuk.jpg">Fotografie ke kroku 3: Zapoj ultrazvuk</a></p>
+<p><a href="../../../../assets/images/red-build-clean/16-ultrazvuk.jpg">Fotografie ke kroku 2: Zapoj ultrazvuk</a></p>
 <h3>Nejčastější chyby</h3>
 <ul>
 <li>Senzor není zasunutý úplně. Zkontroluj, že sedí na doraz.</li>
@@ -105,9 +96,25 @@
 <li>Senzor je otočený. Vysílač a přijímač musí směřovat od desky ven.</li>
 </ul>
 </section>
+<section id="text-step-3"><h2>Krok 3: Připoj desku</h2>
+<p>Po kontrole modulů připoj Nano k počítači datovým USB-C kabelem. Otevři návod v Chrome nebo Edge na počítači.</p>
+<p><a href="../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg">Fotografie ke kroku 3: Připoj desku</a></p>
+<h3>Nejčastější chyby</h3>
+<ul>
+<li>Deska se v počítači vůbec neobjeví. Zkus jiný USB port.</li>
+<li>Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.</li>
+<li>Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.</li>
+</ul>
+</section>
 <section id="text-step-4"><h2>Krok 4: Nahraj program</h2>
-<p>Bloky pro RED jsou v kategoriích modulů; základní časování je v sekundách. Arduino C++, proměnné a sériový plotter otevře Pokročilý režim. <a href="/instructions/programovani/#rezimy">Aktuální přehled režimů editoru</a> · <a href="/instructions/programovani/#seriova-linka">Monitor a sériová linka</a>.</p>
-<p>Pro blokovou variantu zapni Pokročilý režim a Pokročilé bloky; použiješ Vzdálenost, Zvuk a Operátory. Frekvence je v Hz; základní blok délky tónu používá sekundy, pokročilý milisekundy. V editoru Shieldio opakovaně měř vzdálenost ruky, převeď rozsah například 5–40 cm na slyšitelnou frekvenci a tu pošli do bzučáku. Před nahráním rozhodni, zda má být bližší ruka vyšší, nebo nižší tón; při testu ověř oba krajní body rozsahu.</p>
+<p>Otevři připravený Theremin. V bloku Opakuj dokola najdi podmínku 5 až 40 cm a výpočet 1000 − 15 × vzdálenost. Výsledek v Hz řídí bzučák. Čím blíž je ruka, tím vyšší tón uslyšíš. Mimo vymezený rozsah a při výpadku echa program nový tón nezahraje.</p>
+<p><a href="/instructions/blokovy-editor.html?preset=theremin">Otevřít startovní program v editoru Shieldio</a></p>
+<ul>
+<li>Připoj osazenou RED k počítači datovým USB kabelem a otevři editor v Chrome nebo Edge na počítači.</li>
+<li>Klikni na Spustit na desce, vyber USB port desky RED a potvrď připojení.</li>
+<li>Počkej na hlášení Nahráno. Pak otevři další krok a vyzkoušej popsaný výsledek na desce.</li>
+</ul>
+<p><a href="/instructions/programovani/#rezimy">Podrobnosti k režimům editoru a nahrávání</a></p>
 <h3>Diagnostika</h3>
 <h4>Chyba: Není nalezen port</h4>
 <ul>
@@ -123,19 +130,19 @@
 </ul>
 </section>
 <section id="text-step-5"><h2>Krok 5: Vyzkoušej projekt</h2>
-<p>Pohybuj rukou nad ultrazvukovým senzorem. Mění bzučák výšku tónu podle vzdálenosti ruky?</p>
+<p>Po nahrání dej dlaň asi 30 cm před senzor. Pak ji přibliž na 10 cm. Tón při 10 cm má být vyšší. Vzdal dlaň nad 40 cm a zaměř senzor mimo blízké předměty. Bzučák má ztichnout.</p>
 <h3>Co dělat, když projekt nefunguje</h3>
-<p><strong>Otázka:</strong> Mění se výška tónu podle vzdálenosti ruky?</p>
+<p><strong>Otázka:</strong> Zvyšuje se tón při přiblížení ruky a ztichne po jejím oddálení?</p>
 <h4>Ne</h4>
-<p><strong>Otázka:</strong> Ozývá se z bzučáku vůbec nějaký zvuk?</p>
-<p><strong>Ano:</strong> Zvuk hraje, ale výška se neměnÍ. Zkontroluj v programu, že naměřenou vzdálenost mapuješ na frekvenci tónu.</p>
-<p><strong>Ne:</strong> Bzučák mlčí. Zkontroluj v editoru Shieldio, že nahrání skončilo bez chyby (krok 3).</p>
+<p><strong>Otázka:</strong> Ozývá se při vzdálenosti kolem 10 cm nějaký tón?</p>
+<p><strong>Ano:</strong> Vyzkoušej výrazně odlišné vzdálenosti 10 a 30 cm. V programu zkontroluj, že frekvence přebírá výsledek výpočtu a nemá pevnou hodnotu.</p>
+<p><strong>Ne:</strong> Ověř úspěšné nahrání. Drž dlaň kolmo k senzoru asi 10 cm daleko. Pokud je stále ticho, odpoj USB a zkontroluj VCC, TRIG, ECHO a GND ultrazvuku.</p>
 </section>
 </section>
 <section><h2>Vyzkoušej dál</h2>
 <ul>
 <li>Zkus nastavit vlastní rozsah tónů, od nejnižšího po nejvyšší, jaký chceš slyšet.</li>
-<li>Přidej podmínku, která ztiší nebo vypne tón, když je ruka moc daleko.</li>
+<li>Změň horní mez 40 cm na 30 cm a ověř, že při 35 cm bzučák ztichne.</li>
 </ul>
 </section>
 <p><a href="/instructions/programovani/">Jak nahrát program do RED</a></p>
@@ -171,7 +178,7 @@
 <script src="../../../../assets/js/search.js?v=20261104-interactions1"></script>
 <script src="../../../../assets/js/lang.js"></script>
 <script src="../../../../assets/js/site-chrome.js?v=20261103-unified"></script>
-<script src="../../../../assets/js/guide-data-theremin.js?v=20261113-materials1"></script>
-<script src="../../../../assets/js/guide-engine.js?v=20261113-materials1"></script>
+<script src="../../../../assets/js/guide-data-theremin.js?v=20261204-guides"></script>
+<script src="../../../../assets/js/guide-engine.js?v=20261204-guides"></script>
 </body>
 </html>

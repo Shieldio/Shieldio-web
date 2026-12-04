@@ -13,7 +13,7 @@ window.SHIELDIO_GUIDE = {
     learn: ["Ultrazvuk", "Měření času", "Podmínky", "OLED displej"],
     parentHref: "../index.html",
     parentLabel: "Zpět na výběr projektů RED",
-    editorHref: "/instructions/blokovy-editor.html",
+    editorHref: "/instructions/blokovy-editor.html?preset=casovac",
     programmingGuideHref: "/instructions/programovani/",
   },
 
@@ -125,22 +125,6 @@ window.SHIELDIO_GUIDE = {
       parts: ["shieldio-red", "arduino", "hcsr04", "oled", "usb"],
     },
     {
-      id: "connect",
-      title: "Připoj desku",
-      type: "wiring",
-      kit: "assembled",
-      photo: "../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg",
-      instructions: "Ultrazvukový <span class=\"term\" data-term=\"senzor\">senzor</span> i <span class=\"term\" data-term=\"oled\">OLED displej</span> jsou už na desce zapojené, nic navíc zapojovat nemusíš. Stačí desku připojit přes USB-C kabel k počítači.",
-      troubleshoot: {
-        title: "Nejčastější chyby",
-        items: [
-          "Deska se v počítači vůbec neobjeví. Zkus jiný USB port.",
-          "Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.",
-          "Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.",
-        ],
-      },
-    },
-    {
       id: "connect-hcsr04",
       title: "Zapoj <span class=\"term\" data-term=\"ultrazvuk\">ultrazvuk</span>",
       type: "wiring",
@@ -173,11 +157,26 @@ window.SHIELDIO_GUIDE = {
       },
     },
     {
+      id: "connect",
+      title: "Připoj desku",
+      type: "wiring",
+      photo: "../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg",
+      instructions: {"cs": "Po kontrole modulů připoj Nano k počítači datovým USB-C kabelem. Otevři návod v Chrome nebo Edge na počítači.", "en": "After checking the modules, connect the Nano to your computer with a USB-C data cable. Open the guide in Chrome or Edge on a computer."},
+      troubleshoot: {
+        title: "Nejčastější chyby",
+        items: [
+          "Deska se v počítači vůbec neobjeví. Zkus jiný USB port.",
+          "Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.",
+          "Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.",
+        ],
+      },
+    },
+    {
       id: "upload",
       title: "Nahraj program",
       type: "upload",
       screenshot: null,
-      instructions: {"cs": "Pro blokovou variantu zapni Pokročilý režim a Pokročilé bloky; použiješ Vzdálenost, Proměnné a Displej. Blok čas od startu vrací milisekundy; výsledek v sekundách získáš vydělením rozdílu 1000. V editoru Shieldio sestav program, který při přiblížení ruky pod zvolený práh spustí měření času a výsledek zobrazí na OLED. Předem si určete, zda druhé přiblížení čas zastaví, nebo zda se měří do oddálení ruky; obě varianty jsou možné, ale třída musí testovat stejnou.", "en": "For the block version, enable Advanced mode and Advanced blocks; use Distance, Variables and Display. Time since startup is in milliseconds; divide the time difference by 1000 for seconds. Build a sketch that starts timing when a hand crosses your chosen distance threshold and displays the result on OLED. Decide whether the next approach or moving away stops timing, then test the same rule."},
+      instructions: {"cs": "Otevři připravený Časovač. V bloku Opakuj dokola najdi podmínku pro vzdálenost pod 15 cm. Při prvním přiblížení si proměnná Čas začátku uloží čas v milisekundách. Dokud je ruka blízko, OLED ukazuje uplynulý čas v sekundách. Při oddálení nebo výpadku echa zůstane poslední údaj na displeji. Další přiblížení spustí nové měření.", "en": "Open the Timer starter. In the main loop, find the distance condition below 15 cm. As your hand approaches, Start time records the current time in milliseconds. While your hand stays close, the OLED shows elapsed seconds. Moving away or losing the echo leaves the last value on screen. The next approach starts a new measurement."},
       diagnostics: [
         {
           title: "Chyba: Není nalezen port",
@@ -201,13 +200,13 @@ window.SHIELDIO_GUIDE = {
       id: "test",
       title: "Vyzkoušej projekt",
       type: "diagnostic-tree",
-      instructions: "Zakryj rukou ultrazvukový senzor na desce. Spustí se na displeji odpočítávání nebo měření času?",
+      instructions: {"cs": "Po nahrání má OLED zobrazit výzvu k přiblížení. Dej dlaň asi 10 cm před senzor a drž ji v klidu přibližně 3 sekundy. Číslo má růst. Odsuň dlaň alespoň na 20 cm. Číslo se má zastavit. Přibliž dlaň znovu a ověř, že čas začne od nuly.", "en": "After uploading, the OLED should ask you to move your hand closer. Hold your palm about 10 cm from the sensor for around 3 seconds. The number should increase. Move your hand at least 20 cm away and check that the number stops. Move closer again and check that timing starts from zero."},
       tree: {
-        question: "Spustí se časovač na displeji, když zakryješ senzor?",
+        question: {"cs": "Roste a zastavuje se údaj na displeji podle polohy ruky?", "en": "Does the display count and stop according to hand position?"},
         no: {
-          question: "Mění se aspoň číslo vzdálenosti na displeji, i když se časovač nespustí?",
-          noResult: "Senzor asi neměří. Zkontroluj v editoru Shieldio, že nahrání skončilo bez chyby (krok 3).",
-          yesResult: "Vzdálenost se měří správně, ale časovač se nespouští. Zkontroluj v programu podmínku, při jaké vzdálenosti (v cm) se má časovač spustit.",
+          question: {"cs": "Objeví se po nahrání na displeji výzva k přiblížení?", "en": "Does the OLED ask you to move your hand closer after uploading?"},
+          noResult: {"cs": "Pokud OLED zůstává prázdný, ověř úspěšné nahrání a potom bez napájení zkontroluj zapojení OLED podle popisků.", "en": "If the OLED stays blank, confirm the upload succeeded, then disconnect USB and check the OLED connections against the labels."},
+          yesResult: {"cs": "Drž dlaň kolmo k senzoru asi 10 cm daleko. Pokud se čas nepohne, odpoj USB a zkontroluj VCC, TRIG, ECHO a GND ultrazvuku.", "en": "Hold your palm about 10 cm straight in front of the sensor. If the timer does not start, disconnect USB and check VCC, TRIG, ECHO and GND on the ultrasonic sensor."},
         },
       },
     },

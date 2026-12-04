@@ -90,7 +90,7 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
     first_programming: { cs: "Režimy editoru, bloky a nahrávání", en: "Editor modes, blocks and uploading" },
     open_blocks_editor: { cs: "Otevřít v editoru Shieldio", en: "Open in the Shieldio editor" },
     editor_modes: { cs: "Bloky najdeš pod Shieldio RED v kategoriích modulů. Základní čekání a délka tónu jsou v sekundách. Pro vlastní C++, proměnné, výběr Uno/Nano a sériový plotter zapni Pokročilý režim.", en: "Find blocks in the module categories under Shieldio RED. Basic waits and tone durations use seconds. Enable Advanced mode for custom C++, variables, Uno/Nano selection and serial plotting." },
-    upload_next: { cs: "V editoru zvol Spustit na desce a vyber připojenou RED. Po zprávě Nahráno se vrať sem a vyzkoušej výsledek. Samotná kontrola programu nestačí.", en: "In the editor, choose Run on board and select the connected RED. After Uploaded, return here and test the result. Checking alone is not enough." },
+    upload_next: { cs: "Připoj osazenou RED datovým USB kabelem. V Chrome nebo Edge na počítači otevři editor, klikni na Spustit na desce a vyber USB port desky. Po zprávě Nahráno se vrať sem a vyzkoušej výsledek.", en: "Connect the assembled RED with a USB data cable. Open the editor in Chrome or Edge on a computer, click Run on board and select the USB port. After Uploaded, return here and test the result." },
     open_project: { cs: "Otevřít projekt", en: "Open project" },
     arduino_code_soon: { cs: "V editoru Shieldio najdeš bloky v kategoriích pod označením Shieldio RED. Pro náhled kódu a vlastní Arduino C++ zapni Pokročilý režim.", en: "Find blocks in the categories under Shieldio RED. Enable Advanced mode to view the generated code or write Arduino C++." },
     done_result_alt: { cs: "Hotový výsledek", en: "Finished result" },
@@ -544,7 +544,8 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
       ${content.instructions ? `<p class="guide-instructions">${t(content.instructions)}</p>` : ""}
       ${actionArea}
       ${tier === "red" ? `<p class="guide-instructions">${ui("editor_modes")}</p>` : ""}
-      <p class="guide-instructions">${DATA.assembly ? (state.uiLang === "en" ? "Continue in the editor with the project adviser. You can reopen board assembly there without changing your program. Use Run on board to upload, then compare the result with the checkpoints." : "Pokračuj v editoru podle rádce projektu. Osazení tam znovu otevřeš bez změny programu. Tlačítkem Spustit na desce nahraj program a porovnej výsledek s checkpointy.") : ui("upload_next")}</p>
+      ${tier === "red" ? `<p class="guide-instructions">${ui("upload_next")}</p>` : ""}
+      ${DATA.assembly ? `<p class="guide-instructions">${state.uiLang === "en" ? "Continue in the editor with the project adviser. You can reopen board assembly there without changing your program. Compare the result with the checkpoints." : "Pokračuj v editoru podle rádce projektu. Osazení tam znovu otevřeš bez změny programu. Výsledek porovnej s kontrolními body."}</p>` : ""}
       ${programmingHelp}
       <div class="guide-step-actions" style="margin-top:24px;">
         <button type="button" class="btn btn-primary" data-action="ok">${ui("program_uploaded")}</button>
@@ -589,7 +590,7 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
   function renderDiagnosticTree(step) {
     return `
       <p class="guide-instructions">${t(step.instructions)}</p>
-      <div class="guide-step-actions" data-role="root-actions">
+      <div class="guide-step-actions">
         <button type="button" class="btn btn-primary" data-action="ok">${ui("tree_done")}</button>
         <button type="button" class="btn btn-ghost" data-action="fail">${ui("tree_need_help")}</button>
       </div>
@@ -600,7 +601,6 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
   function wireDiagnosticTree(container, step) {
     container.querySelector('[data-action="ok"]').addEventListener("click", () => advance());
     container.querySelector('[data-action="fail"]').addEventListener("click", () => {
-      container.querySelector('[data-role="root-actions"]').hidden = true;
       const slot = container.querySelector(".guide-tree-slot");
       renderTreeStep(slot, step.tree);
     });

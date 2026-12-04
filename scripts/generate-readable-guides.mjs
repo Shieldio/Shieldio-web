@@ -93,9 +93,10 @@ function partList(guide) {
   }
   return out + "</ul></section>\n";
 }
-function stepSection(step, index) {
+function stepSection(step, index, meta) {
   let out = `<section id="text-step-${index + 1}"><h2>Krok ${index + 1}: ${safe(step.title)}</h2>\n`;
-  if (step.type === "upload") out += '<p>Bloky pro RED jsou v kategoriích modulů; základní časování je v sekundách. Arduino C++, proměnné a sériový plotter otevře Pokročilý režim. <a href="/instructions/programovani/#rezimy">Aktuální přehled režimů editoru</a> · <a href="/instructions/programovani/#seriova-linka">Monitor a sériová linka</a>.</p>\n';
+  if (step.kit === "unassembled") out += paragraph("Tento krok přeskoč, jestli je příslušný modul už osazený.");
+  if (step.kit === "assembled") out += paragraph("Tento krok platí pro už sestavenou desku.");
   if (step.type === "parts-check") out += paragraph("Připrav položky ze seznamu součástek a vybavení.");
   out += paragraph(step.instructions);
   if (step.warning) out += paragraph(step.warning, "Upozornění:");
@@ -105,6 +106,20 @@ function stepSection(step, index) {
     const label = `Fotografie ke kroku ${index + 1}: ${plain(step.title)}`;
     out += `<p><a href="${escapeHtml(step.photo)}">${escapeHtml(label)}</a></p>\n`;
   }
+  if (step.type === "upload") {
+    const editorHref = step.blocksEditorHref || meta.editorHref;
+    if (editorHref) {
+      out += `<p><a href="${escapeHtml(editorHref)}">Otevřít startovní program v editoru Shieldio</a></p>\n`;
+    }
+    out += list([
+      "Připoj osazenou RED k počítači datovým USB kabelem a otevři editor v Chrome nebo Edge na počítači.",
+      "Klikni na Spustit na desce, vyber USB port desky RED a potvrď připojení.",
+      "Počkej na hlášení Nahráno. Pak otevři další krok a vyzkoušej popsaný výsledek na desce.",
+    ]);
+    if (meta.programmingGuideHref) {
+      out += `<p><a href="${escapeHtml(meta.programmingGuideHref)}#rezimy">Podrobnosti k režimům editoru a nahrávání</a></p>\n`;
+    }
+  }
   if (step.troubleshoot?.items?.length) {
     out += `<h3>${safe(step.troubleshoot.title || "Možné problémy")}</h3>\n${list(step.troubleshoot.items)}`;
   }
@@ -112,9 +127,6 @@ function stepSection(step, index) {
   if (step.arduino?.note) out += paragraph(step.arduino.note, "Arduino C++:");
   if (step.arduino?.diagnostics?.length) {
     out += `<h3>Diagnostika nahrávání</h3>\n${diagnostics(step.arduino.diagnostics)}`;
-  }
-  if (step.blocksEditorHref) {
-    out += `<p><a href="${escapeHtml(step.blocksEditorHref)}">Otevřít startovní program v editoru Shieldio</a></p>\n`;
   }
   if (step.tree) out += `<h3>Co dělat, když projekt nefunguje</h3>\n${troubleTree(step.tree)}`;
   return out + "</section>\n";
@@ -135,7 +147,7 @@ export function renderReadableGuide(guide) {
   }
   out += partList(guide);
   out += '<section aria-label="Postup krok za krokem">\n';
-  guide.steps.forEach((step, i) => { out += stepSection(step, i); });
+  guide.steps.forEach((step, i) => { out += stepSection(step, i, guide.meta); });
   out += "</section>\n";
   if (guide.next?.tryDifferent?.length) {
     out += "<section><h2>Vyzkoušej dál</h2>\n";

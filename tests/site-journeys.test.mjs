@@ -10,7 +10,7 @@ for(const id of ['zavora','parkovaci-asistent','casovac','theremin']){
  const source=await fs.readFile(new URL(`../assets/js/guide-data-${id}.js`,import.meta.url),'utf8');
  for(const lang of ['cs','en'])for(const mode of ['blocks','arduino']){
   const dom=new JSDOM(html,{url:`https://shieldio.cz/instructions/baseline/red/${id}/`,runScripts:'outside-only'});
-  const w=dom.window;w.scrollTo=()=>{};w.eval(source);
+  const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.eval(source);
   const data=w.SHIELDIO_GUIDE;
   const steps=data.steps.filter(step=>!step.kit || step.kit==='assembled');
   const upload=steps.findIndex(step=>step.type==='upload');assert.ok(upload>=0,id);
@@ -21,10 +21,17 @@ for(const id of ['zavora','parkovaci-asistent','casovac','theremin']){
   const links=[...root.querySelectorAll('a')];
   const editor=links.find(link=>new URL(link.href).pathname==='/instructions/blokovy-editor.html');assert.ok(editor,`${id} ${lang} ${mode} opens the editor`);
   assert.equal(new URL(editor.href).origin,'https://shieldio.cz');
+  assert.equal(new URL(editor.href).searchParams.get('preset'),id==='parkovaci-asistent'?'parkovani':id);
   assert.ok(links.some(link=>new URL(link.href).pathname==='/instructions/programovani/'));
   assert.ok(!links.some(link=>/mblock\.cc|\/instructions\/mblock/.test(link.href)));
   root.querySelector('[data-action="fail"]').click();
   assert.ok(!/mBlock|Arduino IDE/.test(root.textContent),`${id}: diagnostics use the same editor as the action`);
+  root.querySelector('[data-action="ok"]').click();
+  root.querySelector('[data-action="fail"]').click();
+  root.querySelector('.guide-tree-no').click();
+  assert.ok(!root.querySelector('[data-action="ok"]').closest('[hidden]'), 'Project can be completed after consulting diagnostics');
+  root.querySelector('[data-action="ok"]').click();
+  assert.match(root.textContent,lang==='en'?/The project is done/:/Projekt je hotový/);
   dom.window.close();
  }
 }

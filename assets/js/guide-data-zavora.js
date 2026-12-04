@@ -264,14 +264,14 @@ window.SHIELDIO_GUIDE = {
     {
       id: "oled",
       title: {
-        cs: "Zapoj <span class=\"term\" data-term=\"oled\">displej</span>",
-        en: "Connect the <span class=\"term\" data-term=\"oled\">display</span>",
+        cs: "Zkontroluj <span class=\"term\" data-term=\"oled\">displej</span> a připoj desku",
+        en: "Check the <span class=\"term\" data-term=\"oled\">display</span> and connect the board",
       },
       type: "wiring",
       photo: "../../../../assets/images/red-build-clean/17-oled-displej.jpg",
       instructions: {
-        cs: "OLED <span class=\"term\" data-term=\"oled\">displej</span> zapoj do konektoru označeného <b>OLED</b> na desce Shieldio RED. Před zasunutím bez napájení porovnej označení GND, VCC a signálů na modulu i desce. Co přesně se na něm zobrazí, záleží na programu, který si napíšeš.",
-        en: "Plug the OLED <span class=\"term\" data-term=\"oled\">display</span> into the connector labeled <b>OLED</b> on the Shieldio RED board. Disconnect power and match the power and signal labels on the module and board. What exactly shows up on it depends on the program you write.",
+        cs: "OLED <span class=\"term\" data-term=\"oled\">displej</span> zapoj do konektoru označeného <b>OLED</b> na desce Shieldio RED. Před zasunutím bez napájení porovnej označení GND, VCC a signálů na modulu i desce. OLED je v základním projektu volitelný. Pokud chceš nejdřív vyzkoušet jen pohyb serva, displej můžeš vynechat. Až budou moduly zapojené, připoj Nano k počítači datovým USB-C kabelem.",
+        en: "Plug the OLED <span class=\"term\" data-term=\"oled\">display</span> into the connector labeled <b>OLED</b> on the Shieldio RED board. Disconnect power and match the power and signal labels on the module and board. OLED is optional in the starter project. You can leave the display disconnected if you want to test the servo first. Once the modules are in place, connect the Nano to your computer with a USB-C data cable.",
       },
       troubleshoot: {
         title: { cs: "Nejčastější chyby", en: "Common mistakes" },

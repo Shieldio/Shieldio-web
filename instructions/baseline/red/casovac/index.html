@@ -86,19 +86,10 @@
 <section id="text-step-1"><h2>Krok 1: Připrav si součástky</h2>
 <p>Připrav položky ze seznamu součástek a vybavení.</p>
 </section>
-<section id="text-step-2"><h2>Krok 2: Připoj desku</h2>
-<p>Ultrazvukový senzor i OLED displej jsou už na desce zapojené, nic navíc zapojovat nemusíš. Stačí desku připojit přes USB-C kabel k počítači.</p>
-<p><a href="../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg">Fotografie ke kroku 2: Připoj desku</a></p>
-<h3>Nejčastější chyby</h3>
-<ul>
-<li>Deska se v počítači vůbec neobjeví. Zkus jiný USB port.</li>
-<li>Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.</li>
-<li>Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.</li>
-</ul>
-</section>
-<section id="text-step-3"><h2>Krok 3: Zapoj ultrazvuk</h2>
+<section id="text-step-2"><h2>Krok 2: Zapoj ultrazvuk</h2>
+<p>Tento krok přeskoč, jestli je příslušný modul už osazený.</p>
 <p>Senzor HC-SR04 zapoj do konektoru označeného ULTRAZVUK na desce Shieldio RED. Před zasunutím bez napájení porovnej popisky napájení a signálů na modulu i desce.</p>
-<p><a href="../../../../assets/images/red-build-clean/16-ultrazvuk.jpg">Fotografie ke kroku 3: Zapoj ultrazvuk</a></p>
+<p><a href="../../../../assets/images/red-build-clean/16-ultrazvuk.jpg">Fotografie ke kroku 2: Zapoj ultrazvuk</a></p>
 <h3>Nejčastější chyby</h3>
 <ul>
 <li>Senzor není zasunutý úplně. Zkontroluj, že sedí na doraz.</li>
@@ -106,9 +97,10 @@
 <li>Senzor je otočený. Vysílač a přijímač musí směřovat od desky ven.</li>
 </ul>
 </section>
-<section id="text-step-4"><h2>Krok 4: Zapoj displej</h2>
+<section id="text-step-3"><h2>Krok 3: Zapoj displej</h2>
+<p>Tento krok přeskoč, jestli je příslušný modul už osazený.</p>
 <p>OLED displej zapoj do konektoru označeného OLED na desce Shieldio RED. Před zasunutím bez napájení porovnej popisky napájení a signálů na modulu i desce. Program na něj bude vypisovat naměřený čas.</p>
-<p><a href="../../../../assets/images/red-build-clean/17-oled-displej.jpg">Fotografie ke kroku 4: Zapoj displej</a></p>
+<p><a href="../../../../assets/images/red-build-clean/17-oled-displej.jpg">Fotografie ke kroku 3: Zapoj displej</a></p>
 <h3>Nejčastější chyby</h3>
 <ul>
 <li>Displej se vůbec nerozsvítí. Zkontroluj, že je zasunutý na doraz v konektoru OLED.</li>
@@ -116,9 +108,25 @@
 <li>Displej je zasunutý v jiném konektoru. Zkontroluj popisek OLED na desce.</li>
 </ul>
 </section>
+<section id="text-step-4"><h2>Krok 4: Připoj desku</h2>
+<p>Po kontrole modulů připoj Nano k počítači datovým USB-C kabelem. Otevři návod v Chrome nebo Edge na počítači.</p>
+<p><a href="../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg">Fotografie ke kroku 4: Připoj desku</a></p>
+<h3>Nejčastější chyby</h3>
+<ul>
+<li>Deska se v počítači vůbec neobjeví. Zkus jiný USB port.</li>
+<li>Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.</li>
+<li>Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.</li>
+</ul>
+</section>
 <section id="text-step-5"><h2>Krok 5: Nahraj program</h2>
-<p>Bloky pro RED jsou v kategoriích modulů; základní časování je v sekundách. Arduino C++, proměnné a sériový plotter otevře Pokročilý režim. <a href="/instructions/programovani/#rezimy">Aktuální přehled režimů editoru</a> · <a href="/instructions/programovani/#seriova-linka">Monitor a sériová linka</a>.</p>
-<p>Pro blokovou variantu zapni Pokročilý režim a Pokročilé bloky; použiješ Vzdálenost, Proměnné a Displej. Blok čas od startu vrací milisekundy; výsledek v sekundách získáš vydělením rozdílu 1000. V editoru Shieldio sestav program, který při přiblížení ruky pod zvolený práh spustí měření času a výsledek zobrazí na OLED. Předem si určete, zda druhé přiblížení čas zastaví, nebo zda se měří do oddálení ruky; obě varianty jsou možné, ale třída musí testovat stejnou.</p>
+<p>Otevři připravený Časovač. V bloku Opakuj dokola najdi podmínku pro vzdálenost pod 15 cm. Při prvním přiblížení si proměnná Čas začátku uloží čas v milisekundách. Dokud je ruka blízko, OLED ukazuje uplynulý čas v sekundách. Při oddálení nebo výpadku echa zůstane poslední údaj na displeji. Další přiblížení spustí nové měření.</p>
+<p><a href="/instructions/blokovy-editor.html?preset=casovac">Otevřít startovní program v editoru Shieldio</a></p>
+<ul>
+<li>Připoj osazenou RED k počítači datovým USB kabelem a otevři editor v Chrome nebo Edge na počítači.</li>
+<li>Klikni na Spustit na desce, vyber USB port desky RED a potvrď připojení.</li>
+<li>Počkej na hlášení Nahráno. Pak otevři další krok a vyzkoušej popsaný výsledek na desce.</li>
+</ul>
+<p><a href="/instructions/programovani/#rezimy">Podrobnosti k režimům editoru a nahrávání</a></p>
 <h3>Diagnostika</h3>
 <h4>Chyba: Není nalezen port</h4>
 <ul>
@@ -134,13 +142,13 @@
 </ul>
 </section>
 <section id="text-step-6"><h2>Krok 6: Vyzkoušej projekt</h2>
-<p>Zakryj rukou ultrazvukový senzor na desce. Spustí se na displeji odpočítávání nebo měření času?</p>
+<p>Po nahrání má OLED zobrazit výzvu k přiblížení. Dej dlaň asi 10 cm před senzor a drž ji v klidu přibližně 3 sekundy. Číslo má růst. Odsuň dlaň alespoň na 20 cm. Číslo se má zastavit. Přibliž dlaň znovu a ověř, že čas začne od nuly.</p>
 <h3>Co dělat, když projekt nefunguje</h3>
-<p><strong>Otázka:</strong> Spustí se časovač na displeji, když zakryješ senzor?</p>
+<p><strong>Otázka:</strong> Roste a zastavuje se údaj na displeji podle polohy ruky?</p>
 <h4>Ne</h4>
-<p><strong>Otázka:</strong> Mění se aspoň číslo vzdálenosti na displeji, i když se časovač nespustí?</p>
-<p><strong>Ano:</strong> Vzdálenost se měří správně, ale časovač se nespouští. Zkontroluj v programu podmínku, při jaké vzdálenosti (v cm) se má časovač spustit.</p>
-<p><strong>Ne:</strong> Senzor asi neměří. Zkontroluj v editoru Shieldio, že nahrání skončilo bez chyby (krok 3).</p>
+<p><strong>Otázka:</strong> Objeví se po nahrání na displeji výzva k přiblížení?</p>
+<p><strong>Ano:</strong> Drž dlaň kolmo k senzoru asi 10 cm daleko. Pokud se čas nepohne, odpoj USB a zkontroluj VCC, TRIG, ECHO a GND ultrazvuku.</p>
+<p><strong>Ne:</strong> Pokud OLED zůstává prázdný, ověř úspěšné nahrání a potom bez napájení zkontroluj zapojení OLED podle popisků.</p>
 </section>
 </section>
 <section><h2>Vyzkoušej dál</h2>
@@ -182,7 +190,7 @@
 <script src="../../../../assets/js/search.js?v=20261104-interactions1"></script>
 <script src="../../../../assets/js/lang.js"></script>
 <script src="../../../../assets/js/site-chrome.js?v=20261103-unified"></script>
-<script src="../../../../assets/js/guide-data-casovac.js?v=20261113-materials1"></script>
-<script src="../../../../assets/js/guide-engine.js?v=20261113-materials1"></script>
+<script src="../../../../assets/js/guide-data-casovac.js?v=20261204-guides"></script>
+<script src="../../../../assets/js/guide-engine.js?v=20261204-guides"></script>
 </body>
 </html>

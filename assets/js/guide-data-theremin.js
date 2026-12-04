@@ -13,7 +13,7 @@ window.SHIELDIO_GUIDE = {
     learn: ["Ultrazvuk", "Bzučák", "Mapování hodnot", "Zvuk"],
     parentHref: "../index.html",
     parentLabel: "Zpět na výběr projektů RED",
-    editorHref: "/instructions/blokovy-editor.html",
+    editorHref: "/instructions/blokovy-editor.html?preset=theremin",
     programmingGuideHref: "/instructions/programovani/",
   },
 
@@ -116,22 +116,6 @@ window.SHIELDIO_GUIDE = {
       parts: ["shieldio-red", "arduino", "hcsr04", "usb"],
     },
     {
-      id: "connect",
-      title: "Připoj desku",
-      type: "wiring",
-      kit: "assembled",
-      photo: "../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg",
-      instructions: "Ultrazvukový <span class=\"term\" data-term=\"senzor\">senzor</span> i <span class=\"term\" data-term=\"bzucak\">bzučák</span> jsou už na desce zapojené, nic navíc zapojovat nemusíš. Stačí desku připojit přes USB-C kabel k počítači.",
-      troubleshoot: {
-        title: "Nejčastější chyby",
-        items: [
-          "Deska se v počítači vůbec neobjeví. Zkus jiný USB port.",
-          "Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.",
-          "Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.",
-        ],
-      },
-    },
-    {
       id: "connect-hcsr04",
       title: "Zapoj <span class=\"term\" data-term=\"ultrazvuk\">ultrazvuk</span>",
       type: "wiring",
@@ -148,11 +132,26 @@ window.SHIELDIO_GUIDE = {
       },
     },
     {
+      id: "connect",
+      title: "Připoj desku",
+      type: "wiring",
+      photo: "../../../../assets/images/red-build-clean/15-usb-a-usb-c-kabel.jpg",
+      instructions: {"cs": "Po kontrole modulů připoj Nano k počítači datovým USB-C kabelem. Otevři návod v Chrome nebo Edge na počítači.", "en": "After checking the modules, connect the Nano to your computer with a USB-C data cable. Open the guide in Chrome or Edge on a computer."},
+      troubleshoot: {
+        title: "Nejčastější chyby",
+        items: [
+          "Deska se v počítači vůbec neobjeví. Zkus jiný USB port.",
+          "Kabel je jen nabíjecí a nepřenáší data. Zkus jiný USB-C kabel.",
+          "Deska je připojená, ale nic se neděje. Zkontroluj v editoru Shieldio, že je vybraná správná deska.",
+        ],
+      },
+    },
+    {
       id: "upload",
       title: "Nahraj program",
       type: "upload",
       screenshot: null,
-      instructions: {"cs": "Pro blokovou variantu zapni Pokročilý režim a Pokročilé bloky; použiješ Vzdálenost, Zvuk a Operátory. Frekvence je v Hz; základní blok délky tónu používá sekundy, pokročilý milisekundy. V editoru Shieldio opakovaně měř vzdálenost ruky, převeď rozsah například 5–40 cm na slyšitelnou frekvenci a tu pošli do bzučáku. Před nahráním rozhodni, zda má být bližší ruka vyšší, nebo nižší tón; při testu ověř oba krajní body rozsahu.", "en": "For the block version, enable Advanced mode and Advanced blocks; use Distance, Sound and Operators. Frequency is in Hz; basic tone duration uses seconds and advanced duration uses milliseconds. Repeatedly measure hand distance, map a range such as 5–40 cm to an audible frequency and play it on the buzzer. Choose which end gives the higher tone, then test both ends."},
+      instructions: {"cs": "Otevři připravený Theremin. V bloku Opakuj dokola najdi podmínku 5 až 40 cm a výpočet 1000 − 15 × vzdálenost. Výsledek v Hz řídí bzučák. Čím blíž je ruka, tím vyšší tón uslyšíš. Mimo vymezený rozsah a při výpadku echa program nový tón nezahraje.", "en": "Open the Theremin starter. In the main loop, find the 5–40 cm range check and the calculation 1000 − 15 × distance. The result in Hz controls the buzzer. A closer hand produces a higher tone. Outside the range or when there is no echo, the program plays no new tone."},
       diagnostics: [
         {
           title: "Chyba: Není nalezen port",
@@ -176,13 +175,13 @@ window.SHIELDIO_GUIDE = {
       id: "test",
       title: "Vyzkoušej projekt",
       type: "diagnostic-tree",
-      instructions: "Pohybuj rukou nad ultrazvukovým senzorem. Mění bzučák výšku tónu podle vzdálenosti ruky?",
+      instructions: {"cs": "Po nahrání dej dlaň asi 30 cm před senzor. Pak ji přibliž na 10 cm. Tón při 10 cm má být vyšší. Vzdal dlaň nad 40 cm a zaměř senzor mimo blízké předměty. Bzučák má ztichnout.", "en": "After uploading, hold your palm about 30 cm in front of the sensor. Then move it to 10 cm. The tone should be higher at 10 cm. Move your palm beyond 40 cm and aim the sensor away from nearby objects. The buzzer should go quiet."},
       tree: {
-        question: "Mění se výška tónu podle vzdálenosti ruky?",
+        question: {"cs": "Zvyšuje se tón při přiblížení ruky a ztichne po jejím oddálení?", "en": "Does the pitch rise as you move closer and stop when you move away?"},
         no: {
-          question: "Ozývá se z bzučáku vůbec nějaký zvuk?",
-          noResult: "Bzučák mlčí. Zkontroluj v editoru Shieldio, že nahrání skončilo bez chyby (krok 3).",
-          yesResult: "Zvuk hraje, ale výška se neměnÍ. Zkontroluj v programu, že naměřenou vzdálenost mapuješ na frekvenci tónu.",
+          question: {"cs": "Ozývá se při vzdálenosti kolem 10 cm nějaký tón?", "en": "Do you hear a tone when your hand is about 10 cm away?"},
+          noResult: {"cs": "Ověř úspěšné nahrání. Drž dlaň kolmo k senzoru asi 10 cm daleko. Pokud je stále ticho, odpoj USB a zkontroluj VCC, TRIG, ECHO a GND ultrazvuku.", "en": "Confirm the upload succeeded. Hold your palm about 10 cm straight in front of the sensor. If there is still no sound, disconnect USB and check VCC, TRIG, ECHO and GND on the ultrasonic sensor."},
+          yesResult: {"cs": "Vyzkoušej výrazně odlišné vzdálenosti 10 a 30 cm. V programu zkontroluj, že frekvence přebírá výsledek výpočtu a nemá pevnou hodnotu.", "en": "Try two clearly distinct distances, 10 and 30 cm. Check that the program uses the calculated frequency instead of a fixed value."},
         },
       },
     },
@@ -191,7 +190,7 @@ window.SHIELDIO_GUIDE = {
   next: {
     tryDifferent: [
       { text: "Zkus nastavit vlastní rozsah tónů, od nejnižšího po nejvyšší, jaký chceš slyšet." },
-      { text: "Přidej podmínku, která ztiší nebo vypne tón, když je ruka moc daleko." },
+      { text: "Změň horní mez 40 cm na 30 cm a ověř, že při 35 cm bzučák ztichne." },
     ],
     moreProjects: [
       { title: "Prototyp závory", href: "../zavora/index.html" },

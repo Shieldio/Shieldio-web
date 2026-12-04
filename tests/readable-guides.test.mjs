@@ -34,6 +34,15 @@ for (const [slug, dataName] of PUBLIC) {
     assert.match(markdown, /## Součástky a vybavení/);
     assert.match(markdown, /## Krok 1:/);
     assert.match(markdown, /Krok (?:2|3):/);
+    const upload = guide.steps.find(step => step.type === "upload");
+    if (upload) {
+      const expectedEditor = new URL(upload.blocksEditorHref || guide.meta.editorHref,
+        `https://shieldio.cz/instructions/baseline/red/${slug}/`);
+      assert.ok(expectedEditor.searchParams.has("preset"), slug);
+      assert.ok(markdown.includes(`[Otevřít startovní program v editoru Shieldio](${expectedEditor.href})`));
+      assert.match(markdown, /Spustit na desce.*USB port/);
+      assert.match(markdown, /Počkej na hlášení Nahráno/);
+    }
     assert.ok(markdown.length > 1600, `Markdown is too short for ${slug}: ${markdown.length}`);
     assert.doesNotMatch(markdown, /guide-progress|guide-steps|SHIELDIO_GUIDE|<script/);
   });

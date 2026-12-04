@@ -107,9 +107,9 @@
 <li>Senzor je otočený. Vysílač a přijímač musí směřovat od desky ven.</li>
 </ul>
 </section>
-<section id="text-step-4"><h2>Krok 4: Zapoj displej</h2>
-<p>OLED displej zapoj do konektoru označeného OLED na desce Shieldio RED. Před zasunutím bez napájení porovnej označení GND, VCC a signálů na modulu i desce. Co přesně se na něm zobrazí, záleží na programu, který si napíšeš.</p>
-<p><a href="../../../../assets/images/red-build-clean/17-oled-displej.jpg">Fotografie ke kroku 4: Zapoj displej</a></p>
+<section id="text-step-4"><h2>Krok 4: Zkontroluj displej a připoj desku</h2>
+<p>OLED displej zapoj do konektoru označeného OLED na desce Shieldio RED. Před zasunutím bez napájení porovnej označení GND, VCC a signálů na modulu i desce. OLED je v základním projektu volitelný. Pokud chceš nejdřív vyzkoušet jen pohyb serva, displej můžeš vynechat. Až budou moduly zapojené, připoj Nano k počítači datovým USB-C kabelem.</p>
+<p><a href="../../../../assets/images/red-build-clean/17-oled-displej.jpg">Fotografie ke kroku 4: Zkontroluj displej a připoj desku</a></p>
 <h3>Nejčastější chyby</h3>
 <ul>
 <li>Displej se vůbec nerozsvítí. Zkontroluj, že je zasunutý na doraz v konektoru OLED.</li>
@@ -118,8 +118,14 @@
 </ul>
 </section>
 <section id="text-step-5"><h2>Krok 5: Nahraj program</h2>
-<p>Bloky pro RED jsou v kategoriích modulů; základní časování je v sekundách. Arduino C++, proměnné a sériový plotter otevře Pokročilý režim. <a href="/instructions/programovani/#rezimy">Aktuální přehled režimů editoru</a> · <a href="/instructions/programovani/#seriova-linka">Monitor a sériová linka</a>.</p>
 <p>Otevři připravený startovní program. Po startu nastaví servo na 0°. Každý průchod používá jeden společný vzorek vzdálenosti: pokud je platný a menší než 15 cm, servo se nastaví na 90°, jinak při platném měření na 0°. Bez echa nedostane nový povel a ponechá poslední polohu. Zkus vlastní práh a před nahráním vysvětli, co se změní. OLED je volitelné rozšíření.</p>
+<p><a href="../../../../instructions/blokovy-editor.html?preset=zavora">Otevřít startovní program v editoru Shieldio</a></p>
+<ul>
+<li>Připoj osazenou RED k počítači datovým USB kabelem a otevři editor v Chrome nebo Edge na počítači.</li>
+<li>Klikni na Spustit na desce, vyber USB port desky RED a potvrď připojení.</li>
+<li>Počkej na hlášení Nahráno. Pak otevři další krok a vyzkoušej popsaný výsledek na desce.</li>
+</ul>
+<p><a href="/instructions/programovani/#rezimy">Podrobnosti k režimům editoru a nahrávání</a></p>
 <h3>Diagnostika</h3>
 <h4>Chyba: Není nalezen port</h4>
 <ul>
@@ -147,7 +153,6 @@
 <li>Projdi hlášku chyby. Obvykle ukazuje přesný řádek s problémem.</li>
 <li>Zkus kód znovu zkompilovat po uložení souboru.</li>
 </ul>
-<p><a href="../../../../instructions/blokovy-editor.html?preset=zavora">Otevřít startovní program v editoru Shieldio</a></p>
 </section>
 <section id="text-step-6"><h2>Krok 6: Vyzkoušej projekt</h2>
 <p>Ověř 20 cm → servo 0° a 10 cm → servo 90°. Vyzkoušej obě strany prahu 15 cm. Při nezískaném echu má servo ponechat poslední polohu; chyba měření nesmí sama vydat povel k otevření. Polohu ramene ověř podle své mechaniky.</p>
@@ -202,7 +207,7 @@
 <script src="../../../../assets/js/search.js?v=20261104-interactions1"></script>
 <script src="../../../../assets/js/lang.js"></script>
 <script src="../../../../assets/js/site-chrome.js?v=20261103-unified"></script>
-<script src="../../../../assets/js/guide-data-zavora.js?v=20261113-materials1"></script>
-<script src="../../../../assets/js/guide-engine.js?v=20261113-materials1"></script>
+<script src="../../../../assets/js/guide-data-zavora.js?v=20261204-guides"></script>
+<script src="../../../../assets/js/guide-engine.js?v=20261204-guides"></script>
 </body>
 </html>
