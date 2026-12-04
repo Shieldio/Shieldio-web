@@ -151,7 +151,7 @@ window.SHIELDIO_GUIDE = {
       title: "Nahraj program",
       type: "upload",
       screenshot: null,
-      instructions: {"cs": "Otevři připravený Theremin. V bloku Opakuj dokola najdi podmínku 5 až 40 cm a výpočet 1000 − 15 × vzdálenost. Výsledek v Hz řídí bzučák. Čím blíž je ruka, tím vyšší tón uslyšíš. Mimo vymezený rozsah a při výpadku echa program nový tón nezahraje.", "en": "Open the Theremin starter. In the main loop, find the 5–40 cm range check and the calculation 1000 − 15 × distance. The result in Hz controls the buzzer. A closer hand produces a higher tone. Outside the range or when there is no echo, the program plays no new tone."},
+      instructions: {"cs": "Otevři připravený Theremin. V bloku Opakuj pořád najdi podmínku 5 až 40 cm a výpočet 1000 − 15 × vzdálenost. Výsledek v Hz řídí bzučák. Čím blíž je ruka, tím vyšší tón uslyšíš. Mimo vymezený rozsah a při výpadku echa program nový tón nezahraje.", "en": "Open the Theremin starter. In the Repeat forever block, find the 5–40 cm range check and the calculation 1000 − 15 × distance. The result in Hz controls the buzzer. A closer hand produces a higher tone. Outside the range or when there is no echo, the program plays no new tone."},
       diagnostics: [
         {
           title: "Chyba: Není nalezen port",

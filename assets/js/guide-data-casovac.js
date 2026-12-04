@@ -176,7 +176,7 @@ window.SHIELDIO_GUIDE = {
       title: "Nahraj program",
       type: "upload",
       screenshot: null,
-      instructions: {"cs": "Otevři připravený Časovač. V bloku Opakuj dokola najdi podmínku pro vzdálenost pod 15 cm. Při prvním přiblížení si proměnná Čas začátku uloží čas v milisekundách. Dokud je ruka blízko, OLED ukazuje uplynulý čas v sekundách. Při oddálení nebo výpadku echa zůstane poslední údaj na displeji. Další přiblížení spustí nové měření.", "en": "Open the Timer starter. In the main loop, find the distance condition below 15 cm. As your hand approaches, Start time records the current time in milliseconds. While your hand stays close, the OLED shows elapsed seconds. Moving away or losing the echo leaves the last value on screen. The next approach starts a new measurement."},
+      instructions: {"cs": "Otevři připravený Časovač. V bloku Opakuj pořád najdi podmínku pro vzdálenost pod 15 cm. Při prvním přiblížení si proměnná Čas začátku uloží čas v milisekundách. Dokud je ruka blízko, OLED ukazuje uplynulý čas v sekundách. Při oddálení nebo výpadku echa zůstane poslední údaj na displeji. Další přiblížení spustí nové měření.", "en": "Open the Timer starter. In the Repeat forever block, find the distance condition below 15 cm. As your hand approaches, Start time records the current time in milliseconds. While your hand stays close, the OLED shows elapsed seconds. Moving away or losing the echo leaves the last value on screen. The next approach starts a new measurement."},
       diagnostics: [
         {
           title: "Chyba: Není nalezen port",
