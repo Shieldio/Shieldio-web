@@ -136,7 +136,7 @@
   },
   {
     "title": "Návod: Časovač",
-    "desc": "Krok za krokem návod na časovač / čidlo pohybu s deskou Shieldio Red.",
+    "desc": "Časovač s hotovým blokovým programem. Ultrazvukový senzor spustí měření a OLED zobrazí uplynulý čas.",
     "url": "/instructions/baseline/red/casovac/index.html",
     "kind": "project",
     "keywords": [
@@ -182,7 +182,7 @@
       "vzdálenost",
       "LED",
       "bzučák",
-      "parking",
+      "parking assistant",
       "buzzer"
     ]
   },
@@ -253,6 +253,7 @@
     "url": "/instructions/blokovy-editor.html",
     "keywords": [
       "programování",
+      "programming",
       "kompilátor",
       "nahrávač",
       "bloky",

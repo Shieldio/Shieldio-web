@@ -44,10 +44,13 @@
   function publicUrl(path) {
     return new URL(path, window.location.origin).href;
   }
+  function canonicalPath(path) {
+    return path.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+  }
   async function indexedPage(path, signal) {
     if (!safePath(path)) return null;
     const index = await getIndex(signal);
-    return index.find(item => item.url === path) || null;
+    return index.find(item => item.url === path || canonicalPath(item.url) === path) || null;
   }
   function resultError(error) {
     return { ok: false, error: error?.name === "AbortError" ?
@@ -142,10 +145,11 @@
         try {
           const entry = await indexedPage(input.path, options.signal);
           if (!entry) return { ok: false, error: "Stránka není ve veřejném indexu Shieldio." };
-          const response = await fetch(entry.url, {
+          const optionsForRead = {
             headers: { Accept: "text/markdown" }, cache: "no-cache",
             credentials: "omit", redirect: "error", signal: options.signal,
-          });
+          };
+          const response = await fetch(canonicalPath(entry.url), optionsForRead);
           if (!response.ok || !/^text\/markdown(?:\s*;|$)/i.test(response.headers.get("Content-Type") || "")) {
             return { ok: false, error: "Stránka nemá dostupnou textovou reprezentaci." };
           }

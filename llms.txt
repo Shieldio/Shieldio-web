@@ -21,7 +21,12 @@
 
 - [Component reference](https://shieldio.cz/instructions/baseline/red/prehled/): PCB positions, values, polarity and signal pins.
 - [Assembly](https://shieldio.cz/instructions/baseline/red/sestaveni/): soldering and inspection photo guide.
-- [RED projects](https://shieldio.cz/instructions/baseline/red/): barrier, parking assistant, timer, theremin, distance meter and scanning radar. Radar requires additional mechanics and wiring.
+- [RED projects](https://shieldio.cz/instructions/baseline/red/): index of published RED projects. The scanning radar requires additional mechanics and wiring.
+- [Závora / Barrier](https://shieldio.cz/instructions/baseline/red/zavora/): use distance to move a servo.
+- [Parkovací asistent / Parking assistant](https://shieldio.cz/instructions/baseline/red/parkovaci-asistent/): show measured distance on OLED and indicate thresholds with LEDs.
+- [Časovač / Timer](https://shieldio.cz/instructions/baseline/red/casovac/): measure elapsed seconds with an ultrasonic sensor and OLED.
+- [Theremin](https://shieldio.cz/instructions/baseline/red/theremin/): use measured distance to change buzzer pitch.
+- The four guides above link to ready-to-run block programs and describe how to verify the result on the board.
 - [Electronics explanations](https://shieldio.cz/instructions/jak-to-funguje/): Ohm’s law, LED/diode, capacitors, PWM, pull-ups/debounce, ultrasonic sensing and PCBs.
 
 ## Which learning setting fits RED?

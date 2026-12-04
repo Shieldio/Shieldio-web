@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import worker from "../workers/main-web.mjs";
 import { currentCard, legacyCard, SERVER_INFO } from "../workers/mcp-server.mjs";
 
 const base = "https://shieldio.cz";
 const calls = [];
+const searchIndex = readFileSync(new URL("../assets/data/search-index.json", import.meta.url), "utf8");
 const env = {
   ASSETS: {
     async fetch(request) {
       const path = new URL(request.url).pathname;
       calls.push(path);
       if (path === "/llms.txt") return new Response("# Shieldio\n- [RED programming](https://shieldio.cz/instructions/programovani/)", { headers: { "Content-Type": "text/plain" } });
+      if (path === "/assets/data/search-index.json") return new Response(searchIndex);
       if (path === "/api/simulation-openapi.json") return new Response('{"openapi":"3.1.0"}', { headers: { "Content-Type": "application/json" } });
       throw new Error("Unexpected ASSETS path: " + path);
     },
@@ -68,13 +71,13 @@ test("MCP initialize, list and public tool calls work end-to-end", async () => {
   assert.equal((await (await rpc("prompts/list")).json()).result.prompts.length, 1);
   const index = (await (await rpc("tools/call", { name: "get_shieldio_index", arguments: {} })).json()).result;
   assert.match(index.content[0].text, /RED programming/);
-  const found = (await (await rpc("tools/call", { name: "find_shieldio_resources", arguments: { query: "programming" } })).json()).result;
-  assert.match(found.content[0].text, /RED programming/);
+  const found = (await (await rpc("tools/call", { name: "find_shieldio_resources", arguments: { query: "parkovací asistent" } })).json()).result;
+  assert.match(found.content[0].text.split("\n")[0], /Parkovací asistent.*\/parkovaci-asistent\//);
   const resource = (await (await rpc("resources/read", { uri: base + "/llms.txt" })).json()).result;
   assert.equal(resource.contents[0].uri, base + "/llms.txt");
   const prompt = (await (await rpc("prompts/get", { name: "start_learning_shieldio_red", arguments: { goal: "LED" } })).json()).result;
   assert.match(prompt.messages[0].content.text, /LED/);
-  assert.ok(calls.length === 3 && calls.every(x => x === "/llms.txt"));
+  assert.deepEqual(calls, ["/llms.txt", "/assets/data/search-index.json", "/llms.txt"]);
 });
 
 test("MCP rejects unknown operations, invalid requests, cross-origin and arbitrary URL fetches", async () => {
@@ -100,4 +103,33 @@ test("MCP rejects unknown operations, invalid requests, cross-origin and arbitra
   assert.equal(get.status, 405);
   const options = await worker.fetch(new Request(base + "/mcp", { method: "OPTIONS", headers: { Origin: base } }), env);
   assert.equal(options.status, 204);
+});
+
+
+test("MCP returns the project's canonical link for accented, unaccented and English searches", async () => {
+  for (const query of ["Časovač", "casovac", "timer", "časovač s OLED"]) {
+    const response = await rpc("tools/call", { name: "find_shieldio_resources", arguments: { query } });
+    const text = (await response.json()).result.content[0].text;
+    assert.match(text.split("\n")[0], /Časovač.*shieldio.cz\/instructions\/baseline\/red\/casovac\//, query);
+  }
+  const parking = await rpc("tools/call", {
+    name: "find_shieldio_resources", arguments: { query: "parking assistant" },
+  });
+  assert.match((await parking.json()).result.content[0].text.split("\n")[0], /\/parkovaci-asistent\//);
+});
+
+test("MCP uses its own quota before resolving a request", async () => {
+  const request = new Request(base + "/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  const result = await worker.fetch(request, {
+    ...env, MCP_LIMIT: { limit: async ({ key }) => {
+      assert.equal(key, "192.0.2.1");
+      return { success: false };
+    } },
+  });
+  assert.equal(result.status, 429);
+  assert.equal(result.headers.get("Retry-After"), "60");
 });

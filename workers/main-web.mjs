@@ -1,3 +1,4 @@
+import scriptPolicy from "./script-policy.generated.mjs";
 import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
 export { EditorAnalyticsStore };
 import { handleMcpRequest } from "./mcp-server.mjs";
@@ -155,11 +156,18 @@ export function htmlToMarkdown(html, pageUrl) {
   return content + "\n";
 }
 
-// Baseline protection for HTML, Markdown and static assets.
-// Deliberately do not set script-src/style-src here: the public editor uses
-// inline startup code, dynamic modules, WASM and third-party compiler assets.
-// A strict CSP requires a separate compatibility audit before enforcement.
-export function addSecurityHeaders(headers, contentType = "") {
+const COMPILER_WORKER = "/assets/js/arduino-compiler-worker.mjs";
+
+function scriptSources(path) {
+  const file = path.endsWith("/") ? path + "index.html" :
+    path.endsWith(".html") ? path : path + ".html";
+  const inlineAndExternal = Object.hasOwn(scriptPolicy, file) ? scriptPolicy[file] :
+    scriptPolicy[path + "/index.html"];
+  const wasm = file === "/instructions/blokovy-editor.html" ? " 'wasm-unsafe-eval'" : "";
+  return "'self'" + wasm + (inlineAndExternal ? " " + inlineAndExternal : "");
+}
+
+export function addSecurityHeaders(headers, contentType = "", path = "/") {
   // Keep stricter existing policies installed by another deployment layer.
   // In particular, never replace a fully configured CSP with this baseline.
   const ensure = (name, value) => { if (!headers.has(name)) headers.set(name, value); };
@@ -169,11 +177,9 @@ export function addSecurityHeaders(headers, contentType = "") {
   ensure("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
   if (/^text\/html(?:\s*;|$)/i.test(contentType)) {
     ensure("X-Frame-Options", "DENY");
-    // Blocks framed copies, <base> injection and plugin execution without
-    // interfering with the script/style paths of existing learning tools.
-    ensure("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
-    // Observe compatibility before enforcing script restrictions on the editor.
-    ensure("Content-Security-Policy-Report-Only", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://api.web3forms.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://api.web3forms.com; frame-ancestors 'none'");
+    ensure("Content-Security-Policy", `script-src ${scriptSources(path)}; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'`);
+  } else if (path === COMPILER_WORKER) {
+    ensure("Content-Security-Policy", "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'");
   }
   return headers;
 }
@@ -333,7 +339,11 @@ export default {
     }
     const original = await env.ASSETS.fetch(request);
     const type = original.headers.get("content-type") || "";
-    const headers = addSecurityHeaders(new Headers(original.headers), type);
+    const policyPath = original.status === 404 ? "/404.html" : url.pathname;
+    const headers = addSecurityHeaders(new Headers(original.headers), type, policyPath);
+    if ([200, 206, 304].includes(original.status) && url.pathname.startsWith("/assets/vendor/avr-gcc-wasm/")) {
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    }
     if (original.status === 200 && /^text\/html(?:\s*;|$)/i.test(type) && ["/", "/index.html"].includes(url.pathname)) {
       for (const link of HOMEPAGE_DISCOVERY_LINKS) headers.append("Link", link);
     }

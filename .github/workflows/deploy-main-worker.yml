@@ -22,6 +22,8 @@ on:
       - 'scripts/verify-oauth-discovery.mjs'
       - 'tests/mcp-server.test.mjs'
       - 'scripts/generate-readable-guides.mjs'
+      - 'scripts/prepare-avr-toolchain.mjs'
+      - 'scripts/generate-script-policy.mjs'
       - 'tests/readable-guides.test.mjs'
       - 'tests/main-web-markdown.test.mjs'
       - 'tests/api-catalog.test.mjs'
@@ -76,6 +78,8 @@ jobs:
         run: node --test tests/api-catalog.test.mjs
       - name: Ověřit popisy pro vyhledávače a AI
         run: node --test tests/site-ai-discovery.test.mjs
+      - name: Připravit CSP pro inline skripty
+        run: node scripts/generate-script-policy.mjs
       - name: Ověřit bezpečnostní hlavičky a routování
         run: node --test tests/security-baseline.test.mjs
       - name: Ověřit validaci blokových projektů
@@ -86,6 +90,8 @@ jobs:
           node --check assets/js/blockly-editor.js
           node --check assets/js/arduino-programming.mjs
           python3 -c "import json; json.load(open('assets/data/i18n.json'))"
+      - name: Připravit ověřený AVR GCC
+        run: node scripts/prepare-avr-toolchain.mjs
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:

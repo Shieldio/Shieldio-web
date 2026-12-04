@@ -35,6 +35,21 @@ for(const id of ['zavora','parkovaci-asistent','casovac','theremin']){
   dom.window.close();
  }
 }
+{
+ const html=await fs.readFile(new URL('../instructions/baseline/red/casovac/index.html',import.meta.url),'utf8');
+ const data=await fs.readFile(new URL('../assets/js/guide-data-casovac.js',import.meta.url),'utf8');
+ const dom=new JSDOM(html,{url:'https://shieldio.cz/instructions/baseline/red/casovac/',runScripts:'outside-only'});
+ const w=dom.window;
+ w.eval(data);w.eval(engine);
+ const kit='button[data-mode-value="unassembled"]';
+ w.document.querySelector(kit).click();
+ const selected=w.document.querySelector(kit);
+ assert.equal(selected.getAttribute('aria-pressed'),'true');
+ assert.equal(w.document.activeElement,selected);
+ w.document.querySelector('[data-action="start"]').click();
+ assert.equal(w.document.activeElement,w.document.querySelector('.guide-step-title'));
+ dom.window.close();
+}
 console.log('Site journeys: four RED guides, both languages and both programming modes point to Shieldio and show matching diagnostics.');
 
 const dictionary=JSON.parse(await fs.readFile(new URL('../assets/data/i18n.json',import.meta.url),'utf8'));

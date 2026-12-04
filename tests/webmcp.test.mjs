@@ -18,7 +18,7 @@ function setup(provider = "document") {
   const fetch = async (url, options) => {
     calls.push({ url, options });
     if (url === "/assets/data/search-index.json") return { ok: true, json: async () => entries };
-    if (url === "/instructions/baseline/red/zavora/index.html") {
+    if (url === "/instructions/baseline/red/zavora/") {
       return { ok: true, headers: { get: () => "text/markdown; charset=utf-8" }, text: async () => "# Závora\nZákladní návod." };
     }
     throw Error("Unexpected network request " + url);
@@ -79,6 +79,9 @@ test("public resource listing, document retrieval and navigation are limited to 
   const read = await tools.shieldio_read_public_page.execute({ path: "/instructions/baseline/red/zavora/index.html" });
   assert.equal(read.ok, true);
   assert.match(read.content, /Závora/);
+  const canonical = await tools.shieldio_read_public_page.execute({ path: "/instructions/baseline/red/zavora/" });
+  assert.equal(canonical.ok, true);
+  assert.equal(x.calls.at(-1).options.redirect, "error");
   const missing = await tools.shieldio_read_public_page.execute({ path: "/services/esp32-compiler/server.py" });
   assert.equal(missing.ok, false);
   const external = await tools.shieldio_open_page.execute({ path: "//evil.test/" });

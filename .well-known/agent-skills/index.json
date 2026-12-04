@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Find verified public Shieldio RED project guides, component references, and assembly instructions, with revision and safety checks.",
       "url": "/.well-known/agent-skills/shieldio-red-projects/SKILL.md",
-      "digest": "sha256:e67d654faf5db82ddb2393b05b22df3e00b959db3f9b1df0105af5ce1964bb62"
+      "digest": "sha256:06ff97b1100ad714424b88be733bf97b23a3a31d0be18df40833fe3521be105e"
     },
     {
       "name": "shieldio-red-programming",

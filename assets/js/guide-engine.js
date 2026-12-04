@@ -283,33 +283,33 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
         ${supportsSkill ? `
         <div class="guide-mode-group">
           <span class="guide-mode-label">${ui("skill_label")}</span>
-          <div class="guide-mode-toggle" data-mode-group="skill">
-            <button type="button" class="guide-mode-btn ${state.mode.skill === "beginner" ? "active" : ""}" data-mode-value="beginner">${ui("skill_beginner")}</button>
-            <button type="button" class="guide-mode-btn ${state.mode.skill === "experienced" ? "active" : ""}" data-mode-value="experienced">${ui("skill_experienced")}</button>
+          <div class="guide-mode-toggle" data-mode-group="skill" role="group" aria-label="${ui("skill_label")}">
+            <button type="button" class="guide-mode-btn ${state.mode.skill === "beginner" ? "active" : ""}" aria-pressed="${state.mode.skill === "beginner"}" data-mode-value="beginner">${ui("skill_beginner")}</button>
+            <button type="button" class="guide-mode-btn ${state.mode.skill === "experienced" ? "active" : ""}" aria-pressed="${state.mode.skill === "experienced"}" data-mode-value="experienced">${ui("skill_experienced")}</button>
           </div>
         </div>` : ""}
         ${supportsKit ? `
         <div class="guide-mode-group">
           <span class="guide-mode-label">${ui("kit_label")}</span>
-          <div class="guide-mode-toggle" data-mode-group="kit">
-            <button type="button" class="guide-mode-btn ${state.mode.kit === "assembled" ? "active" : ""}" data-mode-value="assembled">${ui("kit_assembled")}</button>
-            <button type="button" class="guide-mode-btn ${state.mode.kit === "unassembled" ? "active" : ""}" data-mode-value="unassembled">${ui("kit_unassembled")}</button>
+          <div class="guide-mode-toggle" data-mode-group="kit" role="group" aria-label="${ui("kit_label")}">
+            <button type="button" class="guide-mode-btn ${state.mode.kit === "assembled" ? "active" : ""}" aria-pressed="${state.mode.kit === "assembled"}" data-mode-value="assembled">${ui("kit_assembled")}</button>
+            <button type="button" class="guide-mode-btn ${state.mode.kit === "unassembled" ? "active" : ""}" aria-pressed="${state.mode.kit === "unassembled"}" data-mode-value="unassembled">${ui("kit_unassembled")}</button>
           </div>
         </div>` : ""}
         ${supportsLang ? `
         <div class="guide-mode-group">
           <span class="guide-mode-label">${ui("lang_label")}</span>
-          <div class="guide-mode-toggle" data-mode-group="lang">
-            <button type="button" class="guide-mode-btn ${state.mode.lang === "blocks" ? "active" : ""}" data-mode-value="blocks">${ui("lang_blocks")}</button>
-            <button type="button" class="guide-mode-btn ${state.mode.lang === "arduino" ? "active" : ""}" data-mode-value="arduino">${ui("lang_arduino")}</button>
+          <div class="guide-mode-toggle" data-mode-group="lang" role="group" aria-label="${ui("lang_label")}">
+            <button type="button" class="guide-mode-btn ${state.mode.lang === "blocks" ? "active" : ""}" aria-pressed="${state.mode.lang === "blocks"}" data-mode-value="blocks">${ui("lang_blocks")}</button>
+            <button type="button" class="guide-mode-btn ${state.mode.lang === "arduino" ? "active" : ""}" aria-pressed="${state.mode.lang === "arduino"}" data-mode-value="arduino">${ui("lang_arduino")}</button>
           </div>
         </div>` : ""}
         ${supportsDepth ? `
         <div class="guide-mode-group">
           <span class="guide-mode-label">${ui("depth_label")}</span>
-          <div class="guide-mode-toggle" data-mode-group="depth">
-            <button type="button" class="guide-mode-btn ${state.mode.depth === "detailed" ? "active" : ""}" data-mode-value="detailed">${ui("depth_detailed")}</button>
-            <button type="button" class="guide-mode-btn ${state.mode.depth === "fast" ? "active" : ""}" data-mode-value="fast">${ui("depth_fast")}</button>
+          <div class="guide-mode-toggle" data-mode-group="depth" role="group" aria-label="${ui("depth_label")}">
+            <button type="button" class="guide-mode-btn ${state.mode.depth === "detailed" ? "active" : ""}" aria-pressed="${state.mode.depth === "detailed"}" data-mode-value="detailed">${ui("depth_detailed")}</button>
+            <button type="button" class="guide-mode-btn ${state.mode.depth === "fast" ? "active" : ""}" aria-pressed="${state.mode.depth === "fast"}" data-mode-value="fast">${ui("depth_fast")}</button>
           </div>
         </div>` : ""}
       </div>
@@ -324,6 +324,7 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
           state.mode[group] = btn.dataset.modeValue;
           saveState();
           renderCurrent();
+          root.querySelector(`[data-mode-group="${group}"] [aria-pressed="true"]`)?.focus();
         });
       });
     });
@@ -813,7 +814,9 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
       introEl.querySelector('[data-action="start"]').addEventListener("click", () => {
         state.started = true;
         saveState();
+        writeStepLink();
         renderCurrent();
+        root.querySelector(".guide-step-title")?.focus();
       });
       return;
     }

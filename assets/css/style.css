@@ -938,6 +938,7 @@ section{ padding:140px 0; }
 .preorder-total b{ font-size:28px; letter-spacing:-0.02em; color:var(--tier-red-deep); }
 .preorder-disclaimer{ font-size:12.5px; color:var(--ink-soft); margin-top:14px; text-align:center; }
 .form-privacy-note{ font-size:12.5px; color:var(--ink-soft); margin-top:12px; text-align:center; }
+.cta-grid .form-privacy-note{ font-size:12.5px; color:var(--ink); }
 .form-privacy-note a{ color:var(--accent-deep); }
 :root[data-theme="dark"] .form-privacy-note a{ color:var(--accent-soft); }
 .preorder-kit-hint{ font-size:13px; color:var(--ink-soft); margin:-8px 0 24px; }
@@ -1297,7 +1298,7 @@ footer{ background:var(--paper-2); color:var(--ink-soft); padding:44px 0; }
   .guide-parts-grid{ grid-template-columns:1fr; }
   .guide-mode-toggle{ max-width:100%; flex-wrap:wrap; border-radius:16px; }
 }
-.guide-card .btn-ghost{ color:var(--ink-soft); border-color:rgba(0,0,0,0.15); }
+.guide-card .btn-ghost{ color:var(--ink); border-color:rgba(0,0,0,0.15); }
 .guide-card .btn-ghost:hover{ border-color:rgba(0,0,0,0.3); }
 .guide-step-title{ font-size:clamp(24px,3vw,32px); letter-spacing:-0.02em; margin-bottom:24px; }
 .guide-step-title .term{ color:var(--tier-red-deep); }
@@ -1338,7 +1339,7 @@ footer{ background:var(--paper-2); color:var(--ink-soft); padding:44px 0; }
   transition:background .25s var(--ease), color .25s var(--ease), transform .25s var(--ease), box-shadow .25s var(--ease);
 }
 .guide-mode-btn.active{
-  background:var(--accent); color:#fff; box-shadow:var(--shadow-card); font-weight:600;
+  background:var(--accent-deep); color:#fff; box-shadow:var(--shadow-card); font-weight:600;
   transform:translateY(-1px);
 }
 @keyframes us-wave-pulse{

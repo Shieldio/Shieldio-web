@@ -1,8 +1,8 @@
 // Adapted from @horang-corp/avr-gcc-wasm 0.2.0. Source and notices: /docs/editor/README.md
-import createCc1plus from "https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/tools/cc1plus.mjs";
-import createAvrAs from "https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/tools/avr-as.mjs";
-import createAvrLd from "https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/tools/avr-ld.mjs";
-import createObjcopy from "https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/tools/avr-objcopy.mjs";
+import createCc1plus from "../vendor/avr-gcc-wasm/0.2.0/tools/cc1plus.mjs";
+import createAvrAs from "../vendor/avr-gcc-wasm/0.2.0/tools/avr-as.mjs";
+import createAvrLd from "../vendor/avr-gcc-wasm/0.2.0/tools/avr-ld.mjs";
+import createObjcopy from "../vendor/avr-gcc-wasm/0.2.0/tools/avr-objcopy.mjs";
 
 import { resolveLibraries } from "./arduino-libraries.mjs";
 
@@ -33,11 +33,8 @@ const INITIAL_LINEAR_MEMORY_BYTES = Object.freeze({
 const assetCache = new Map();
 let manifestPromise;
 
-// Base URL that contains the `tools/` and `assets/` directories shipped with
-// this package. Defaults to the package's own location so it works out of the
-// box, but consumers (e.g. apps that copy these files to a static directory)
-// can override it via setAssetsBase() or the `assetsBase` build option.
-let assetsBase = new URL("https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/");
+// Deployment publishes the verified tools and assets under this versioned origin path.
+let assetsBase = new URL("../vendor/avr-gcc-wasm/0.2.0/", import.meta.url);
 
 /**
  * Override where `tools/` and `assets/` are served from.
@@ -45,7 +42,10 @@ let assetsBase = new URL("https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm
  */
 export function setAssetsBase(base) {
   const fallback = typeof self !== "undefined" && self.location ? self.location.href : import.meta.url;
-  assetsBase = new URL(base, fallback);
+  const next = new URL(base, fallback);
+  if (next.href === assetsBase.href) return;
+  assetsBase = next;
+  assetCache.clear();
   manifestPromise = undefined;
 }
 

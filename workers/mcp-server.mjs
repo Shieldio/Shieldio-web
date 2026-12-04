@@ -7,6 +7,7 @@ export const SERVER_INFO = Object.freeze({
 });
 export const PROTOCOL_VERSION = "2025-06-18";
 const ROOT = "https://shieldio.cz";
+const MAX_RPC_BYTES = 32768;
 const CARD_PATH = "/.well-known/mcp/server-card.json";
 
 const RESOURCES = Object.freeze([
@@ -40,7 +41,7 @@ const TOOLS = Object.freeze([
   },
   {
     name: "find_shieldio_resources",
-    description: "Search public Shieldio index lines for guides, projects or programming topics. No arbitrary URL access.",
+    description: "Search public Shieldio guides, projects and programming topics in Czech or English. Returns links to matching pages.",
     inputSchema: {
       type: "object",
       properties: { query: { type: "string", description: "Topic or keyword", minLength: 2, maxLength: 120 } },
@@ -154,6 +155,47 @@ async function assetText(env, path) {
   return content.slice(0, 50000);
 }
 
+const normalizeSearch = value => String(value).normalize("NFD").replace(/\p{M}/gu, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+function searchResources(index, query) {
+  const phrase = normalizeSearch(query);
+  if (!phrase) return [];
+  const terms = phrase.split(" ");
+  return index.flatMap(entry => {
+    if (!entry || typeof entry.url !== "string" ||
+        !/^\/(?!\/)[a-zA-Z0-9/_.-]+$/.test(entry.url) ||
+        entry.url.includes("//") || entry.url.split("/").includes("..")) return [];
+    const title = normalizeSearch(entry.title);
+    const keywords = normalizeSearch((entry.keywords || []).join(" "));
+    const text = `${title} ${keywords} ${normalizeSearch(entry.desc)}`;
+    if (!terms.every(term => text.includes(term))) return [];
+    const score = (title.includes(phrase) ? 100 : 0) +
+      (keywords.includes(phrase) ? 50 : 0) + (entry.kind === "project" ? 25 : 0);
+    const path = entry.url.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+    return [{ score, line: `- [${entry.title}](${ROOT}${path}) — ${entry.desc}` }];
+  }).sort((a, b) => b.score - a.score).slice(0, 10).map(match => match.line);
+}
+
+async function readRpcText(body) {
+  if (!body) return "";
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > MAX_RPC_BYTES) return null;
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
 async function invoke(request, env, call) {
   const { id, method } = call;
   const params = call.params && typeof call.params === "object" && !Array.isArray(call.params) ? call.params : {};
@@ -191,11 +233,14 @@ async function invoke(request, env, call) {
         return rpcError(request, id, -32602, "query must be a string between 2 and 120 characters");
       }
       try {
-        const index = await assetText(env, "/llms.txt");
-        if (params.name === "get_shieldio_index") return rpcResponse(request, id, textResult(index));
-        const q = args.query.trim().toLocaleLowerCase("cs");
-        const results = index.split("\n").filter((line) => line.toLocaleLowerCase("cs").includes(q)).slice(0, 20);
-        const text = results.length ? results.join("\n") : "Pro dotaz nebyly nalezeny záznamy. Kompletní index: " + ROOT + "/llms.txt";
+        if (params.name === "get_shieldio_index") {
+          return rpcResponse(request, id, textResult(await assetText(env, "/llms.txt")));
+        }
+        const response = await env.ASSETS.fetch(new Request(ROOT + "/assets/data/search-index.json"));
+        if (!response.ok) throw new Error("Index unavailable");
+        const matches = searchResources(await response.json(), args.query);
+        const text = matches.length ? matches.join("\n") :
+          "Pro dotaz nebyly nalezeny záznamy. Kompletní index: " + ROOT + "/llms.txt";
         return rpcResponse(request, id, textResult(text));
       } catch { return rpcResponse(request, id, textResult("Veřejný index je dočasně nedostupný.", true)); }
     }
@@ -233,13 +278,23 @@ async function mcpRpc(request, env) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {
     return new Response("Expected application/json", { status: 415, headers: rpcHeaders(request) });
   }
-  if (Number(request.headers.get("Content-Length") || "0") > 32768) {
+  if (env.MCP_LIMIT) {
+    try {
+      const key = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await env.MCP_LIMIT.limit({ key })).success) {
+        const headers = rpcHeaders(request);
+        headers.set("Retry-After", "60");
+        return new Response("Too many requests", { status: 429, headers });
+      }
+    } catch { return new Response("MCP temporarily unavailable", { status: 503, headers: rpcHeaders(request) }); }
+  }
+  if (Number(request.headers.get("Content-Length")) > MAX_RPC_BYTES) {
     return new Response("Request too large", { status: 413, headers: rpcHeaders(request) });
   }
   let call;
   try {
-    const raw = await request.text();
-    if (raw.length > 32768) return new Response("Request too large", { status: 413, headers: rpcHeaders(request) });
+    const raw = await readRpcText(request.body);
+    if (raw === null) return new Response("Request too large", { status: 413, headers: rpcHeaders(request) });
     call = JSON.parse(raw);
   } catch { return rpcError(request, null, -32700, "Parse error"); }
   if (!call || Array.isArray(call) || typeof call !== "object" || call.jsonrpc !== "2.0" ||

@@ -128,9 +128,8 @@ Bloky a C++ se ukládají do localStorage, předvolby mají samostatné klíče.
 vytvoří prázdnou práci, Vymazat bloky ponechá oba starty. Neprázdná práce vyžaduje
 potvrzení smazání. Ukládej export pro přenos a zálohu; data prohlížeče mohou zmizet.
 
-Předvolby: blikani, zavora, parkovani, zviratko, kostka, morzeovka. C++ ukázky: digitalni_metr, shieldio_morse,
-ultrazvukovy_radar, zviratko, seriova_linka. Časovač a theremin jsou zadání
-pro vlastní program, nikoli předstírané hotové sketche.
+Předvolby: blikani, zavora, parkovani, casovac, theremin, zviratko, kostka, morzeovka. C++ ukázky: digitalni_metr, shieldio_morse,
+ultrazvukovy_radar, zviratko, seriova_linka.
 
 ## Kompilátor a ověření
 
@@ -138,8 +137,11 @@ AVR GCC/binutils přes WebAssembly používají připnutý balíček
 [@horang-corp/avr-gcc-wasm 0.2.0](https://www.npmjs.com/package/@horang-corp/avr-gcc-wasm).
 [Zdrojové build skripty](https://github.com/horang-corp/avr-gcc-wasm) a
 [licence](https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/THIRD_PARTY_NOTICES.md).
-Nástroje se načítají z jsDelivr, Blockly z unpkg; první spuštění potřebuje internet.
-Původní nástroje mají cca 54 MB nekomprimovaných podkladů; offline režim není zaručený.
+Nasazení ověřuje SHA-512 balíčku a publikuje kompilátor včetně WASM na doméně Shieldio.
+Před lokálním spuštěním kompilace spusť `node scripts/prepare-avr-toolchain.mjs`.
+Blockly se načítá z unpkg a prohlížeč kontroluje integritu souborů.
+Po změně inline skriptu v HTML přegeneruj jeho CSP hash příkazem
+`node scripts/generate-script-policy.mjs`. Při nasazení se hashe generují znovu.
 
 Testy pokrývají Blockly a režimy, Uno/Nano kompilaci i meze HEX, diagnostiku,
 import knihoven, příjem/odesílání serial dat, plotter a uvolnění portu při uploadu.

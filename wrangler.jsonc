@@ -34,6 +34,14 @@
   ],
   "ratelimits": [
     {
+      "name": "MCP_LIMIT",
+      "namespace_id": "711254",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    },
+    {
       "name": "EDITOR_EVENT_LIMIT",
       "namespace_id": "711251",
       "simple": {

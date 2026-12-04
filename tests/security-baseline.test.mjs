@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import worker, { addSecurityHeaders } from "../workers/main-web.mjs";
 
 const SAMPLE = "<!doctype html><html><head><title>Shieldio</title></head><body><main><h1>Shieldio</h1></main></body></html>";
@@ -111,4 +113,22 @@ test("nepřepisuje stávající přísnější bezpečnostní pravidla", () => {
   assert.equal(source.get("Referrer-Policy"), "no-referrer");
   assert.equal(source.get("Strict-Transport-Security"), "max-age=63072000");
   assert.equal(source.get("Permissions-Policy"), "camera=(), serial=()");
+});
+
+
+test("the editor permits checked inline scripts and restricts compilation to its own host", async () => {
+  const editor = readFileSync(new URL("../instructions/blokovy-editor.html", import.meta.url), "utf8");
+  const inline = editor.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const digest = createHash("sha256").update(inline).digest("base64");
+  const response = await worker.fetch(new Request("https://shieldio.cz/instructions/blokovy-editor"), env());
+  const csp = response.headers.get("Content-Security-Policy");
+  assert.ok(csp.includes(`'sha256-${digest}'`));
+  assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/);
+  assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
+  const compiler = await worker.fetch(new Request("https://shieldio.cz/assets/js/arduino-compiler-worker.mjs"),
+    env(200, "text/javascript"));
+  assert.match(compiler.headers.get("Content-Security-Policy"), /connect-src 'self'/);
+  const wasm = await worker.fetch(new Request("https://shieldio.cz/assets/vendor/avr-gcc-wasm/0.2.0/tools/cc1plus.wasm"),
+    env(200, "application/wasm"));
+  assert.match(wasm.headers.get("Cache-Control"), /immutable/);
 });
