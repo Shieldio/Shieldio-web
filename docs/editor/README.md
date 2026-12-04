@@ -138,6 +138,8 @@ AVR GCC/binutils přes WebAssembly používají připnutý balíček
 [Zdrojové build skripty](https://github.com/horang-corp/avr-gcc-wasm) a
 [licence](https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/THIRD_PARTY_NOTICES.md).
 Nasazení ověřuje SHA-512 balíčku a publikuje kompilátor včetně WASM na doméně Shieldio.
+Když statické úložiště soubor nevrátí, Worker může načíst soubor stejné verze
+a před odesláním ověří jeho SHA-256 proti manifestu z nasazení.
 Před lokálním spuštěním kompilace spusť `node scripts/prepare-avr-toolchain.mjs`.
 Blockly se načítá z unpkg a prohlížeč kontroluje integritu souborů.
 Po změně inline skriptu v HTML přegeneruj jeho CSP hash příkazem

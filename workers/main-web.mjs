@@ -1,4 +1,5 @@
 import scriptPolicy from "./script-policy.generated.mjs";
+import { recoverAvrAsset } from "./avr-toolchain.mjs";
 import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
 export { EditorAnalyticsStore };
 import { handleMcpRequest } from "./mcp-server.mjs";
@@ -337,7 +338,14 @@ export default {
       }), type);
       return new Response(request.method === "HEAD" ? null : API_CATALOG, { status: 200, headers });
     }
-    const original = await env.ASSETS.fetch(request);
+    let original = await env.ASSETS.fetch(request);
+    if (original.status === 404) {
+      const recovered = await recoverAvrAsset(request, url.pathname);
+      if (recovered) {
+        await original.body?.cancel();
+        original = recovered;
+      }
+    }
     const type = original.headers.get("content-type") || "";
     const policyPath = original.status === 404 ? "/404.html" : url.pathname;
     const headers = addSecurityHeaders(new Headers(original.headers), type, policyPath);

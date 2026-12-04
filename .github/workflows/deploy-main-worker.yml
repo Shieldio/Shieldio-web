@@ -15,6 +15,7 @@ on:
       - '3D-tisk/**'
       - 'wrangler.jsonc'
       - 'workers/main-web.mjs'
+      - 'workers/avr-toolchain*.mjs'
       - 'workers/mcp-server.mjs'
       - 'workers/access-auth.mjs'
       - 'tests/access-oauth.test.mjs'
@@ -109,6 +110,8 @@ jobs:
           curl -fsSI --retry 5 --retry-all-errors --max-time 20 "$base/tools/cc1plus.wasm?build=$GITHUB_SHA" -o /tmp/shieldio-avr-headers
           grep -qi '^content-type: application/wasm' /tmp/shieldio-avr-headers
           grep -qi '^cache-control: .*immutable' /tmp/shieldio-avr-headers
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 "$base/tools/cc1plus.mjs" -o /tmp/shieldio-avr-compiler.mjs
+          cmp assets/arduino/avr-toolchain-0-2-0/tools/cc1plus.mjs /tmp/shieldio-avr-compiler.mjs
       # When real Cloudflare Access Managed OAuth is enabled, turn on the
       # OAUTH_DISCOVERY_REQUIRED GitHub repository variable.
       - name: Ověřit skutečné OAuth discovery na produkci
