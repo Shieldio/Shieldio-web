@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import worker, { addSecurityHeaders } from "../workers/main-web.mjs";
-import { recoverAvrAsset } from "../workers/avr-toolchain.mjs";
 
 const SAMPLE = "<!doctype html><html><head><title>Shieldio</title></head><body><main><h1>Shieldio</h1></main></body></html>";
 
@@ -128,24 +127,17 @@ test("the editor permits checked inline scripts and restricts compilation to its
   assert.doesNotMatch(csp, /'unsafe-inline'|'unsafe-eval'/);
   const compiler = await worker.fetch(new Request("https://shieldio.cz/assets/js/arduino-compiler-worker.mjs"),
     env(200, "text/javascript"));
-  assert.match(compiler.headers.get("Content-Security-Policy"), /connect-src 'self'/);
+  assert.match(compiler.headers.get("Content-Security-Policy"), /connect-src 'self' https:\/\/cdn\.jsdelivr\.net\/npm\/@horang-corp\/avr-gcc-wasm@0\.2\.0\//);
   const wasm = await worker.fetch(new Request("https://shieldio.cz/assets/arduino/avr-toolchain-0-2-0/tools/cc1plus.wasm"),
     env(200, "application/wasm"));
   assert.match(wasm.headers.get("Cache-Control"), /immutable/);
 });
 
 
-test("the compiler fallback only serves listed files with verified content", async () => {
-  const unknown = "/assets/arduino/avr-toolchain-0-2-0/tools/missing.mjs";
-  assert.equal(await recoverAvrAsset(new Request("https://shieldio.cz" + unknown), unknown,
-    () => { throw new Error("Unlisted asset must not trigger a network request"); }), null);
-  const known = "/assets/arduino/avr-toolchain-0-2-0/tools/cc1plus.mjs";
-  const calls = [];
-  const response = await recoverAvrAsset(new Request("https://shieldio.cz" + known), known, async url => {
-    calls.push(url);
-    return new Response("Unverified compiler contents");
-  });
-  assert.deepEqual(calls, ["https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/tools/cc1plus.mjs"]);
-  assert.equal(response.status, 503);
-  assert.equal(response.headers.get("Cache-Control"), "no-store");
+test("the Worker serves the versioned integrity manifest without the static store", async () => {
+  const response = await worker.fetch(new Request("https://shieldio.cz/assets/arduino/avr-integrity-0-2-0.json"), {});
+  const hashes = await response.json();
+  assert.match(hashes["tools/cc1plus.mjs"], /^[0-9a-f]{64}$/);
+  assert.match(hashes["tools/cc1plus.wasm"], /^[0-9a-f]{64}$/);
+  assert.match(response.headers.get("Cache-Control"), /immutable/);
 });

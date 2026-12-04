@@ -106,14 +106,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base="https://shieldio.cz/assets/arduino/avr-toolchain-0-2-0"
-          curl -fsS --retry 5 --retry-all-errors --max-time 20 "$base/assets/manifest.json?build=$GITHUB_SHA" -o /tmp/shieldio-avr-manifest.json
-          node -e 'const m=require("/tmp/shieldio-avr-manifest.json"); if (!m.headerFiles?.includes("/arduino/core/Arduino.h")) process.exit(1)'
-          curl -fsSI --retry 5 --retry-all-errors --max-time 20 "$base/tools/cc1plus.wasm?build=$GITHUB_SHA" -o /tmp/shieldio-avr-headers
-          grep -qi '^content-type: application/wasm' /tmp/shieldio-avr-headers
-          grep -qi '^cache-control: .*immutable' /tmp/shieldio-avr-headers
-          curl -fsS --retry 5 --retry-all-errors --max-time 20 "$base/tools/cc1plus.mjs" -o /tmp/shieldio-avr-compiler.mjs
-          cmp assets/arduino/avr-toolchain-0-2-0/tools/cc1plus.mjs /tmp/shieldio-avr-compiler.mjs
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 "https://shieldio.cz/assets/arduino/avr-integrity-0-2-0.json?build=$GITHUB_SHA" -o /tmp/shieldio-avr-integrity.json
+          node --input-type=module -e 'import manifest from "./workers/avr-toolchain.generated.mjs"; import {readFileSync} from "node:fs"; import assert from "node:assert/strict"; assert.deepEqual(JSON.parse(readFileSync("/tmp/shieldio-avr-integrity.json","utf8")), manifest.hashes);'
       # When real Cloudflare Access Managed OAuth is enabled, turn on the
       # OAUTH_DISCOVERY_REQUIRED GitHub repository variable.
       - name: Ověřit skutečné OAuth discovery na produkci

@@ -1,5 +1,5 @@
 import scriptPolicy from "./script-policy.generated.mjs";
-import { recoverAvrAsset } from "./avr-toolchain.mjs";
+import avrIntegrity from "./avr-toolchain.generated.mjs";
 import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
 export { EditorAnalyticsStore };
 import { handleMcpRequest } from "./mcp-server.mjs";
@@ -180,7 +180,7 @@ export function addSecurityHeaders(headers, contentType = "", path = "/") {
     ensure("X-Frame-Options", "DENY");
     ensure("Content-Security-Policy", `script-src ${scriptSources(path)}; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'`);
   } else if (path === COMPILER_WORKER) {
-    ensure("Content-Security-Policy", "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'");
+    ensure("Content-Security-Policy", `script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@${avrIntegrity.version}/; object-src 'none'`);
   }
   return headers;
 }
@@ -338,18 +338,21 @@ export default {
       }), type);
       return new Response(request.method === "HEAD" ? null : API_CATALOG, { status: 200, headers });
     }
-    let original = await env.ASSETS.fetch(request);
-    if (original.status === 404) {
-      const recovered = await recoverAvrAsset(request, url.pathname);
-      if (recovered) {
-        await original.body?.cancel();
-        original = recovered;
+    if (url.pathname === "/assets/arduino/avr-integrity-" + avrIntegrity.version.replaceAll(".", "-") + ".json") {
+      const headers = addSecurityHeaders(new Headers({
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      }), "application/json");
+      if (!["GET", "HEAD"].includes(request.method)) {
+        return new Response(null, { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
       }
+      return new Response(request.method === "HEAD" ? null : JSON.stringify(avrIntegrity.hashes), { headers });
     }
+    const original = await env.ASSETS.fetch(request);
     const type = original.headers.get("content-type") || "";
     const policyPath = original.status === 404 ? "/404.html" : url.pathname;
     const headers = addSecurityHeaders(new Headers(original.headers), type, policyPath);
-    if ([200, 206, 304].includes(original.status) && /^\/assets\/arduino\/avr-toolchain-\d+-\d+-\d+\//.test(url.pathname)) {
+    if ([200, 206, 304].includes(original.status) && url.pathname.startsWith(avrIntegrity.prefix)) {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }
     if (original.status === 200 && /^text\/html(?:\s*;|$)/i.test(type) && ["/", "/index.html"].includes(url.pathname)) {

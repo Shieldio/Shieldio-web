@@ -1,9 +1,4 @@
 // Adapted from @horang-corp/avr-gcc-wasm 0.2.0. Source and notices: /docs/editor/README.md
-import createCc1plus from "../arduino/avr-toolchain-0-2-0/tools/cc1plus.mjs";
-import createAvrAs from "../arduino/avr-toolchain-0-2-0/tools/avr-as.mjs";
-import createAvrLd from "../arduino/avr-toolchain-0-2-0/tools/avr-ld.mjs";
-import createObjcopy from "../arduino/avr-toolchain-0-2-0/tools/avr-objcopy.mjs";
-
 import { resolveLibraries } from "./arduino-libraries.mjs";
 
 export const SENSOR = Object.freeze({
@@ -31,53 +26,101 @@ const INITIAL_LINEAR_MEMORY_BYTES = Object.freeze({
 });
 
 const assetCache = new Map();
-let manifestPromise;
+const modules = new Map();
+const bundledAssets = new URL("../arduino/avr-toolchain-0-2-0/", import.meta.url);
+const cdnAssets = new URL("https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/");
+const integrityUrl = new URL("../arduino/avr-integrity-0-2-0.json", import.meta.url);
+let assetsBase = bundledAssets;
+let useVerifiedCdn = false;
+let integrityPromise;
 
-// Deployment publishes the verified tools and assets under this versioned origin path.
-let assetsBase = new URL("../arduino/avr-toolchain-0-2-0/", import.meta.url);
-
-/**
- * Override where `tools/` and `assets/` are served from.
- * @param {string | URL} base Absolute URL or path ending in `/`.
- */
+/** Override the toolchain path, e.g. for offline compilation tests. */
 export function setAssetsBase(base) {
   const fallback = typeof self !== "undefined" && self.location ? self.location.href : import.meta.url;
   const next = new URL(base, fallback);
   if (next.href === assetsBase.href) return;
   assetsBase = next;
+  useVerifiedCdn = false;
   assetCache.clear();
-  manifestPromise = undefined;
+  modules.clear();
 }
 
-function assetUrl(path) {
-  return new URL(`assets/${path.replace(/^\/+/, "")}`, assetsBase);
+function remember(cache, key, load) {
+  if (!cache.has(key)) {
+    cache.set(key, load().catch(error => {
+      cache.delete(key);
+      throw error;
+    }));
+  }
+  return cache.get(key);
+}
+
+async function responseFor(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Cannot load AVR asset: ${response.status}`);
+  return response;
+}
+
+async function verifiedBytes(path) {
+  if (!integrityPromise) {
+    integrityPromise = responseFor(integrityUrl).then(response => response.json()).catch(error => {
+      integrityPromise = undefined;
+      throw error;
+    });
+  }
+  const integrity = await integrityPromise;
+  if (!Object.hasOwn(integrity, path)) throw new Error("AVR asset missing from integrity manifest");
+  const response = await fetch(new URL(path, cdnAssets), { redirect: "error" });
+  if (!response.ok) throw new Error(`Cannot load verified AVR asset: ${response.status}`);
+  const bytes = await response.arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+  if (digest !== integrity[path]) throw new Error("AVR asset integrity check failed");
+  return bytes;
+}
+
+async function fetchResource(path) {
+  if (!useVerifiedCdn) {
+    try { return await (await responseFor(new URL(path, assetsBase))).arrayBuffer(); }
+    catch (error) {
+      if (assetsBase !== bundledAssets) throw error;
+      const bytes = await verifiedBytes(path);
+      useVerifiedCdn = true;
+      return bytes;
+    }
+  }
+  return verifiedBytes(path);
 }
 
 async function fetchBytes(path) {
-  const res = await fetch(assetUrl(path));
-  if (!res.ok) throw new Error(`Failed to fetch ${path}: ${res.status}`);
-  return new Uint8Array(await res.arrayBuffer());
+  return new Uint8Array(await fetchResource(`assets/${path.replace(/^\/+/, "")}`));
 }
 
-async function fetchText(relativePath) {
-  const key = `text:${relativePath}`;
-  if (!assetCache.has(key)) {
-    assetCache.set(key, fetch(new URL(relativePath, assetsBase)).then(async (res) => {
-      if (!res.ok) throw new Error(`Failed to fetch ${relativePath}: ${res.status}`);
-      return res.text();
-    }));
-  }
-  return assetCache.get(key);
+async function loadFactory(toolName) {
+  return remember(modules, toolName, async () => {
+    const path = `tools/${toolName}.mjs`;
+    if (!useVerifiedCdn) {
+      try { return (await import(new URL(path, assetsBase).href)).default; }
+      catch (error) {
+        if (assetsBase !== bundledAssets) throw error;
+      }
+    }
+    const bytes = await verifiedBytes(path);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+    try {
+      const factory = (await import(url)).default;
+      useVerifiedCdn = true;
+      return factory;
+    } finally { URL.revokeObjectURL(url); }
+  });
 }
 
-function getManifest() {
-  if (!manifestPromise) {
-    manifestPromise = fetch(new URL("assets/manifest.json", assetsBase)).then(async (res) => {
-      if (!res.ok) throw new Error(`Failed to fetch manifest: ${res.status}`);
-      return res.json();
-    });
-  }
-  return manifestPromise;
+function fetchText(path) {
+  return remember(assetCache, path, async () => new TextDecoder().decode(await fetchResource(path)));
+}
+
+async function getManifest() {
+  return JSON.parse(await fetchText("assets/manifest.json"));
 }
 
 function ensureDir(fs, dir) {
@@ -131,12 +174,11 @@ function createModuleOptions(toolName, timings, stderr, memoryPeaks) {
   };
 }
 
-async function runTool(toolName, factory, args, setup, outputPath, timings, stderr, memoryPeaks) {
+async function runTool(toolName, args, setup, outputPath, timings, stderr, memoryPeaks) {
   const start = performance.now();
   const options = createModuleOptions(toolName, timings, stderr, memoryPeaks);
-  const response = await fetch(options.locateFile("tool.wasm"));
-  if (!response.ok) throw new Error(`Cannot load ${toolName}: ${response.status}`);
-  options.wasmBinary = new Uint8Array(await response.arrayBuffer());
+  const factory = await loadFactory(toolName);
+  options.wasmBinary = new Uint8Array(await fetchResource(`tools/${WASM_FILE_BY_TOOL[toolName]}`));
   const mod = await factory(options);
   try {
     if (setup) await setup(mod.FS);
@@ -341,7 +383,6 @@ export async function buildFirmware(options = {}) {
   const custom = resolveLibraries(source, opts.libraries || []);
   const assembly = await runTool(
     "cc1plus",
-    createCc1plus,
     compileArgs(sensors, undefined, undefined, custom.includeDirs, target),
     async (fs) => {
       await loadHeaders(fs, manifest, timings, target);
@@ -356,7 +397,6 @@ export async function buildFirmware(options = {}) {
 
   const firmwareObject = await runTool(
     "avr-as",
-    createAvrAs,
     ["-mmcu=atmega328p", "-o", "/build/HorangFirmware.o", "/build/HorangFirmware.s"],
     (fs) => writeFile(fs, "/build/HorangFirmware.s", assembly),
     "/build/HorangFirmware.o",
@@ -368,13 +408,13 @@ export async function buildFirmware(options = {}) {
   const customObjects = [];
   for (const [index, file] of custom.sources.entries()) {
     const assemblyPath = `/build/custom${index}.s`, objectPath = `/build/custom${index}.o`;
-    const asm = await runTool("cc1plus", createCc1plus,
+    const asm = await runTool("cc1plus",
       compileArgs(sensors, file.path, assemblyPath, custom.includeDirs, target), async fs => {
         ensureDir(fs, "/build");
         await loadHeaders(fs, manifest, timings, target);
         custom.files.forEach(input => writeFile(fs, input.path, input.content));
       }, assemblyPath, timings, stderr, memoryPeaks);
-    const bytes = await runTool("avr-as", createAvrAs,
+    const bytes = await runTool("avr-as",
       ["-mmcu=atmega328p", "-o", objectPath, assemblyPath],
       fs => writeFile(fs, assemblyPath, asm), objectPath, timings, stderr, memoryPeaks);
     customObjects.push({path:objectPath, bytes});
@@ -382,7 +422,6 @@ export async function buildFirmware(options = {}) {
   const objectPaths = selectedObjectPaths(manifest, sensors, custom.dependencySource);
   const elf = await runTool(
     "avr-ld",
-    createAvrLd,
     linkerArgs([...objectPaths, ...customObjects.map(object => object.path)]),
     async (fs) => {
       await loadLinkInputs(fs, manifest, objectPaths, firmwareObject, timings, customObjects);
@@ -395,7 +434,6 @@ export async function buildFirmware(options = {}) {
 
   const hexBytes = await runTool(
     "avr-objcopy",
-    createObjcopy,
     ["-O", "ihex", "-R", ".eeprom", "/build/HorangFirmware.elf", "/build/HorangFirmware.hex"],
     (fs) => writeFile(fs, "/build/HorangFirmware.elf", elf),
     "/build/HorangFirmware.hex",

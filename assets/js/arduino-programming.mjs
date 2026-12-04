@@ -722,7 +722,7 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
 
 function compileInWorker(text, signal) {
   return new Promise((resolve, reject) => {
-    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=20261204-avr2", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=20261204-verified", import.meta.url), { type: "module" });
     const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
     const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
     const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 120000);

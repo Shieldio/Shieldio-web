@@ -12,6 +12,7 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
   const localBase = pathToFileURL(toolchain + '/').href;
   const source = (await fs.readFile(new URL('../assets/js/avr-compiler.mjs', import.meta.url), 'utf8'))
     .replaceAll(compilerBase, localBase)
+    .replace('../arduino/avr-integrity-0-2-0.json', new URL('../workers/avr-toolchain.generated.mjs',import.meta.url).href)
     .replace('./arduino-libraries.mjs', new URL('../assets/js/arduino-libraries.mjs',import.meta.url).href);
   globalThis.fetch = async (input, options) => {
     if (String(input).startsWith(localBase)) return new Response(await fs.readFile(path.join(toolchain, String(input).slice(localBase.length))));
