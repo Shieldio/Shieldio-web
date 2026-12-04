@@ -1,4 +1,4 @@
 .DS_Store
 .wrangler/
 node_modules/
-/assets/vendor/avr-gcc-wasm/
+/assets/arduino/avr-toolchain-*/

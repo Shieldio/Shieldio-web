@@ -341,7 +341,7 @@ export default {
     const type = original.headers.get("content-type") || "";
     const policyPath = original.status === 404 ? "/404.html" : url.pathname;
     const headers = addSecurityHeaders(new Headers(original.headers), type, policyPath);
-    if ([200, 206, 304].includes(original.status) && url.pathname.startsWith("/assets/vendor/avr-gcc-wasm/")) {
+    if ([200, 206, 304].includes(original.status) && /^\/assets\/arduino\/avr-toolchain-\d+-\d+-\d+\//.test(url.pathname)) {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }
     if (original.status === 200 && /^text\/html(?:\s*;|$)/i.test(type) && ["/", "/index.html"].includes(url.pathname)) {

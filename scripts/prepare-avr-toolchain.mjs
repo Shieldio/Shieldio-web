@@ -7,7 +7,8 @@ import { join } from "node:path";
 const version = "0.2.0";
 const digest = "N7evT4c8E/9sIKVk0VbC8V+i9UTubHgY5Frxh6LB+OR8BytXmU1cE20poIY0ndj7FwqUPzy1SQfBOAWUDNyU4A==";
 const packageName = "@horang-corp/avr-gcc-wasm";
-const target = new URL(`../assets/vendor/avr-gcc-wasm/${version}/`, import.meta.url);
+const directory = `avr-toolchain-${version.replaceAll(".", "-")}`;
+const target = new URL(`../assets/arduino/${directory}/`, import.meta.url);
 
 const staging = await mkdtemp(join(tmpdir(), "shieldio-avr-"));
 try {

@@ -128,7 +128,7 @@ test("the editor permits checked inline scripts and restricts compilation to its
   const compiler = await worker.fetch(new Request("https://shieldio.cz/assets/js/arduino-compiler-worker.mjs"),
     env(200, "text/javascript"));
   assert.match(compiler.headers.get("Content-Security-Policy"), /connect-src 'self'/);
-  const wasm = await worker.fetch(new Request("https://shieldio.cz/assets/vendor/avr-gcc-wasm/0.2.0/tools/cc1plus.wasm"),
+  const wasm = await worker.fetch(new Request("https://shieldio.cz/assets/arduino/avr-toolchain-0-2-0/tools/cc1plus.wasm"),
     env(200, "application/wasm"));
   assert.match(wasm.headers.get("Cache-Control"), /immutable/);
 });

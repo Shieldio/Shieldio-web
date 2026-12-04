@@ -99,6 +99,16 @@ jobs:
           accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.jsonc
+      - name: Ověřit dostupnost kompilátoru AVR na produkci
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://shieldio.cz/assets/arduino/avr-toolchain-0-2-0"
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 "$base/assets/manifest.json?build=$GITHUB_SHA" -o /tmp/shieldio-avr-manifest.json
+          node -e 'const m=require("/tmp/shieldio-avr-manifest.json"); if (!m.headerFiles?.includes("/arduino/core/Arduino.h")) process.exit(1)'
+          curl -fsSI --retry 5 --retry-all-errors --max-time 20 "$base/tools/cc1plus.wasm?build=$GITHUB_SHA" -o /tmp/shieldio-avr-headers
+          grep -qi '^content-type: application/wasm' /tmp/shieldio-avr-headers
+          grep -qi '^cache-control: .*immutable' /tmp/shieldio-avr-headers
       # When real Cloudflare Access Managed OAuth is enabled, turn on the
       # OAUTH_DISCOVERY_REQUIRED GitHub repository variable.
       - name: Ověřit skutečné OAuth discovery na produkci

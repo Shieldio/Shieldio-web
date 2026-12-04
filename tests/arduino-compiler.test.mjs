@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 test('AVR GCC compiles RED peripherals and example projects, and rejects invalid C++', { skip: !process.env.AVR_TOOLCHAIN_DIR }, async () => {
   const toolchain = path.resolve(process.env.AVR_TOOLCHAIN_DIR);
   const originalFetch = globalThis.fetch;
-  const compilerBase = '../vendor/avr-gcc-wasm/0.2.0/';
+  const compilerBase = '../arduino/avr-toolchain-0-2-0/';
   const localBase = pathToFileURL(toolchain + '/').href;
   const source = (await fs.readFile(new URL('../assets/js/avr-compiler.mjs', import.meta.url), 'utf8'))
     .replaceAll(compilerBase, localBase)

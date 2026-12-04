@@ -1,8 +1,8 @@
 // Adapted from @horang-corp/avr-gcc-wasm 0.2.0. Source and notices: /docs/editor/README.md
-import createCc1plus from "../vendor/avr-gcc-wasm/0.2.0/tools/cc1plus.mjs";
-import createAvrAs from "../vendor/avr-gcc-wasm/0.2.0/tools/avr-as.mjs";
-import createAvrLd from "../vendor/avr-gcc-wasm/0.2.0/tools/avr-ld.mjs";
-import createObjcopy from "../vendor/avr-gcc-wasm/0.2.0/tools/avr-objcopy.mjs";
+import createCc1plus from "../arduino/avr-toolchain-0-2-0/tools/cc1plus.mjs";
+import createAvrAs from "../arduino/avr-toolchain-0-2-0/tools/avr-as.mjs";
+import createAvrLd from "../arduino/avr-toolchain-0-2-0/tools/avr-ld.mjs";
+import createObjcopy from "../arduino/avr-toolchain-0-2-0/tools/avr-objcopy.mjs";
 
 import { resolveLibraries } from "./arduino-libraries.mjs";
 
@@ -34,7 +34,7 @@ const assetCache = new Map();
 let manifestPromise;
 
 // Deployment publishes the verified tools and assets under this versioned origin path.
-let assetsBase = new URL("../vendor/avr-gcc-wasm/0.2.0/", import.meta.url);
+let assetsBase = new URL("../arduino/avr-toolchain-0-2-0/", import.meta.url);
 
 /**
  * Override where `tools/` and `assets/` are served from.

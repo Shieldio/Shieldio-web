@@ -148,7 +148,7 @@ jobs:
       KATEX_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/katex
       XMLDOM_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/@xmldom/xmldom/lib/index.js
       BLOCKLY_FIXTURES: /tmp/shieldio-block-fixtures.json
-      AVR_TOOLCHAIN_DIR: ${{ github.workspace }}/assets/vendor/avr-gcc-wasm/0.2.0
+      AVR_TOOLCHAIN_DIR: ${{ github.workspace }}/assets/arduino/avr-toolchain-0-2-0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
