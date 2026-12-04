@@ -37,10 +37,16 @@ instance úložiště pro testovací události a hlášení. workers.dev a náhl
 hosty požadavky odmítají.
 
 Control Center je na `https://shieldio.cz/control-center/`. Přihlašovací jméno
-je `shieldio`. Konfigurace obsahuje SHA-256 otisk náhodného 32bajtového hesla.
+je `shieldio`. SHA-256 otisk náhodného 32bajtového hesla je uložen výhradně
+jako Cloudflare Worker Secret `EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST`.
 Pro rotaci vytvořte nové heslo z 32 náhodných bajtů v Base64URL bez výplně,
-nahraďte `EDITOR_ANALYTICS_ADMIN_DIGEST` jeho SHA-256 otiskem v hexadecimálním
-tvaru a nasaďte. Heslo patří do správce hesel, nikdy do repozitáře ani do URL.
+spočítejte jeho SHA-256 otisk v hexadecimálním tvaru a nastavte jej pomocí
+`npx wrangler secret put EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST --config wrangler.jsonc`.
+Heslo patří do správce hesel, nikdy do repozitáře ani do URL. Otisk také
+neukládejte do GitHubu. Starý otisk zůstává v historii Git, proto je vhodné
+po migraci heslo vyměnit. Pro lokální vývoj použijte ignorovaný soubor `.dev.vars`.
+Nasazení ověří přítomnost secret bindingu a při první migraci převede pouze
+existující produkční hodnotu; při chybě zastaví nasazení.
 
 Ochrana spočívá v omezení požadavků na hraně Cloudflare,
 společném limitu zápisů za minutu v SQLite, ověření původu prohlížeče,

@@ -50,7 +50,7 @@ function fixture() {
     EDITOR_EVENT_LIMIT: allow, EDITOR_REPORT_LIMIT: allow, EDITOR_ADMIN_LIMIT: allow,
   };
   async function request(path, init = {}) {
-    env.EDITOR_ANALYTICS_ADMIN_DIGEST = await digest;
+    env.EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST = await digest;
     return handleEditorAnalytics(new Request(path.startsWith("http") ? path : origin + path, init), env);
   }
   function submit(path, body, site = origin) {
@@ -275,4 +275,18 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
       else delete globalThis[key];
     }
   }
+});
+
+
+test("admin access fails closed without the secret or with the legacy binding only", async () => {
+  const secret = "a".repeat(43);
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  const digest = Buffer.from(bytes).toString("hex");
+  const headers = { Authorization: "Basic " + btoa("shieldio:" + secret) };
+  const request = () => new Request("https://shieldio.cz/control-center/", { headers });
+  const limiter = { limit: async () => ({ success: true }) };
+  assert.equal((await handleEditorAnalytics(request(), { EDITOR_ADMIN_LIMIT: limiter })).status, 401);
+  assert.equal((await handleEditorAnalytics(request(), { EDITOR_ADMIN_LIMIT: limiter, EDITOR_ANALYTICS_ADMIN_DIGEST: digest })).status, 401);
+  assert.equal((await handleEditorAnalytics(request(), {})).status, 503);
+  assert.equal((await handleEditorAnalytics(request(), { EDITOR_ADMIN_LIMIT: { limit: async () => ({ success: false }) } })).status, 429);
 });

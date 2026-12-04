@@ -15,6 +15,10 @@ on:
       - '3D-tisk/**'
       - 'wrangler.jsonc'
       - 'workers/main-web.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'workers/editor-control-center.mjs'
+      - 'tests/editor-analytics.test.mjs'
+      - 'scripts/migrate-control-center-secret.mjs'
       - 'workers/avr-toolchain*.mjs'
       - 'workers/mcp-server.mjs'
       - 'workers/access-auth.mjs'
@@ -95,6 +99,13 @@ jobs:
         run: |
           node scripts/prepare-avr-toolchain.mjs
           git diff --exit-code -- workers/avr-toolchain.generated.mjs
+      - name: Ověřit analytiku a autentizaci Control Centre
+        run: node --test tests/editor-analytics.test.mjs
+      - name: Bezpečně převést otisk do Cloudflare Secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
+        run: node scripts/migrate-control-center-secret.mjs
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -102,6 +113,16 @@ jobs:
           accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.jsonc
+      - name: Ověřit ochranu Control Centre na produkci
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
+        run: |
+          node scripts/migrate-control-center-secret.mjs --verify
+          for path in control-center/ control-center/overview control-center/statistics.csv; do
+            code=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "https://shieldio.cz/$path")
+            test "$code" = 401 || { echo "::error::Control Centre nevrátil HTTP 401"; exit 1; }
+          done
       - name: Ověřit dostupnost kompilátoru AVR na produkci
         shell: bash
         run: |

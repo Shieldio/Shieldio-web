@@ -150,9 +150,10 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
   if (!dataset) return respond(null, 404);
   const admin = !pathname.startsWith(INGEST);
   try {
-    if (admin && !(await authorized(request, env.EDITOR_ANALYTICS_ADMIN_DIGEST))) {
+    if (admin && !(await authorized(request, env.EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST))) {
       const key = request.headers.get("CF-Connecting-IP") || "local";
-      if (env.EDITOR_ADMIN_LIMIT && !(await env.EDITOR_ADMIN_LIMIT.limit({ key })).success) return respond(null, 429);
+      if (!env.EDITOR_ADMIN_LIMIT) return respond(null, 503);
+      if (!(await env.EDITOR_ADMIN_LIMIT.limit({ key })).success) return respond(null, 429, { "Retry-After": "60" });
       return respond("Přihlášení vyžadováno", 401, {
         "WWW-Authenticate": 'Basic realm="Shieldio Control Center", charset="UTF-8"',
         "Content-Type": "text/plain; charset=utf-8",

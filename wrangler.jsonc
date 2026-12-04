@@ -13,8 +13,8 @@
     "not_found_handling": "404-page"
   },
   "preview_urls": false,
-  "vars": {
-    "EDITOR_ANALYTICS_ADMIN_DIGEST": "d636a24621bfeb5a91d49affa2e6f973786dc8a120b8ce09bbaddea8f226ac07"
+  "secrets": {
+    "required": ["EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST"]
   },
   "durable_objects": {
     "bindings": [
