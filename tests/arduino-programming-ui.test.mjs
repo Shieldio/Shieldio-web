@@ -394,3 +394,52 @@ console.log('Function map UI: source refresh, selection, scrolling, empty state 
   assert.equal(m.get('uploadStatus').textContent,'Nahráno');
 }
 console.log('USB disconnect: retry, standalone compilation and editor controls recovered.');
+
+for (const firstError of [null,'BOOTLOADER_SYNC','VERIFY_FAILED','SERIAL_TIMEOUT','CANCELLED']) {
+  const rates=[];
+  const m=model({serial:true,flashOverride:async(port,hex,options)=>{
+    rates.push(options.baudRate);
+    options.onProgress('reset',0);
+    if(rates.length===1 && firstError) throw Error(firstError);
+    options.onProgress('done',100);
+  }});
+  await m.get('uploadBtn').click();
+  assert.deepEqual(rates,firstError==='BOOTLOADER_SYNC'?[115200,57600]:[115200]);
+  assert.equal(m.counts().compilations,1);
+  assert.equal(m.counts().portRequests,1);
+  assert.equal(m.get('uploadBtn').disabled,false);
+  if (!firstError || firstError==='BOOTLOADER_SYNC') assert.equal(m.get('uploadStatus').textContent,'Nahráno');
+}
+{
+  const rates=[];
+  const m=model({serial:true,flashOverride:async(port,hex,options)=>{
+    rates.push(options.baudRate);
+    throw Error('BOOTLOADER_SYNC');
+  }});
+  await m.get('uploadBtn').click();
+  assert.deepEqual(rates,[115200,57600]);
+  assert.match(m.get('uploadStatus').textContent,/ani s jedním bootloaderem/);
+  assert.equal(m.get('compileBtn').disabled,false);
+}
+{
+  const rates=[];
+  const m=model({serial:true,flashOverride:async(port,hex,options)=>{
+    rates.push(options.baudRate);
+    throw Error('BOOTLOADER_SYNC');
+  }});
+  m.get('toggleToolsBtn').click();
+  m.get('bootloaderSelect').value='57600';
+  await m.get('uploadBtn').click();
+  assert.deepEqual(rates,[57600],'Advanced mode honors the manual selection without retries');
+}
+{
+  const rates=[];
+  const m=model({serial:true,flashOverride:async(port,hex,options,events)=>{
+    rates.push(options.baudRate);
+    events.disconnect({port});
+    throw Error('BOOTLOADER_SYNC');
+  }});
+  await m.get('uploadBtn').click();
+  assert.deepEqual(rates,[115200],'Disconnected board must not be retried');
+}
+console.log('Automatic Nano bootloader: single compile, fallback on sync only, dual failure, manual mode and USB disconnect passed.');
