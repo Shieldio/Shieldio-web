@@ -44,6 +44,7 @@ const messages = {
   ready: ["Připraveno", "Ready"],
   connected: ["Deska vybraná", "Board selected"],
   connect: ["Připojit desku", "Connect board"], disconnect: ["Odpojit", "Disconnect"],
+  reconnect: ["Připojit znovu", "Reconnect"],
   compiling: ["Kompilace…", "Compiling…"],
   compiled: ["Zkompilováno", "Compiled"],
   changed: ["Program změněn", "Program changed"],
@@ -197,6 +198,7 @@ function paintSerial() {
     $("uploadBtn").disabled = !supported || serialChanging;
     $("connectBoardBtn").disabled = !supported || serialChanging;
   }
+  $("reconnectBoardBtn").disabled = !supported || busy || serialChanging;
 }
 function inferSerialBaud() {
   const match = source().match(/\bSerial\.begin\s*\(\s*(\d+)\s*(?:UL|U|L)?\s*\)/i);
@@ -453,6 +455,9 @@ function paint() {
   $("programmingStudio").dataset.status=statusError?"error":statusKey;
   paintMemory();
   $("uploadStatus").dataset.error = String(statusError);
+  $("reconnectBoardBtn").textContent = t("reconnect");
+  $("reconnectBoardBtn").hidden = !supported || statusKey !== "SERIAL_DISCONNECTED" || Boolean(selectedPort);
+  $("programmingStudio").dataset.statusKey = statusKey;
   $("connectBoardBtn").textContent = t(selectedPort ? "disconnect" : "connect");
   $("boardConnection").textContent = t(selectedPort ? "usbSelected" : supported ? "usbIdle" : "usbUnavailable");
   $("boardConnection").dataset.connected = String(Boolean(selectedPort));
@@ -695,7 +700,7 @@ async function selectPort() {
   status("connected");
   return true;
 }
-$("connectBoardBtn").addEventListener("click", async () => {
+async function toggleBoardConnection() {
   if (busy || serialChanging) return;
   if (selectedPort) {
     serialChanging = true; paintSerial();
@@ -711,7 +716,9 @@ $("connectBoardBtn").addEventListener("click", async () => {
     else { analytics?.diagnostic(error, "connect"); showError(error); }
   }
   finally { setBusy(false); controller = null; }
-});
+}
+$("connectBoardBtn").addEventListener("click", toggleBoardConnection);
+$("reconnectBoardBtn").addEventListener("click", () => { if (!selectedPort && !busy && !serialChanging) return toggleBoardConnection(); });
 if (supported) navigator.serial.addEventListener("disconnect", event => {
   if ((event.port || event.target) !== selectedPort) return;
   selectedPort = null; disconnected = true;

@@ -443,3 +443,26 @@ for (const firstError of [null,'BOOTLOADER_SYNC','VERIFY_FAILED','SERIAL_TIMEOUT
   assert.deepEqual(rates,[115200],'Disconnected board must not be retried');
 }
 console.log('Automatic Nano bootloader: single compile, fallback on sync only, dual failure, manual mode and USB disconnect passed.');
+
+{
+  const mockPort={};
+  let first=true;
+  const m=model({serial:true,mockPort,flashOverride:async(port,hex,options,events)=>{
+    if(first){first=false;events.disconnect({port});throw Error('SERIAL_DISCONNECTED');}
+    options.onProgress('done',100);
+  }});
+  assert.equal(m.get('reconnectBoardBtn').hidden,true);
+  await m.get('uploadBtn').click();
+  assert.equal(m.get('reconnectBoardBtn').hidden,false);
+  assert.equal(m.get('reconnectBoardBtn').disabled,false);
+  m.setLanguage('en');
+  assert.equal(m.get('reconnectBoardBtn').textContent,'Reconnect');
+  m.setLanguage('cs');
+  await m.get('reconnectBoardBtn').click();
+  assert.equal(m.get('boardConnection').dataset.connected,'true');
+  assert.equal(m.get('reconnectBoardBtn').hidden,true);
+  await m.get('uploadBtn').click();
+  assert.equal(m.counts().portRequests,2,'Reconnect selects the board once and retry reuses it');
+  assert.equal(m.get('uploadStatus').textContent,'Nahráno');
+}
+console.log('Compact status: reconnect action and language switching passed.');
