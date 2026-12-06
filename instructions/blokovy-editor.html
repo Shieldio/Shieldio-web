@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261125-flow">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261203-editor-controls">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261206-usb-recovery">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -176,13 +176,16 @@
     </div>
     <div id="arduinoCodePanel" role="tabpanel" aria-labelledby="codeTab" hidden>
       <div class="programming-code-tools">
-        <details class="programming-programs"><summary data-i18n="programming.programs">Programy</summary><div class="programming-program-list">
+        <details class="programming-programs"><summary><span data-i18n="programming.samplePrograms">Hotové programy</span><span class="programming-program-count">9</span></summary><div class="programming-program-list">
         <a href="?example=experience">RED Experience V9</a>
         <a href="?example=digitalni_metr" data-i18n="programming.exampleMeter">Digitální metr</a>
         <a href="?example=ultrazvukovy_radar" data-i18n="programming.exampleRadar">Ultrazvukový radar</a>
         <a data-i18n="programming.exampleQuiz" href="?example=zemepisny_kviz">Zeměpisný kvíz</a>
         <a href="?example=zviratko" data-i18n="programming.exampleAnimal">Zvířátko</a>
         <a href="?example=seriova_linka" data-i18n="programming.exampleSerial">Sériová linka</a>
+        <a href="?example=shieldio_dice_game" data-i18n="programming.exampleDice">Hrací kostka</a>
+        <a href="?example=shieldio_morse" data-i18n="programming.exampleMorse">Morseovka</a>
+        <a href="?example=shieldio_race_timer" data-i18n="programming.exampleRace">Závodní časomíra</a>
         </div></details>
         <label class="programming-function-label" for="sourceFunctionMap" data-i18n="programming.functionMap">Funkce</label>
         <select id="sourceFunctionMap" aria-label="Přejít na definici funkce" data-i18n-aria-label="programming.functionMapLabel"><option value="">Přejít na funkci…</option></select>
@@ -373,7 +376,7 @@
 <script src="../assets/js/shieldio-blocks.js?v=20261203-editor-controls"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
 <script src="../assets/js/blockly-editor.js?v=20261204-guides"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261206-oled-timeout"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261206-usb-recovery"></script>
 <script type="module" src="../assets/js/creative-editor.mjs?v=20261203-assembly"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
