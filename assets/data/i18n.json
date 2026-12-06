@@ -6308,6 +6308,10 @@
     "cs": "Přejít na definici funkce",
     "en": "Go to function definition"
   },
+  "programming.samplePrograms": {"cs":"Hotové programy","en":"Ready-made programs"},
+  "programming.exampleDice": {"cs":"Hrací kostka","en":"Dice game"},
+  "programming.exampleMorse": {"cs":"Morseovka","en":"Morse code"},
+  "programming.exampleRace": {"cs":"Závodní časomíra","en":"Race timer"},
   "programming.programs": {
     "cs": "Programy",
     "en": "Programs"
