@@ -6,13 +6,14 @@ import { Blob } from 'node:buffer';
 import { importLibrary, validateLibraries } from '../assets/js/arduino-libraries.mjs';
 import * as sourceEditor from '../assets/js/arduino-source-editor.mjs';
 import { SerialMonitor } from '../assets/js/arduino-serial-monitor.mjs';
+import { boundedSerial } from '../assets/js/arduino-flasher.mjs';
 import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from '../assets/js/arduino-serial-plotter.mjs';
 import * as diagnostics from '../assets/js/arduino-diagnostics.mjs';
 const html=await fs.readFile(new URL('../instructions/blokovy-editor.html',import.meta.url),'utf8');
 const source=(await fs.readFile(new URL('../assets/js/arduino-programming.mjs',import.meta.url),'utf8')).replace(/^import .+;\n/gm,'').replaceAll('import.meta.url','"https://shieldio.cz/assets/js/arduino-programming.mjs"');
 const dictionary=JSON.parse(await fs.readFile(new URL('../assets/data/i18n.json',import.meta.url),'utf8'));
 for(const key of [...html.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g)].map(m=>m[1])) assert.ok(dictionary[key],key);
-function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,compileError=null,compileResult={}}={}){
+function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,flashOverride=null,compileError=null,compileResult={}}={}){
   const elements=new Map();
   class Element{
     constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.attributes={};this.listeners={};this.options=[];this.children=[];this.style={};this.selectionStart=0;this.selectionEnd=0;this.classList={toggle(){}};}
@@ -35,21 +36,22 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   const editorModes=[],editorBoards=[];
   const progressStates=[],downloads=[],buildMessages=[],windowEvents={},documentEvents={},storage=new Map([["shieldio-source-v1",savedSource]]);
   let blockSource="void setup(){} void loop(){}",cleared=0,persisted=0,reloads=0,confirmations=0;
-  const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError)throw portError;return mockPort || {direct:true};},addEventListener(){}}}:{};
+  const serialEvents={};
+  const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError)throw portError;return mockPort || {direct:true};},addEventListener(name,handler){serialEvents[name]=handler;}}}:{};
   const window={confirm(){confirmations++;return confirmReset;},location:{search,pathname:"/instructions/blokovy-editor",reload(){reloads++;}},isSecureContext:true,SHIELDIO_EDITOR:{hasContent:()=>blockSource!=="void setup(){} void loop(){}",clear(){cleared++;blockSource="void setup(){} void loop(){}";},persist(){persisted++;},getCode:()=>blockSource,getError:()=>null,resize(){},setExperienceMode(value){editorModes.push(value);},setBoard(value){editorBoards.push(value);}},addEventListener(name,handler){windowEvents[name]=handler;}};
   const context=vm.createContext({
     window,navigator,document:{addEventListener(name,handler){documentEvents[name]=handler;},body:{classList:{toggle(){}}},documentElement:{lang:'cs'},getElementById:get,createElement:()=>new Element('generated')},
     MutationObserver:class{observe(){}},
     localStorage:{getItem:key=>storage.get(key) || null,setItem:(key,value)=>storage.set(key,value)},
     async fetch(url){fetches++;assert.match(String(url),/^https:\/\/shieldio.cz\/assets\/code\/(?:digitalni_metr|ultrazvukovy_radar|seriova_linka)\//);return {ok:!exampleFailure,text:async()=>exampleText};},
-    SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
+    SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
     AbortController,URLSearchParams,Blob,console,setTimeout,clearTimeout,NANO_FLASH_BYTES:30720,UNO_FLASH_BYTES:32256,
     URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return 'blob:test';}static revokeObjectURL(){}},
     Worker:class {
       postMessage(data){buildMessages.push(data);compilations++;Promise.resolve().then(()=>this.onmessage({data:compileError?{error:compileError}:{result:{fitsTarget:true,flashBytes:2,ramBytes:0,hex:':test',stderr:[],...compileResult}}}));}
       terminate(){}
     },
-    parseHex(){},async flashArduino(port,hex,options){assert.ok(!port.readable?.locked,'Monitor reader must release the port before upload');assert.ok(!port.opened,'Monitor must close the port before upload');if(!flashSuccess)throw Error('Discovery must not flash hardware');uploads++;for(const [phase,percent] of [['reset',0],['write',50],['write',100],['verify',0],['verify',100],['done',100]]){options.onProgress(phase,percent);progressStates.push({phase,value:get('uploadProgress').value,label:get('uploadPercent').textContent});}}
+    parseHex(){},async flashArduino(port,hex,options){if(flashOverride)return flashOverride(port,hex,options,serialEvents);assert.ok(!port.readable?.locked,'Monitor reader must release the port before upload');assert.ok(!port.opened,'Monitor must close the port before upload');if(!flashSuccess)throw Error('Discovery must not flash hardware');uploads++;for(const [phase,percent] of [['reset',0],['write',50],['write',100],['verify',0],['verify',100],['done',100]]){options.onProgress(phase,percent);progressStates.push({phase,value:get('uploadProgress').value,label:get('uploadPercent').textContent});}}
   });
   vm.runInContext(source,context,{filename:'arduino-programming.mjs'});
   return {get,progressStates,downloads,buildMessages,windowEvents,storage,editorModes,editorBoards,setLanguage(lang){context.document.documentElement.lang=lang;documentEvents["shieldio-lang-change"]?.();},setBlockSource(value){blockSource=value;},actions:()=>({cleared,persisted,reloads,confirmations}),counts:()=>({portRequests,compilations,fetches,uploads})};
@@ -368,3 +370,27 @@ console.log('Mode and board UI: target payload, Uno memory, cache invalidation, 
   assert.equal(map.disabled, true);
 }
 console.log('Function map UI: source refresh, selection, scrolling, empty state and source preservation passed.');
+
+{
+  const mockPort={};
+  let first=true;
+  const m=model({serial:true,mockPort,flashOverride:async(port,hex,options,events)=>{
+    if(first){
+      first=false;
+      events.disconnect({port});
+      throw Error('SERIAL_DISCONNECTED');
+    }
+    options.onProgress('done',100);
+  }});
+  await m.get('uploadBtn').click();
+  assert.equal(m.get('uploadStatus').dataset.error,'true');
+  assert.equal(m.get('programmingStudio').dataset.busy,'false');
+  for(const id of ['compileBtn','uploadBtn','connectBoardBtn']) assert.equal(m.get(id).disabled,false,id+' must recover after disconnect');
+  assert.equal(m.get('boardConnection').dataset.connected,'false');
+  await m.get('compileBtn').click();
+  assert.equal(m.counts().compilations,2,'Can recompile without a connected board');
+  await m.get('uploadBtn').click();
+  assert.equal(m.counts().portRequests,2,'Retry asks for the board again');
+  assert.equal(m.get('uploadStatus').textContent,'Nahráno');
+}
+console.log('USB disconnect: retry, standalone compilation and editor controls recovered.');
