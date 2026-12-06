@@ -3,7 +3,7 @@ import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plo
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
-import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex } from "./arduino-flasher.mjs?v=20261113-friendly2";
+import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=20261206-usb-recovery";
 
 const messages = {
   serialSimpleConnect: ["Připojit monitor", "Connect monitor"],
@@ -715,13 +715,14 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
   selectedPort = null; disconnected = true;
   serialStatusKey = "serialError";
   void serialMonitor.stop().catch(() => {}).finally(paintSerial);
-  controller?.abort();
+  if (uploadRequested) controller?.abort();
   if (!controller) analytics?.diagnostic(new Error("SERIAL_DISCONNECTED"), "connect");
   status("SERIAL_DISCONNECTED", true);
 });
 
 function compileInWorker(text, signal) {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new Error("CANCELLED")); return; }
     worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=20261206-oled-timeout", import.meta.url), { type: "module" });
     const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
     const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
@@ -772,7 +773,7 @@ function showError(error) {
   $("compilerDetails").open = Boolean(details) && !diagnostics.length;
 }
 async function run(upload) {
-  if (busy || serialChanging || serialSending || (upload && !supported)) return;
+  if (busy || (upload && (serialChanging || serialSending || !supported))) return;
   let resumeSerial = false, uploaded = false;
   let attempt, freshBuild = false, stage = "connect";
   try {
@@ -807,7 +808,7 @@ async function run(upload) {
       controller.signal.throwIfAborted();
       resumeSerial = serialMonitor.active || (!toolsOpen && $("serialMonitorPanel").open);
       if (resumeSerial) {
-        await serialMonitor.stop();
+        await boundedSerial(() => serialMonitor.stop(), { signal: controller.signal, timeout: 3500 });
         serialStatusKey = "serialPaused"; paintSerial();
       }
       controller.signal.throwIfAborted();
@@ -835,13 +836,23 @@ async function run(upload) {
         else analytics?.diagnostic(failure, "connect");
       } else attempt?.failed(failure, stage);
     } catch {}
+    // A disconnected or stalled USB session is no longer safe to reuse.
+    if (upload && (disconnected || controller.signal.aborted || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED")) {
+      selectedPort = null;
+    }
     showError(controller.signal.aborted && !disconnected ? failure : error);
   } finally {
-    try { attempt?.finish(); } catch {}
-    if (resumeSerial && uploaded && selectedPort && !disconnected) {
-      try { await startSerial(); } catch { serialStatusKey = "serialError"; }
+    try {
+      try { attempt?.finish(); } catch {}
+      if (resumeSerial && uploaded && selectedPort && !disconnected) {
+        try { await boundedSerial(() => startSerial(), { signal: controller.signal, timeout: 3500 }); }
+        catch { serialStatusKey = "serialError"; }
+      }
+    } finally {
+      uploadRequested = false;
+      controller = null;
+      setBusy(false);
     }
-    uploadRequested = false; setBusy(false); controller = null;
   }
 }
 $("compileBtn").addEventListener("click", () => run(false));
