@@ -48,7 +48,7 @@ export function boundedSerial(operation, { signal, timeout = 2500 } = {}) {
     if (signal?.aborted) { cancel(); return; }
     signal?.addEventListener("abort", cancel, { once: true });
     timer = setTimeout(() => finish(reject, new Error("SERIAL_TIMEOUT")), timeout);
-    Promise.resolve().then(operation).then(
+    Promise.resolve().then(() => { checkAbort(signal); return operation(); }).then(
       value => finish(resolve, value),
       error => finish(reject, error)
     );
