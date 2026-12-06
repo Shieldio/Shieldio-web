@@ -48,6 +48,8 @@ const messages = {
   compiled: ["Zkompilováno", "Compiled"],
   changed: ["Program změněn", "Program changed"],
   reset: ["Připojování…", "Connecting…"],
+  bootloaderFallback: ["Zkouším starší bootloader…", "Trying the old bootloader…"],
+  BOOTLOADER_AUTO_SYNC: ["Deska neodpovídá ani s jedním bootloaderem. Zkontroluj datový USB kabel a zavři jiné sériové monitory. Pak zkus nahrávání znovu.", "The board did not respond with either bootloader. Check the USB data cable, close other serial monitors and retry."],
   write: ["Nahrávání…", "Uploading…"], verify: ["Ověřování…", "Verifying…"],
   done: ["Nahráno", "Uploaded"],
   cancelled: ["Zastaveno. Pokud už probíhalo nahrávání, spusť program na desce znovu.", "Stopped. If upload had started, run the program on the board again."],
@@ -438,11 +440,11 @@ function paint() {
   $("uploadPercent").textContent=statusPercent===null?"":Math.round(statusPercent)+" %";
   $("uploadPercent").hidden=statusPercent===null;
   $("uploadProgress").hidden=false;
-  const running=busy && ["compiling","reset","exampleLoading"].includes(statusKey);
+  const running=busy && ["compiling","reset","bootloaderFallback","exampleLoading"].includes(statusKey);
   if(running) $("uploadProgress").removeAttribute("value");
   else if(statusPercent!==null) $("uploadProgress").value=statusPercent;
   else $("uploadProgress").value=["compiled","done"].includes(statusKey)?100:0;
-  const stage=["compiling","compiled"].includes(statusKey)?"compile":statusKey==="write"||statusKey==="reset"?"write":statusKey==="verify"||statusKey==="done"?"verify":null;
+  const stage=["compiling","compiled"].includes(statusKey)?"compile":statusKey==="write"||statusKey==="reset"||statusKey==="bootloaderFallback"?"write":statusKey==="verify"||statusKey==="done"?"verify":null;
   const order=["compile","write","verify"];
   for(const [i,id]of ["stageCompile","stageWrite","stageVerify"].entries()) {
     $(id).dataset.state=stage===order[i]?(["compiled","done"].includes(statusKey)?"done":"active"):stage && order.indexOf(stage)>i?"done":"idle";
@@ -814,17 +816,35 @@ async function run(upload) {
       controller.signal.throwIfAborted();
       stage = "upload";
       attempt?.startPhase();
-      await flashArduino(selectedPort, result.hex, {
-        board: selectedBoard(),
-        baudRate: selectedBoard() === "uno" ? 115200 : Number($("bootloaderSelect").value), signal: controller.signal,
+      const board = selectedBoard();
+      const autoBootloader = !toolsOpen && board === "nano";
+      const port = selectedPort, signal = controller.signal;
+      const flash = (baudRate, fallback = false) => flashArduino(port, result.hex, {
+        board, baudRate, signal,
         onProgress: (phase, percent) => {
           if (["reset", "write", "verify"].includes(phase)) stage = phase;
           const progress=phase==="write"?percent/2:phase==="verify"?50+percent/2:phase==="done"?100:null;
           if (progress===null) $("uploadProgress").removeAttribute("value");
           else $("uploadProgress").value=progress;
-          status(phase,false,progress);
+          status(fallback && phase === "reset" ? "bootloaderFallback" : phase,false,progress);
         },
       });
+      try {
+        await flash(board === "uno" || autoBootloader ? 115200 : Number($("bootloaderSelect").value));
+      } catch (error) {
+        // BOOTLOADER_SYNC is emitted before any flash write. Never retry
+        // a failed write/verification, disconnected port or cancelled upload.
+        if (!autoBootloader || error.message !== "BOOTLOADER_SYNC" ||
+            signal.aborted || disconnected || selectedPort !== port) throw error;
+        status("bootloaderFallback");
+        try { await flash(57600, true); }
+        catch (retryError) {
+          if (retryError.message === "BOOTLOADER_SYNC" && !signal.aborted && !disconnected) {
+            throw new Error("BOOTLOADER_AUTO_SYNC");
+          }
+          throw retryError;
+        }
+      }
       uploaded = true;
       attempt?.uploadSucceeded();
     }
