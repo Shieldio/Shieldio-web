@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flashNano, flashArduino, parseHex, NANO_FLASH_BYTES, UNO_FLASH_BYTES } from '../assets/js/arduino-flasher.mjs';
+import { flashNano, flashArduino, parseHex, NANO_FLASH_BYTES, UNO_FLASH_BYTES, boundedSerial } from '../assets/js/arduino-flasher.mjs';
 
 function record(address, type, data = []) {
   const bytes = [data.length, address >> 8, address & 255, type, ...data];
@@ -103,4 +103,40 @@ test('board-specific HEX bounds and unsupported boards are checked before openin
   const aboveNano=record(0,0,[1])+'\n'+record(NANO_FLASH_BYTES,0,[2])+'\n'+record(0,1);
   await assert.rejects(flashNano(port,aboveNano,{board:'uno'}),/FLASH_OVERFLOW/,'Legacy Nano API retains Nano bounds');
   assert.equal(opened,false);
+});
+
+test('USB recovery: a never-settling browser operation times out', async () => {
+  await assert.rejects(boundedSerial(() => new Promise(() => {}), {timeout: 20}), /SERIAL_TIMEOUT/);
+});
+test('USB recovery: a cancelled operation rejects even if the device never responds', async () => {
+  const controller = new AbortController();
+  const operation = boundedSerial(() => new Promise(() => {}), {signal: controller.signal});
+  controller.abort();
+  await assert.rejects(operation, /CANCELLED/);
+  let called = false;
+  await assert.rejects(boundedSerial(() => { called = true; }, {signal: controller.signal}), /CANCELLED/);
+  assert.equal(called, false);
+});
+test('USB recovery: cancel during a stalled write releases both stream locks', {timeout: 6000}, async () => {
+  const {port,state} = board();
+  const controller = new AbortController();
+  const open = port.open;
+  port.open = async options => {
+    await open(options);
+    port.writable = new WritableStream({write() {
+      controller.abort();
+      return new Promise(() => {});
+    }});
+  };
+  await assert.rejects(flashNano(port,hex([1,2]),{signal:controller.signal}),/CANCELLED/);
+  assert.equal(port.readable.locked,false);
+  assert.equal(port.writable.locked,false);
+  assert.ok(state.closed);
+});
+test('USB recovery: a disconnected port whose close promise never resolves cannot lock the caller', {timeout: 5000}, async () => {
+  const {port} = board({writeError:true});
+  port.close = () => new Promise(() => {});
+  await assert.rejects(flashNano(port,hex([1,2])),/USB write failed/);
+  assert.equal(port.readable.locked,false);
+  assert.equal(port.writable.locked,false);
 });
