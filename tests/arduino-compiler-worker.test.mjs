@@ -6,7 +6,7 @@ const script=(await fs.readFile(new URL('../assets/js/arduino-compiler-worker.mj
 const display=JSON.parse(await fs.readFile(new URL('../assets/arduino/ShieldioDisplay.json',import.meta.url),'utf8'));
 let options,reply,fetches=0;
 const self={postMessage(data){reply=data;}};
-vm.runInNewContext(script,{self,URL,validateLibraries,resolveLibraries,SENSOR:{OLED:'OLED'},async fetch(url){fetches++;assert.equal(String(url),'https://shieldio.cz/assets/arduino/ShieldioDisplay.json?v=20261125-ram');return {ok:true,json:async()=>display};},async buildFirmware(opts){options=opts;return {hex:'test'};}});
+vm.runInNewContext(script,{self,URL,validateLibraries,resolveLibraries,SENSOR:{OLED:'OLED'},async fetch(url){fetches++;assert.equal(String(url),'https://shieldio.cz/assets/arduino/ShieldioDisplay.json?v=20261206-oled-timeout');return {ok:true,json:async()=>display};},async buildFirmware(opts){options=opts;return {hex:'test'};}});
 await self.onmessage({data:{source:'#include <ShieldioDisplay.h>\nvoid setup(){} void loop(){}',libraries:[]}});
 assert.equal(fetches,1);assert.equal(options.libraries[0].name,'ShieldioDisplay');assert.equal(options.sensors.length,0);assert.ok(options.source.startsWith('#include <Arduino.h>\n#line 1 "shieldio.ino"\n'));assert.equal(reply.result.hex,'test');
 await self.onmessage({data:{source:'#include <Wrapper.h>',libraries:[{name:'Wrapper',files:[{path:'Wrapper.h',content:'#include <Adafruit_SSD1306.h>'}]}]}});
@@ -18,3 +18,7 @@ console.log('Worker: local Shieldio library, source line mapping, transitive OLE
 
 await self.onmessage({data:{source:'void setup(){} void loop(){}',board:'uno',libraries:[]}});
 assert.equal(options.board,'uno','Worker forwards the selected target');
+
+// Ensure the bundled display driver bounds AVR I2C waits and keeps failed dirty transfers pending.
+assert.match(display.files.find(f=>f.path==='src/ShieldioDisplay.cpp').content,/Wire\.setWireTimeout\(25000UL, true\)/);
+assert.match(display.files.find(f=>f.path==='src/ShieldioDisplay.cpp').content,/if \(Wire\.endTransmission\(\) != 0\) return;/);
