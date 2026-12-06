@@ -34,11 +34,34 @@ export function parseHex(text, limit = NANO_FLASH_BYTES) {
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function checkAbort(signal) { if (signal?.aborted) throw new Error("CANCELLED"); }
 
+// Web Serial promises can stall when a USB adapter disappears mid-operation.
+// Always settle the caller, even if the underlying browser operation never settles.
+export function boundedSerial(operation, { signal, timeout = 2500 } = {}) {
+  return new Promise((resolve, reject) => {
+    let timer;
+    const finish = (callback, value) => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      callback(value);
+    };
+    const cancel = () => finish(reject, new Error("CANCELLED"));
+    if (signal?.aborted) { cancel(); return; }
+    signal?.addEventListener("abort", cancel, { once: true });
+    timer = setTimeout(() => finish(reject, new Error("SERIAL_TIMEOUT")), timeout);
+    Promise.resolve().then(operation).then(
+      value => finish(resolve, value),
+      error => finish(reject, error)
+    );
+  });
+}
+
 export async function flashArduino(port, hex, { board = "nano", baudRate = 115200, signal, onProgress = () => {} } = {}) {
   if (!["nano", "uno"].includes(board)) throw new Error("BOARD_UNSUPPORTED");
   const image = parseHex(hex, board === "uno" ? UNO_FLASH_BYTES : NANO_FLASH_BYTES); // Validate before opening/resetting a board.
   let reader, writer, pump, opened = false, stopping = false, failure, wake;
   let queue = [];
+  const io = operation => boundedSerial(operation, { signal });
+  const cleanup = operation => boundedSerial(operation, { timeout: 1000 }).catch(() => {});
   const notify = () => { const callback = wake; wake = undefined; callback?.(); };
   const abort = () => { failure = new Error("CANCELLED"); notify(); };
   const read = async count => {
@@ -57,15 +80,23 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
   };
   const command = async (bytes, replyLength = 0) => {
     checkAbort(signal);
-    await writer.write(new Uint8Array([...bytes, 0x20]));
+    await io(() => writer.write(new Uint8Array([...bytes, 0x20])));
     const response = await read(replyLength + 2);
     if (response[0] !== 0x14 || response.at(-1) !== 0x10) throw new Error("STK_RESPONSE");
     return response.slice(1, -1);
   };
   try {
     checkAbort(signal);
-    await port.open({ baudRate, bufferSize: 4096, flowControl: "none" });
-    opened = true;
+    await io(async () => {
+      await port.open({ baudRate, bufferSize: 4096, flowControl: "none" });
+      // If opening finished after cancellation, do not leave a late-opened port.
+      if (stopping || signal?.aborted) {
+        await cleanup(() => port.close());
+        throw new Error("CANCELLED");
+      }
+      opened = true;
+    });
+    checkAbort(signal);
     reader = port.readable.getReader();
     writer = port.writable.getWriter();
     signal?.addEventListener("abort", abort, { once: true });
@@ -82,9 +113,9 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
       finally { notify(); }
     })();
     onProgress("reset", 0);
-    await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+    await io(() => port.setSignals({ dataTerminalReady: false, requestToSend: false }));
     await pause(100);
-    await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+    await io(() => port.setSignals({ dataTerminalReady: true, requestToSend: true }));
     await pause(100);
     let synced = false;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -121,9 +152,14 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
   } finally {
     stopping = true;
     signal?.removeEventListener("abort", abort);
-    if (reader) { await reader.cancel().catch(() => {}); await pump; reader.releaseLock(); }
-    writer?.releaseLock();
-    if (opened) await port.close().catch(() => {});
+    // Release locks even if the browser cannot finish cancelling a removed device.
+    if (reader) {
+      await cleanup(() => reader.cancel());
+      if (pump) await cleanup(() => pump);
+      try { reader.releaseLock(); } catch {}
+    }
+    try { writer?.releaseLock(); } catch {}
+    if (opened) await cleanup(() => port.close());
   }
 }
 
