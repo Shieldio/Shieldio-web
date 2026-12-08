@@ -888,9 +888,10 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     contents.push(category(L("Čas","Time"),palette.timer,["shieldio_timer","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,[
       {kind:"label",text:L("Matematika","Math")},...["ADD","MINUS","MULTIPLY","DIVIDE"].map(OP=>variant("math_arithmetic",{OP})),
-      "math_random_int","math_number","shieldio_round",...(pro?[variant("math_arithmetic",{OP:"POWER"}),"shieldio_modulo","shieldio_math_function"]:[]),
+      "math_random_int","shieldio_round",...(pro?[variant("math_arithmetic",{OP:"POWER"}),"shieldio_modulo","shieldio_math_function"]:[]),
       {kind:"label",text:L("Podmínky","Conditions")},...["GT","LT","EQ",...(pro?["GTE","LTE","NEQ"]:[])].map(OP=>variant("logic_compare",{OP},{B:50})),
       "logic_operation","logic_negate",...(pro?["logic_boolean"]:[]),
+      {kind:"label",text:L("Konstanty","Constants")},"math_number",
       {kind:"label",text:L("Text","Text")},"shieldio_text_join",...(pro?["shieldio_text_letter","shieldio_text_length","shieldio_text_contains","text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
     if (pro) contents.push({kind:"category",name:L("Vlastní bloky","Custom blocks"),colour:palette.functions,toolboxitemid:"shieldio-custom-blocks",custom:"SHIELDIO_PROCEDURES"});

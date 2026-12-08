@@ -63,6 +63,19 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.setViewportSize({width:1366,height:900});
   if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#toggleToolsBtn').click();
   await page.waitForTimeout(100);
+  // Editing a palette dropdown must not add a program block or close the category.
+  await page.locator('.blocklyToolboxCategory').filter({hasText:/^Operátory$/}).click();
+  const paletteDropdown=await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace(),fly=ws.getFlyout(),block=fly.getWorkspace().getBlocksByType('math_arithmetic',false)[0];
+    const rect=block.getField('OP').getSvgRoot().getBoundingClientRect();
+    return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,count:ws.getAllBlocks(false).length};
+  });
+  await page.mouse.click(paletteDropdown.x,paletteDropdown.y);
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),true,'Dropdown keeps flyout open');
+  assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).length),paletteDropdown.count,'Dropdown does not insert a block');
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>Blockly.getMainWorkspace().getToolbox().clearSelection());
   for (const nested of [false,true]) for (const index of [0,1,2]) for (const shift of [false,true]) {
    const ids=await page.evaluate(({nested,index})=>{
     const ws=Blockly.getMainWorkspace();ws.clear();

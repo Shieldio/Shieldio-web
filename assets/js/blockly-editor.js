@@ -91,7 +91,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const contentWidth = this.getContents().reduce((max, item) =>
         Math.max(max, item.getElement().getBoundingRectangle().getWidth()), 0);
       const naturalWidth = contentWidth + this.MARGIN * 1.5 + this.tabWidth_;
-      return Math.min(super.getFlyoutScale(), Math.max(.1,
+      // Keep the palette readable independently of the program zoom. Fit the widest
+      // item into the available space, rather than inheriting workspace magnification.
+      return Math.min(0.9, Math.max(.1,
         (available - Blockly.Scrollbar.scrollbarThickness) / Math.max(1, naturalWidth)));
     }
   }
@@ -107,6 +109,59 @@ document.addEventListener("DOMContentLoaded", () => {
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#3a3a3c" : "#e5e5ea", snap: true },
   });
+
+  // A dropdown in the palette is an editor, not a request to create a block.
+  // Blockly normally disables field interaction in an auto-closing category flyout.
+  const clickableInFlyout = Blockly.Field.prototype.isClickableInFlyout;
+  Blockly.FieldDropdown.prototype.isClickableInFlyout = function(autoClosingFlyout) {
+    if (this.getSourceBlock()?.workspace === workspace.getFlyout?.()?.getWorkspace()) return true;
+    return clickableInFlyout.call(this, autoClosingFlyout);
+  };
+
+  // A click adds a block to a free, visible position. Dragging still follows the
+  // native pointer path. The source palette can have a different scale.
+  let palettePointer = null, paletteClick = null;
+  container.addEventListener("pointerdown", event => {
+    paletteClick = null;
+    palettePointer = event.button === 0 && event.target.closest?.(".blocklyFlyout")
+      ? {id:event.pointerId,x:event.clientX,y:event.clientY} : null;
+  }, true);
+  document.addEventListener("pointerup", event => {
+    const start = palettePointer; palettePointer = null;
+    if (!start || start.id !== event.pointerId ||
+        Math.hypot(event.clientX-start.x,event.clientY-start.y) > 5) return;
+    const token = {};
+    paletteClick = token;
+    setTimeout(() => { if (paletteClick === token) paletteClick = null; }, 250);
+  }, true);
+  document.addEventListener("pointercancel", () => { palettePointer=null; paletteClick=null; }, true);
+
+  function placeClickedBlock(event, blocks) {
+    if (!paletteClick) return;
+    const block = blocks.find(b=>!b.getParent() && !b.isShadow());
+    if (!block) return;
+    paletteClick = null;
+    const view = workspace.getMetricsManager().getViewMetrics(true);
+    const padding=24/workspace.scale, size=block.getHeightWidth();
+    const left=view.left+padding, top=view.top+padding;
+    const right=view.left+view.width-padding, bottom=view.top+view.height-padding;
+    const others=workspace.getTopBlocks(false).filter(b=>b!==block).map(b=>b.getBoundingRectangle());
+    let best=null;
+    for(let y=top;y<=Math.max(top,bottom-size.height);y+=Math.max(28,size.height+padding)) {
+      for(let x=left;x<=Math.max(left,right-size.width);x+=Math.max(40,size.width+padding)) {
+        if (others.every(r=>x+size.width+padding<=r.left || x>=r.right+padding ||
+          y+size.height+padding<=r.top || y>=r.bottom+padding)) { best={x,y};break; }
+      }
+      if(best)break;
+    }
+    // A crowded view may have no empty rectangle; keep the new block visible anyway.
+    if(!best) best={x:Math.max(left,right-size.width),y:Math.max(top,bottom-size.height)};
+    const at=block.getRelativeToSurfaceXY();
+    const oldGroup=Blockly.Events.getGroup();
+    Blockly.Events.setGroup(event.group || true);
+    try { block.moveBy(best.x-at.x,best.y-at.y); }
+    finally { Blockly.Events.setGroup(oldGroup || false); }
+  }
 
   // Blockly 13.2.1 already handles healing, drag event grouping and cancellation.
   // Add Shift to that decision for statement blocks in this workspace only.
@@ -742,7 +797,10 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     }
   }
   workspace.addChangeListener((e) => {
-    if (e.type === Blockly.Events.BLOCK_CREATE) fillDefaults((e.ids || []).map(id => workspace.getBlockById(id)).filter(Boolean));
+    if (e.type === Blockly.Events.BLOCK_CREATE) {
+      const created=(e.ids || []).map(id => workspace.getBlockById(id)).filter(Boolean);
+      fillDefaults(created);placeClickedBlock(e,created);
+    }
     if (e.isUiEvent) return;
     regenerate();autosave();
   });
