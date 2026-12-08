@@ -32,7 +32,7 @@ export function parsePlotLine(line) {
 }
 
 export class SerialPlotter {
-  constructor({ maxSamples = 600, maxSeries = 8 } = {}) {
+  constructor({ maxSamples = 2000, maxSeries = 8 } = {}) {
     this.maxSamples = Math.max(10, Math.min(2000, Math.floor(maxSamples)));
     this.maxSeries = Math.max(1, Math.min(8, Math.floor(maxSeries)));
     this.clear();
@@ -43,7 +43,7 @@ export class SerialPlotter {
     this.samples = [];
     this.count = 0;
   }
-  append(chunk) {
+  append(chunk, receivedAt = Date.now()) {
     if (!chunk) return false;
     const joined = this.partial + String(chunk);
     const lines = joined.split(/\r\n|\r|\n/);
@@ -63,7 +63,7 @@ export class SerialPlotter {
         values[name] = value;
       }
       if (!Object.keys(values).length) continue;
-      this.samples.push({ index: ++this.count, values });
+      this.samples.push({ index: ++this.count, time: Math.max(this.samples.at(-1)?.time ?? receivedAt, receivedAt), values });
       changed = true;
     }
     if (this.samples.length > this.maxSamples) {
@@ -93,7 +93,21 @@ function formatTick(value) {
   return Number(value.toPrecision(4)).toString();
 }
 
-export function drawSerialPlot(canvas, plot, { min = null, max = null, emptyLabel = "Čekám na číselná data…" } = {}) {
+export function plotWindow(plot, {mode="time",secondsPerDivision=1,xChannel,yChannel}={}) {
+  const end = plot.samples.at(-1)?.time ?? 0;
+  const duration = Math.max(.01, Math.min(60, secondsPerDivision || 1)) * 10 * 1000;
+  const samples = mode === "xy"
+    ? plot.samples.filter(s => xChannel && yChannel && xChannel!==yChannel && Number.isFinite(s.values[xChannel]) && Number.isFinite(s.values[yChannel]))
+    : plot.samples.filter(s => s.time >= end - duration);
+  return {samples,end,duration};
+}
+function paddedRange(values) {
+  if (!values.length) return {min:-1,max:1};
+  const lo=Math.min(...values), hi=Math.max(...values);
+  const p=(hi-lo || Math.max(1,Math.abs(hi)*.1))*.1;
+  return {min:lo-p,max:hi+p};
+}
+export function drawSerialPlot(canvas, plot, { min = null, max = null, mode="time", secondsPerDivision=1, xChannel=plot.series[0], yChannel=plot.series[1], emptyLabel = "Čekám na číselná data…" } = {}) {
   const rect = canvas.getBoundingClientRect();
   const width = Math.floor(rect.width), height = Math.floor(rect.height);
   if (width < 100 || height < 100) return;
@@ -116,7 +130,10 @@ export function drawSerialPlot(canvas, plot, { min = null, max = null, emptyLabe
   const chartW = right - left, chartH = bottom - top;
   if (chartW <= 0 || chartH <= 0) return;
 
-  let bounds = plot.range();
+  const xy = mode === "xy";
+  const {samples,end,duration} = plotWindow(plot,{mode,secondsPerDivision,xChannel,yChannel});
+  let bounds = paddedRange(samples.flatMap(s=>xy ? [s.values[yChannel]] : Object.values(s.values)));
+  const xBounds = xy ? paddedRange(samples.map(s=>s.values[xChannel])) : {min:-duration/1000,max:0};
   if (Number.isFinite(min) && Number.isFinite(max) && max > min) bounds = { min, max };
   const span = bounds.max - bounds.min;
   ctx.font = "11px ui-monospace, SFMono-Regular, monospace";
@@ -130,40 +147,40 @@ export function drawSerialPlot(canvas, plot, { min = null, max = null, emptyLabe
     ctx.fillStyle = soft;
     ctx.fillText(formatTick(bounds.max - i * span / 4), left - 10, y);
   }
-  for (let i = 0; i <= 5; i++) {
-    const x = left + i * chartW / 5;
+  ctx.textAlign = "center";ctx.textBaseline="top";
+  for (let i = 0; i <= 10; i++) {
+    const x = left + i * chartW / 10;
     ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom);
     ctx.strokeStyle = line; ctx.stroke();
+    if (i%2===0) {ctx.fillStyle=soft;ctx.fillText(formatTick(xBounds.min+(xBounds.max-xBounds.min)*i/10)+(xy?"":" s"),x,bottom+4);}
   }
 
-  if (!plot.samples.length) {
+  if (!samples.length) {
     ctx.fillStyle = soft; ctx.textAlign = "center";
     ctx.fillText(emptyLabel, left + chartW / 2, top + chartH / 2);
     return;
   }
 
   const yPosition = value => bottom - (value - bounds.min) / span * chartH;
-  const xStep = chartW / (plot.maxSamples - 1);
-  const first = plot.samples.length - 1;
+  const xPosition = value => left + (value-xBounds.min)/(xBounds.max-xBounds.min)*chartW;
   ctx.save();
   ctx.beginPath(); ctx.rect(left, top, chartW, chartH); ctx.clip();
-  plot.series.forEach((name, channel) => {
+  (xy ? [yChannel] : plot.series).forEach((name, channel) => {
     ctx.strokeStyle = PLOT_COLORS[channel % PLOT_COLORS.length];
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     let drawing = false;
     ctx.beginPath();
-    plot.samples.forEach((sample, i) => {
+    samples.forEach((sample, i) => {
       const value = sample.values[name];
       if (value === undefined) { drawing = false; return; }
-      const x = right - (first - i) * xStep, y = yPosition(value);
+      const x = xPosition(xy ? sample.values[xChannel] : (sample.time-end)/1000), y = yPosition(value);
       if (!drawing) { ctx.moveTo(x, y); drawing = true; } else ctx.lineTo(x, y);
+      if (xy) { ctx.moveTo(x-1,y);ctx.lineTo(x+1,y);ctx.moveTo(x,y); }
     });
     ctx.stroke();
   });
   ctx.restore();
   ctx.fillStyle = soft; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
-  ctx.fillText("#" + plot.samples[0].index, left, height - 6);
-  ctx.textAlign = "right";
-  ctx.fillText("#" + plot.count, right, height - 6);
+  if (xy) {ctx.fillText("Y: "+yChannel,left,height-2);ctx.textAlign="right";ctx.fillText("X: "+xChannel,right,height-2);}
 }

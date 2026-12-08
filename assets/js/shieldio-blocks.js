@@ -589,6 +589,8 @@
   const arrayStatement = {style:"shieldio_arrays",inputsInline:true,previousStatement:null,nextStatement:null};
   const arrayReporter = {style:"shieldio_arrays",inputsInline:true,output:"Number"};
 
+  Blockly.Msg.VARIABLES_SET = L("nastav %1 na %2","set %1 to %2");
+  Blockly.Msg.MATH_CHANGE_TITLE = L("změň %1 o %2","change %1 by %2");
   // Keep the new array variables out of the default scalar dropdowns.
   for (const type of ["variables_get", "variables_set", "math_change"]) {
     const definition = Blockly.Blocks[type];
@@ -598,6 +600,29 @@
       this.getField("VAR").variableTypes = [""];
       if (type === "variables_get") this.setOutput(true,"Number");
       if (type === "variables_set") this.getInput("VALUE").setCheck("Number");
+      if (type !== "variables_get") {
+        const previousMenu = this.customContextMenu;
+        this.customContextMenu = options => {
+          previousMenu?.call(this, options);
+          if (this.isInFlyout || !this.getFieldValue("VAR")) return;
+          const name = this.getField("VAR").getText();
+          options.unshift({
+            text: L("Vložit hodnotu: " + name, "Insert value: " + name),
+            enabled: true,
+            callback: () => {
+              const ws = this.workspace;
+              const oldGroup = Blockly.Events.getGroup();
+              Blockly.Events.setGroup(true);
+              try {
+                const b = Blockly.serialization.blocks.append({type:"variables_get",fields:{VAR:{id:this.getFieldValue("VAR")}}},ws);
+                const pos = this.getRelativeToSurfaceXY(), current = b.getRelativeToSurfaceXY();
+                b.moveBy(pos.x + this.getHeightWidth().width + 24 - current.x,pos.y - current.y);
+                b.select?.();
+              } finally { Blockly.Events.setGroup(oldGroup || false); }
+            }
+          });
+        };
+      }
     };
   }
   Blockly.defineBlocksWithJsonArray([
@@ -673,7 +698,12 @@
   arduino.forBlock.arduino_pwm = b => `analogWrite(${value(b,"PIN","5")}, constrain(${value(b,"VALUE","128")}, 0, 255));\n`;
   arduino.forBlock.arduino_pin = b => [b.getFieldValue("PIN"), arduino.ORDER_ATOMIC];
   arduino.forBlock.arduino_serial_begin = b => `Serial.begin(${value(b,"BAUD","9600")});\n`;
-  arduino.forBlock.arduino_serial_print = b => `Serial.println(${value(b,"TEXT",'""')});\n`;
+  arduino.forBlock.arduino_serial_print = b => {
+    const input = b.getInputTargetBlock("TEXT"), code = value(b,"TEXT",'""');
+    const exactInteger = ["math_random_int","arduino_serial_read","arduino_serial_available","arduino_analog_read","arduino_millis","shieldio_text_length","shieldio_array_length"].includes(input?.type);
+    if (!input?.outputConnection?.getCheck()?.includes("Number") || exactInteger) return `Serial.println(${code});\n`;
+    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  Serial.println(shieldioValue);\n}\n`;
+  };
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_timer = () => ["((unsigned long)(millis() - shieldioTimerStart) / 1000.0f)",arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_timer_reset = () => "shieldioTimerStart = millis();\n";
@@ -926,6 +956,11 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     ]));
     if(pro || advanced) {
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print","arduino_serial_available","arduino_serial_read"]));
+    }
+    if (pro) {
+      const order = [L("Události","Events"),L("Řízení","Control"),L("Proměnné","Variables"),L("Operátory","Operators"),
+        L("Čas","Time"),L("LED","LEDs"),L("Tlačítka","Buttons"),L("Displej","Display"),L("Vzdálenost","Distance"),L("Servo","Servo"),L("Zvuk","Sound"),L("Piny Arduino","Arduino pins"),L("Sériová linka","Serial"),L("Vlastní bloky","Custom blocks"),L("Pole","Arrays")];
+      contents.sort((a,b) => order.indexOf(a.name)-order.indexOf(b.name));
     }
     return {kind:"categoryToolbox",contents};
   };

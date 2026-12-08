@@ -697,3 +697,13 @@
   .programming-page .programming-studio[data-tools="open"] .programming-aux-actions { grid-column:1; grid-row:auto; }
   .programming-page .programming-studio[data-tools="open"] .programming-memory { grid-column:1; grid-row:auto; }
 }
+
+/* Match variable controls to the block palette without changing other dialogs. */
+.programming-page .blocklyDialog:has(input) { border-color:#ff8c1a !important; border-radius:12px; }
+.programming-page .blocklyDialog input { border:1px solid #ff8c1a !important; outline-color:#ff8c1a !important; }
+.programming-page .blocklyDialog button:last-child { background:#ff8c1a !important; color:#211100 !important; border:0; border-radius:6px; padding:5px 12px; }
+.programming-page .blocklyFlyoutButton { cursor:pointer; }
+.programming-page .blocklyToolboxCategory:not(.blocklyToolboxSelected) { box-shadow:none !important; }
+.programming-page #serialPlotterPanel { width:min(820px,calc(100vw - 32px)); }
+.programming-page #serialPlotterPanel .programming-plot-frame canvas { height:clamp(200px,43dvh,420px); }
+.programming-page .programming-plot-settings select { min-height:30px; }

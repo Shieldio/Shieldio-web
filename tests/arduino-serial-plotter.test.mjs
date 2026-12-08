@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parsePlotLine, SerialPlotter, PLOT_COLORS } from "../assets/js/arduino-serial-plotter.mjs";
+import { parsePlotLine, SerialPlotter, PLOT_COLORS, plotWindow } from "../assets/js/arduino-serial-plotter.mjs";
 
 const row = text => ({ ...parsePlotLine(text) });
 assert.deepEqual(row("23.5"), { S1: 23.5 });
@@ -33,3 +33,9 @@ plot.append("hello without newline".repeat(1000));
 assert.ok(plot.partial.length <= 4096, "partial text line bounded");
 assert.equal(PLOT_COLORS.length, 8);
 console.log("Sériový plotter: parser, pojmenované řady, streamované řádky, limity a rozsah OK.");
+
+const timed = new SerialPlotter();
+timed.append("X:1 Y:2\n",1000);timed.append("X:2 Y:4\n",1500);timed.append("X:3\n",2500);
+assert.equal(plotWindow(timed,{secondsPerDivision:.1}).samples.length,2);
+assert.equal(plotWindow(timed,{mode:"xy",xChannel:"X",yChannel:"Y"}).samples.length,2);
+assert.equal(plotWindow(timed,{mode:"xy",xChannel:"X",yChannel:"X"}).samples.length,0);

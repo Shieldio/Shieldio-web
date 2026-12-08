@@ -478,6 +478,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const procedureName = document.getElementById("procedureName");
   const procedureResult = document.getElementById("procedureResult");
   const label = (text) => ({kind:"label", text});
+  // Native variable flyout does not add a shadow to the setter.
+  workspace.registerToolboxCategoryCallback?.("VARIABLE", target => {
+    const vars = target.getVariableMap().getAllVariables().filter(v => v.getType() === "").sort((a,b) => a.name.localeCompare(b.name));
+    const items = [{kind:"button", text:L("Vytvořit proměnnou","Create variable"), callbackKey:"SHIELDIO_CREATE_VARIABLE"}];
+    if (!vars.length) return items;
+    const field = v => ({VAR:{id:v.getId(),name:v.name,type:""}});
+    items.push({kind:"block",type:"variables_set",fields:field(vars[0]),inputs:{VALUE:{shadow:{type:"math_number",fields:{NUM:0}}}}},
+      {kind:"block",type:"math_change",fields:field(vars[0]),inputs:{DELTA:{shadow:{type:"math_number",fields:{NUM:1}}}}},
+      ...vars.map(v=>({kind:"block",type:"variables_get",fields:field(v)})));
+    return items;
+  });
+  workspace.registerButtonCallback?.("SHIELDIO_CREATE_VARIABLE", button => Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace()));
   workspace.registerToolboxCategoryCallback?.("SHIELDIO_PROCEDURES", target => {
     const nativeBlocks = Blockly.Procedures.flyoutCategory(target);
     const calls = nativeBlocks.filter(item =>
@@ -738,7 +750,8 @@ document.addEventListener("DOMContentLoaded", () => {
       includes.push("#include <ShieldioDisplay.h>");
       globals.push((features.graphics ? "ShieldioCanvas" : "ShieldioDisplay") + " shieldioDisplay;");
       setup.push("shieldioDisplay.begin();");
-      if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioFormatNumber("))) {
+    }
+    if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioFormatNumber("))) {
         includes.push("#include <stdlib.h>");
         includes.push("#include <string.h>");
         helpers.push(`void shieldioFormatNumber(float value, char *out) {
@@ -751,7 +764,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (strcmp(out, "-0") == 0) { out[0] = '0'; out[1] = '\\0'; }
 }`);
-      }
     }
     if (features.distance) {
       defines.push("#define TRIG 7", "#define ECHO 8");

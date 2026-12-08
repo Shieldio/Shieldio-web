@@ -1,5 +1,5 @@
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
-import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261110-plot1";
+import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-xy";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
@@ -172,7 +172,27 @@ function renderPlot() {
     const auto = $("plotAutoScale").checked;
     const min = auto ? null : Number($("plotMin").value);
     const max = auto ? null : Number($("plotMax").value);
-    drawSerialPlot($("serialPlotCanvas"), serialPlotter, { min, max, emptyLabel: t("plotWaiting") });
+    const mode = $("plotMode").value || "time";
+    const xy = mode === "xy";
+    $("plotTimebaseLabel").hidden = xy;
+    $("plotXAxisLabel").hidden = !xy;
+    $("plotYAxisLabel").hidden = !xy;
+    for (const id of ["plotXAxis","plotYAxis"]) {
+      const select = $(id), previous = select.value;
+      const signature = JSON.stringify(serialPlotter.series);
+      if (select.dataset.series !== signature) {
+        select.dataset.series = signature;
+        const names = ["",...serialPlotter.series];
+        select.replaceChildren(...names.map(name => {const option = document.createElement("option");option.value=name;option.textContent=name || (en?"Automatic":"Automaticky");return option;}));
+        select.value = names.includes(previous) ? previous : "";
+      }
+    }
+    drawSerialPlot($("serialPlotCanvas"), serialPlotter, {
+      min, max, mode, secondsPerDivision: Number($("plotTimebase").value)||1,
+      xChannel: $("plotXAxis").value || serialPlotter.series[0],
+      yChannel: $("plotYAxis").value || serialPlotter.series[1],
+      emptyLabel: xy ? (en?"Waiting for paired X and Y values":"Čekám na dvojice X a Y") : t("plotWaiting")
+    });
   }
 }
 function schedulePlot() {
@@ -321,6 +341,7 @@ $("plotAutoScale").addEventListener("change", () => {
   renderPlot();
 });
 for (const id of ["plotMin", "plotMax"]) $(id).addEventListener("input", renderPlot);
+for (const id of ["plotMode","plotTimebase","plotXAxis","plotYAxis"]) $(id).addEventListener("change", renderPlot);
 $("serialPlotterPanel").addEventListener("toggle", () => {
   if ($("serialPlotterPanel").open) $("serialMonitorPanel").open = false;
   renderPlot();
@@ -812,7 +833,8 @@ async function compile(signal, { reuseCached, onBuild }) {
   $("downloadHexBtn").disabled = false;
   memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oledBytes,oled:oledBytes};
   $("compilerLog").textContent = result.stderr.join("\n");
-  $("compilerDetails").hidden = false;
+  $("compilerDetails").hidden = !$("compilerLog").textContent.trim();
+  if ($("compilerDetails").hidden) $("compilerDetails").open = false;
   status("compiled");
   return result;
 }

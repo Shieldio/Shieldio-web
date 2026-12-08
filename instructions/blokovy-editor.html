@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-classroom">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-xy-vars">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -264,6 +264,10 @@
         <button type="button" id="plotClearBtn" class="blockly-toggle-code" data-i18n="programming.plotClear">Vymazat graf</button>
       </div>
       <div class="programming-plot-settings">
+        <label><span data-i18n="programming.plotMode">Režim grafu</span><select id="plotMode"><option value="time" data-i18n="programming.plotTime">Časový průběh</option><option value="xy" data-i18n="programming.plotXY">XY</option></select></label>
+        <label id="plotTimebaseLabel"><span data-i18n="programming.plotTimebase">Časová základna</span><select id="plotTimebase"><option value="0.05">50 ms/div</option><option value="0.1">100 ms/div</option><option value="0.2">200 ms/div</option><option value="0.5">500 ms/div</option><option value="1" selected>1 s/div</option><option value="2">2 s/div</option><option value="5">5 s/div</option><option value="10">10 s/div</option></select></label>
+        <label id="plotXAxisLabel" hidden><span data-i18n="programming.plotXAxis">Kanál X</span><select id="plotXAxis"><option value="" data-i18n="programming.plotAutoChannel">Automaticky</option></select></label>
+        <label id="plotYAxisLabel" hidden><span data-i18n="programming.plotYAxis">Kanál Y</span><select id="plotYAxis"><option value="" data-i18n="programming.plotAutoChannel">Automaticky</option></select></label>
         <label class="programming-plot-autoscale"><input type="checkbox" id="plotAutoScale" checked><span data-i18n="programming.plotAutoScale">Automatické měřítko Y</span></label>
         <label id="plotMinLabel" hidden><span data-i18n="programming.plotMin">Minimum</span><input id="plotMin" type="number" value="-100" step="any"></label>
         <label id="plotMaxLabel" hidden><span data-i18n="programming.plotMax">Maximum</span><input id="plotMax" type="number" value="100" step="any"></label>
@@ -271,6 +275,7 @@
       <p id="plotStatus" class="programming-plot-status" role="status" aria-live="polite"></p>
       <div class="programming-plot-frame"><canvas id="serialPlotCanvas" role="img" aria-label="Graf hodnot přijímaných přes sériovou linku" data-i18n-aria-label="programming.plotCanvas"></canvas></div>
       <div id="plotLegend" class="programming-plot-legend" aria-live="off"></div>
+      <p class="programming-plot-help" data-i18n="programming.plotTimeHint">Čas podle příjmu USB. XY vyžaduje dvě hodnoty na jednom řádku, např. X:12 Y:34.</p>
       <p class="programming-plot-help" data-i18n="programming.plotHelp">Posílej číslo na každém řádku, více hodnot oddělených mezerami, nebo dvojice jako A:12 B:34. Graf a monitor přijímají stejná data.</p>
     </details>
     </div>
@@ -382,10 +387,10 @@
 <script src="../assets/js/guide-engine.js?v=20261204-focus"></script>
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261203-assembly"></script>
-<script src="../assets/js/shieldio-blocks.js?v=20261208-number-format"></script>
+<script src="../assets/js/shieldio-blocks.js?v=20261208-xy-vars"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
-<script src="../assets/js/blockly-editor.js?v=20261208-number-format"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-number-format"></script>
+<script src="../assets/js/blockly-editor.js?v=20261208-xy-vars"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-xy-vars"></script>
 <script type="module" src="../assets/js/creative-editor.mjs?v=20261203-assembly"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>

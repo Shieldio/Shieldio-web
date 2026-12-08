@@ -65,6 +65,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
     const pro=api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents;
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
+    assert.deepEqual(Array.from(pro.slice(0,4),c=>c.name),['Události','Řízení','Proměnné','Operátory']);
     assert.ok(pro.some(c=>c.name==='Pole'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='logic_boolean'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='math_number'),'Pro retains standalone numeric constants');

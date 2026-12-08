@@ -7230,5 +7230,37 @@
   "classroom.link": {
     "cs": "Čtyři postupné úkoly pro první hodinu",
     "en": "Four tasks for the first lesson"
+  },
+  "programming.plotMode": {
+    "cs": "Režim grafu",
+    "en": "Plot mode"
+  },
+  "programming.plotTime": {
+    "cs": "Časový průběh",
+    "en": "Time trace"
+  },
+  "programming.plotXY": {
+    "cs": "XY",
+    "en": "XY"
+  },
+  "programming.plotTimebase": {
+    "cs": "Časová základna",
+    "en": "Time base"
+  },
+  "programming.plotXAxis": {
+    "cs": "Kanál X",
+    "en": "X channel"
+  },
+  "programming.plotYAxis": {
+    "cs": "Kanál Y",
+    "en": "Y channel"
+  },
+  "programming.plotAutoChannel": {
+    "cs": "Automaticky",
+    "en": "Automatic"
+  },
+  "programming.plotTimeHint": {
+    "cs": "Čas podle příjmu USB. XY vyžaduje dvě hodnoty na jednom řádku, např. X:12 Y:34.",
+    "en": "Time is measured at USB reception. XY requires two values on the same line, e.g. X:12 Y:34."
   }
 }
