@@ -76,12 +76,12 @@
 </ul>
 <section><h2>Součástky a vybavení</h2>
 <ul>
-<li><strong>Shieldio RED</strong> — Hlavní deska celého projektu. Na ni se připojuje servo i ultrazvukový senzor.. Uvnitř desky je modul kompatibilní s Arduino® Nano, které podle nahraného programu ovládá vše připojené.</li>
-<li><strong>Arduino Nano</strong> — Malý počítač na desce, který podle nahraného programu ovládá servo i čte ultrazvukový senzor.. Pokud máš nesestavenou sadu, je už zasunutý v patici na desce z návodu na pájení. Nic dalšího s ním dělat nemusíš.</li>
-<li><strong>Servo SG90</strong> — Motor, který otáčí ramenem závory.. Řídí se PWM signálem. Délka pulzu určuje, do jakého úhlu se natočí.</li>
-<li><strong>Ultrazvuk HC-SR04</strong> — Měří vzdálenost přijíždějícího auta od závory.. Vyšle ultrazvukový signál a změří, za jak dlouho se odrazí zpátky.</li>
-<li><strong>OLED displej</strong> — Malý obrazovkový displej na desce, program na něj může vypisovat text nebo hodnoty.. Připojuje se přes I2C: SDA na A4 a SCL na A5. GND a VCC musí odpovídat popiskům na desce i modulu. Před zasunutím odpoj napájení.</li>
-<li><strong>USB-C kabel</strong> — Propojuje desku s počítačem. V sestavené i nesestavené kompletní sadě je součástí balení 1,5m USB-A na USB-C kabel.. Slouží k nahrání programu i k napájení během programování. Pokud dodaný kabel nemáš po ruce, funguje jakýkoli jiný funkční USB-C datový kabel.</li>
+<li><strong>Shieldio RED</strong> — Hlavní deska celého projektu. Na ni se připojuje servo i ultrazvukový senzor. Uvnitř desky je modul kompatibilní s Arduino® Nano, které podle nahraného programu ovládá vše připojené.</li>
+<li><strong>Arduino Nano</strong> — Malý počítač na desce, který podle nahraného programu ovládá servo i čte ultrazvukový senzor. Pokud máš nesestavenou sadu, je už zasunutý v patici na desce z návodu na pájení. Nic dalšího s ním dělat nemusíš.</li>
+<li><strong>Servo SG90</strong> — Motor, který otáčí ramenem závory. Řídí se PWM signálem. Délka pulzu určuje, do jakého úhlu se natočí.</li>
+<li><strong>Ultrazvuk HC-SR04</strong> — Měří vzdálenost přijíždějícího auta od závory. Vyšle ultrazvukový signál a změří, za jak dlouho se odrazí zpátky.</li>
+<li><strong>OLED displej</strong> — Malý obrazovkový displej na desce, program na něj může vypisovat text nebo hodnoty. Připojuje se přes I2C: SDA na A4 a SCL na A5. GND a VCC musí odpovídat popiskům na desce i modulu. Před zasunutím odpoj napájení.</li>
+<li><strong>USB-C kabel</strong> — Propojuje desku s počítačem. V sestavené i nesestavené kompletní sadě je součástí balení 1,5m USB-A na USB-C kabel. Slouží k nahrání programu i k napájení během programování. Pokud dodaný kabel nemáš po ruce, funguje jakýkoli jiný funkční USB-C datový kabel.</li>
 </ul></section>
 <section aria-label="Postup krok za krokem">
 <section id="text-step-1"><h2>Krok 1: Připrav si součástky</h2>
@@ -98,12 +98,12 @@
 </ul>
 </section>
 <section id="text-step-3"><h2>Krok 3: Zapoj ultrazvuk</h2>
-<p>Senzor HC-SR04 zapoj do konektoru označeného ULTRAZVUK. Bez napájení porovnej popisky VCC, TRIG, ECHO a GND na senzoru i desce.</p>
+<p>Senzor HC-SR04 zapoj do patice ultrazvukového senzoru podle revize desky (na RED V3 označené HC-SR04 Socket A/B; použij jen jednu odpovídající patici). Bez napájení porovnej popisky VCC, TRIG, ECHO a GND na senzoru i desce.</p>
 <p><a href="../../../../assets/images/red-build-clean/16-ultrazvuk.jpg">Fotografie ke kroku 3: Zapoj ultrazvuk</a></p>
 <h3>Nejčastější chyby</h3>
 <ul>
 <li>Senzor není zasunutý úplně. Zkontroluj, že sedí na doraz.</li>
-<li>Kabel je v jiném konektoru než ULTRAZVUK.</li>
+<li>Kabel je v jiné patici než ultrazvukový senzor. Ověř popisky podle revize desky.</li>
 <li>Senzor je otočený. Vysílač a přijímač musí směřovat od desky ven.</li>
 </ul>
 </section>
@@ -162,9 +162,9 @@
 <p><strong>Otázka:</strong> Hýbe se servo vůbec?</p>
 <p><strong>Ne:</strong> Nejdřív v editoru ověř úspěšné nahrání, potom bez napájení zkontroluj GND, 5 V a signál serva podle revize. V kroku 2 ověř připojení a se samostatným programem serva vyzkoušej dva úhly. Pokud se nehýbe ani samostatně, obrať se s fotkou a revizí na podporu.</p>
 <h4>Ano</h4>
-<p><strong>Otázka:</strong> Zobraz měřenou vzdálenost na OLED. Mění se, když přiblížíš ruku?</p>
-<p><strong>Ano:</strong> Zkontroluj v programu prahovou hodnotu vzdálenosti. Možná je nastavená příliš nízko.</p>
-<p><strong>Ne:</strong> Ultrazvukový senzor asi není správně zapojený. Zkontroluj kabel v kroku 3.</p>
+<p><strong>Otázka:</strong> Spusť samostatný test ultrazvuku (otevři test v editoru). Při překážce v 10 cm má svítit červená LED, při 20 cm zelená, bez echa obě zhasnou. Reagují LED správně?</p>
+<p><strong>Ano:</strong> Vrať se k programu závory a zkontroluj prahovou hodnotu vzdálenosti 15 cm.</p>
+<p><strong>Ne:</strong> Pokud LED nereagují, ověř úspěšné nahrání, napájení a piny VCC, TRIG, ECHO a GND podle své revize. Zkus rovnou překážku před senzorem. OLED není potřeba.</p>
 </section>
 </section>
 <section><h2>Vyzkoušej dál</h2>
@@ -207,7 +207,7 @@
 <script src="../../../../assets/js/search.js?v=20261104-interactions1"></script>
 <script src="../../../../assets/js/lang.js"></script>
 <script src="../../../../assets/js/site-chrome.js?v=20261103-unified"></script>
-<script src="../../../../assets/js/guide-data-zavora.js?v=20261204-guides"></script>
+<script src="../../../../assets/js/guide-data-zavora.js?v=20261208-diagnostic"></script>
 <script src="../../../../assets/js/guide-engine.js?v=20261204-focus"></script>
 </body>
 </html>

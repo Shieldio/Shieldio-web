@@ -404,23 +404,23 @@
 </ul>
 <section><h2>Součástky a vybavení</h2>
 <ul>
-<li><strong>Holá deska (PCB)</strong> — Plošný spoj s vyleptanými cestičkami a popisky, na který postupně napájíš všechny součástky.. Návod platí pro prototyp V3. Porovnej revizi a pozice R1, D1, C3 a dalších součástek se svou deskou; výjimku R6/R7 ověř v tabulce. Pro jinou revizi tento kusovník nepřebírej.</li>
-<li><strong>Rezistor 220 Ω (R1, R2)</strong> — Rezistor, součástka, která omezuje proud procházející obvodem.. Bez něj by LED diodou protékalo příliš mnoho proudu a hned by se spálila. Hodnotu ověř podle označeného sáčku nebo multimetrem; fotografie sama hodnotu nepotvrzuje.</li>
-<li><strong>Rezistor 10 kΩ (R3, R4)</strong> — Rezistor s vysokým odporem, na desce tvoří externí pull-up pro tlačítka.. Drží vstupní pin v logické jedničce, dokud tlačítko po stisku nespojí vstup se zemí. Program proto čte stisk jako LOW.</li>
-<li><strong>Rezistor 330 Ω (R5)</strong> — Proudový omezovač pro bzučák (BZ1).. Podobně jako u LED brání tomu, aby bzučákem protekl zbytečně velký proud.</li>
-<li><strong>Rezistor 4,7 kΩ (R6, R7)</strong> — Rezistor pro identifikaci desky přes analogový pin A1.. Podle napětí, které tenhle rezistor vytvoří na analogovém pinu, program pozná, o jakou desku nebo verzi jde.</li>
-<li><strong>Dioda 1N5817</strong> — Usměrňovací (Schottky) dioda, propouští proud jen jedním směrem.. Chrání desku a Arduino, kdyby se napájení nebo konektor omylem připojily obráceně.</li>
-<li><strong>LED červená a zelená</strong> — Světelná dioda (LED), rozsvítí se, jen když jí prochází proud správným směrem.. Delší nožička je anoda (+), kratší je katoda (−) a patří ke straně s plochým okrajem na těle LED.</li>
-<li><strong>Kondenzátory (keramické + elektrolytický)</strong> — Součástky, které krátkodobě uchovávají elektrický náboj a vyhlazují napájení.. Malé žluté keramické kondenzátory (104) polaritu nemají. Velký válcový elektrolytický kondenzátor (100 µF) polaritu MÁ a pájí se jako úplně poslední součástka na desce.</li>
-<li><strong>Bzučák</strong> — Piezo bzučák, mění elektrický signál na zvuk.. Připojuje se přes rezistor R5, aby jím neprotékalo zbytečně moc proudu.</li>
-<li><strong>Tlačítka</strong> — Mechanická tlačítka SW1 a SW2, ovládáš jimi program stiskem prstu.. Čtyři nožičky jsou uvnitř tlačítka po dvojicích propojené, před připájením ověř správné dvojice podle fotografie a multimetrem; otočení o 90° může zapojení změnit.</li>
-<li><strong>Konektory a sokety</strong> — Piny a patice, do kterých se po dokončení pájení zasouvají ostatní moduly desky.. Díky nim se tyhle moduly nepájí natrvalo přímo na desku, po dokončení stavby je stačí jen zasunout, konkrétně v návodu na tvůj vybraný projekt.</li>
-<li><strong>Power &amp; Data konektor</strong> — JST konektor, kterým se dvě desky Shieldio propojují mezi sebou, sdílí napájení i data.. Konektor je klíčovaný, má na jedné straně pouzdra zub, takže do patice na desce zapadne jen jedním jediným směrem.</li>
-<li><strong>Pájecí stanice</strong> — Nástroj, kterým roztavíš cín a vytvoříš elektricky vodivý spoj.. Nastav teplotu kolem 350 °C. Při nižší teplotě se cín špatně roztéká, při výrazně vyšší zase spaluješ součástky a plošky.</li>
-<li><strong>Pájecí cín</strong> — Slitina kovu s jádrem z tavidla uvnitř, po roztavení vytvoří elektrický spoj.. Tavidlo uvnitř drátu očistí povrch kovu, aby se cín pěkně rozlil a nedržel se jen na povrchu.</li>
-<li><strong>Kleště</strong> — Malé štípací kleště na zastřihnutí přebytečných nožiček součástek.. Používáš je hned po zatuhnutí spoje, dokud jsou nožičky rovné a snadno se stříhají.</li>
-<li><strong>Multimetr</strong> — Přístroj na měření napětí, proudu a odporu.. Hodí se na kontrolu, že spoj vede proud (režim kontinuity, pípání), nebo na ověření hodnoty rezistoru před pájením.</li>
-<li><strong>Pájecí podložka</strong> — Žáruvzdorná podložka, chrání stůl před horkým hrotem a kapkami cínu.. Položíš na ni desku i pájku, když ji zrovna nedržíš v ruce.</li>
+<li><strong>Holá deska (PCB)</strong> — Plošný spoj s vyleptanými cestičkami a popisky, na který postupně napájíš všechny součástky. Návod platí pro prototyp V3. Porovnej revizi a pozice R1, D1, C3 a dalších součástek se svou deskou; výjimku R6/R7 ověř v tabulce. Pro jinou revizi tento kusovník nepřebírej.</li>
+<li><strong>Rezistor 220 Ω (R1, R2)</strong> — Rezistor, součástka, která omezuje proud procházející obvodem. Bez něj by LED diodou protékalo příliš mnoho proudu a hned by se spálila. Hodnotu ověř podle označeného sáčku nebo multimetrem; fotografie sama hodnotu nepotvrzuje.</li>
+<li><strong>Rezistor 10 kΩ (R3, R4)</strong> — Rezistor s vysokým odporem, na desce tvoří externí pull-up pro tlačítka. Drží vstupní pin v logické jedničce, dokud tlačítko po stisku nespojí vstup se zemí. Program proto čte stisk jako LOW.</li>
+<li><strong>Rezistor 330 Ω (R5)</strong> — Proudový omezovač pro bzučák (BZ1). Podobně jako u LED brání tomu, aby bzučákem protekl zbytečně velký proud.</li>
+<li><strong>Rezistor 4,7 kΩ (R6, R7)</strong> — Rezistor pro identifikaci desky přes analogový pin A1. Podle napětí, které tenhle rezistor vytvoří na analogovém pinu, program pozná, o jakou desku nebo verzi jde.</li>
+<li><strong>Dioda 1N5817</strong> — Usměrňovací (Schottky) dioda, propouští proud jen jedním směrem. Chrání desku a Arduino, kdyby se napájení nebo konektor omylem připojily obráceně.</li>
+<li><strong>LED červená a zelená</strong> — Světelná dioda (LED), rozsvítí se, jen když jí prochází proud správným směrem. Delší nožička je anoda (+), kratší je katoda (−) a patří ke straně s plochým okrajem na těle LED.</li>
+<li><strong>Kondenzátory (keramické + elektrolytický)</strong> — Součástky, které krátkodobě uchovávají elektrický náboj a vyhlazují napájení. Malé žluté keramické kondenzátory (104) polaritu nemají. Velký válcový elektrolytický kondenzátor (100 µF) polaritu MÁ a pájí se jako úplně poslední součástka na desce.</li>
+<li><strong>Bzučák</strong> — Piezo bzučák, mění elektrický signál na zvuk. Připojuje se přes rezistor R5, aby jím neprotékalo zbytečně moc proudu.</li>
+<li><strong>Tlačítka</strong> — Mechanická tlačítka SW1 a SW2, ovládáš jimi program stiskem prstu. Čtyři nožičky jsou uvnitř tlačítka po dvojicích propojené, před připájením ověř správné dvojice podle fotografie a multimetrem; otočení o 90° může zapojení změnit.</li>
+<li><strong>Konektory a sokety</strong> — Piny a patice, do kterých se po dokončení pájení zasouvají ostatní moduly desky. Díky nim se tyhle moduly nepájí natrvalo přímo na desku, po dokončení stavby je stačí jen zasunout, konkrétně v návodu na tvůj vybraný projekt.</li>
+<li><strong>Power &amp; Data konektor</strong> — JST konektor, kterým se dvě desky Shieldio propojují mezi sebou, sdílí napájení i data. Konektor je klíčovaný, má na jedné straně pouzdra zub, takže do patice na desce zapadne jen jedním jediným směrem.</li>
+<li><strong>Pájecí stanice</strong> — Nástroj, kterým roztavíš cín a vytvoříš elektricky vodivý spoj. Nastav teplotu kolem 350 °C. Při nižší teplotě se cín špatně roztéká, při výrazně vyšší zase spaluješ součástky a plošky.</li>
+<li><strong>Pájecí cín</strong> — Slitina kovu s jádrem z tavidla uvnitř, po roztavení vytvoří elektrický spoj. Tavidlo uvnitř drátu očistí povrch kovu, aby se cín pěkně rozlil a nedržel se jen na povrchu.</li>
+<li><strong>Kleště</strong> — Malé štípací kleště na zastřihnutí přebytečných nožiček součástek. Používáš je hned po zatuhnutí spoje, dokud jsou nožičky rovné a snadno se stříhají.</li>
+<li><strong>Multimetr</strong> — Přístroj na měření napětí, proudu a odporu. Hodí se na kontrolu, že spoj vede proud (režim kontinuity, pípání), nebo na ověření hodnoty rezistoru před pájením.</li>
+<li><strong>Pájecí podložka</strong> — Žáruvzdorná podložka, chrání stůl před horkým hrotem a kapkami cínu. Položíš na ni desku i pájku, když ji zrovna nedržíš v ruce.</li>
 </ul></section>
 <section aria-label="Postup krok za krokem">
 <section id="text-step-1"><h2>Krok 1: Připrav si součástky</h2>

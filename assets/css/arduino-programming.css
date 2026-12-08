@@ -608,3 +608,25 @@
 @media (max-width: 700px) {
   .programming-page .programming-studio[data-busy="true"] .programming-memory { grid-row: auto; }
 }
+
+/* Shieldio comment UI: use the site theme and avoid a second tooltip over editing. */
+.programming-page .blocklyBubbleCanvas textarea,
+.programming-page .blocklyComment textarea {
+  color: var(--ink, #202124) !important;
+  background: var(--surface, #fff) !important;
+  border: 1px solid var(--line, #d6d6d6) !important;
+  border-radius: 6px;
+  padding: 7px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+.programming-page .blocklyTooltipDiv {
+  color: var(--ink, #202124);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #d6d6d6);
+  border-radius: 6px;
+  padding: 6px 9px;
+  box-shadow: none;
+}
+.programming-page:has(.blocklyBubbleCanvas textarea) .blocklyTooltipDiv,
+.programming-page:has(.blocklyIconGroup:hover) .blocklyTooltipDiv { visibility: hidden !important; }

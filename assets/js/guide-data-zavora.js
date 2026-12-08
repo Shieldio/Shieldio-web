@@ -249,14 +249,14 @@ window.SHIELDIO_GUIDE = {
       type: "wiring",
       photo: "../../../../assets/images/red-build-clean/16-ultrazvuk.jpg",
       instructions: {
-        cs: "Senzor <span class=\"term\" data-term=\"hcsr04\">HC-SR04</span> zapoj do konektoru označeného <b>ULTRAZVUK</b>. Bez napájení porovnej popisky VCC, TRIG, ECHO a GND na senzoru i desce.",
-        en: "Plug the <span class=\"term\" data-term=\"hcsr04\">HC-SR04</span> sensor into the connector labeled <b>ULTRAZVUK</b> (Czech for \"ultrasonic\", printed on the board). Disconnect power and match VCC, TRIG, ECHO and GND on the sensor and board.",
+        cs: "Senzor <span class=\"term\" data-term=\"hcsr04\">HC-SR04</span> zapoj do patice ultrazvukového senzoru podle revize desky (na RED V3 označené HC-SR04 Socket A/B; použij jen jednu odpovídající patici). Bez napájení porovnej popisky VCC, TRIG, ECHO a GND na senzoru i desce.",
+        en: "Plug the <span class=\"term\" data-term=\"hcsr04\">HC-SR04</span> sensor into the ultrasonic sensor socket for your board revision (on RED V3 labelled HC-SR04 Socket A/B; use only one matching socket). Disconnect power and match VCC, TRIG, ECHO and GND on the sensor and board.",
       },
       troubleshoot: {
         title: { cs: "Nejčastější chyby", en: "Common mistakes" },
         items: [
           { cs: "Senzor není zasunutý úplně. Zkontroluj, že sedí na doraz.", en: "The sensor isn't fully plugged in. Check that it's seated all the way." },
-          { cs: "Kabel je v jiném konektoru než ULTRAZVUK.", en: "The cable is in a different connector than ULTRAZVUK." },
+          { cs: "Kabel je v jiné patici než ultrazvukový senzor. Ověř popisky podle revize desky.", en: "The cable is in the wrong socket. Check the sensor socket labels for your board revision." },
           { cs: "Senzor je otočený. Vysílač a přijímač musí směřovat od desky ven.", en: "The sensor is turned around. The transmitter and receiver need to face away from the board." },
         ],
       },
@@ -351,11 +351,11 @@ window.SHIELDIO_GUIDE = {
           noResult: { cs: "Nejdřív v editoru ověř úspěšné nahrání, potom bez napájení zkontroluj GND, 5 V a signál serva podle revize. V kroku 2 ověř připojení a se samostatným programem serva vyzkoušej dva úhly. Pokud se nehýbe ani samostatně, obrať se s fotkou a revizí na podporu.", en: "First confirm a successful upload, then disconnect power and check servo GND, 5 V and signal against your revision. Revisit step 2 and test two angles with a servo-only program. If it still does not move, contact support with a photo and board revision." },
           yes: {
             question: {
-              cs: "Zobraz měřenou vzdálenost na OLED. Mění se, když přiblížíš ruku?",
-              en: "Display the measured distance on the OLED. Does it change when your hand moves closer?",
+              cs: "Spusť samostatný test ultrazvuku (<a href=\"/instructions/blokovy-editor.html?preset=diagnostika_ultrazvuku\">otevři test v editoru</a>). Při překážce v 10 cm má svítit červená LED, při 20 cm zelená, bez echa obě zhasnou. Reagují LED správně?",
+              en: "Run the separate ultrasonic test (<a href=\"/instructions/blokovy-editor.html?preset=diagnostika_ultrazvuku\">open the test in the editor</a>). At 10 cm the red LED should light, at 20 cm the green LED; with no echo both LEDs turn off. Do the LEDs respond correctly?",
             },
-            noResult: { cs: "Ultrazvukový senzor asi není správně zapojený. Zkontroluj kabel v kroku 3.", en: "The ultrasonic sensor probably isn't connected correctly. Check the cable from step 3." },
-            yesResult: { cs: "Zkontroluj v programu prahovou hodnotu vzdálenosti. Možná je nastavená příliš nízko.", en: "Check the distance threshold in your program. It might be set too low." },
+            noResult: { cs: "Pokud LED nereagují, ověř úspěšné nahrání, napájení a piny VCC, TRIG, ECHO a GND podle své revize. Zkus rovnou překážku před senzorem. OLED není potřeba.", en: "If the LEDs do not respond, verify upload, power and VCC, TRIG, ECHO and GND against your board revision. Try a flat target in front of the sensor. No OLED is required." },
+            yesResult: { cs: "Vrať se k programu závory a zkontroluj prahovou hodnotu vzdálenosti 15 cm.", en: "Return to the barrier program and check the 15 cm distance threshold." },
           },
         },
       },

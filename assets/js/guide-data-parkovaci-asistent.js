@@ -166,7 +166,7 @@ window.SHIELDIO_GUIDE = {
       title: "Zapoj <span class=\"term\" data-term=\"oled\">displej</span>",
       type: "wiring",
       photo: "/assets/images/red-build-clean/17-oled-displej.jpg",
-      instructions: "Bez napájení zkontroluj nebo zasuň OLED <span class=\"term\" data-term=\"oled\">displej</span> do konektoru označeného <b>OLED Socket</b> na desce Shieldio RED. Před zasunutím bez napájení porovnej popisky napájení a signálů na modulu i desce. Program na něj bude vypisovat naměřenou vzdálenost.",
+      instructions: "Bez napájení zkontroluj nebo zasuň OLED <span class=\"term\" data-term=\"oled\">displej</span> do patice displeje na desce Shieldio RED (na V3 označené <b>OLED Socket</b>). Před zasunutím bez napájení porovnej popisky napájení a signálů na modulu i desce. Program na něj bude vypisovat naměřenou vzdálenost.",
       troubleshoot: {
         title: "Nejčastější chyby",
         items: [

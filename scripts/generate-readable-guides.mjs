@@ -88,7 +88,10 @@ function partList(guide) {
     if (!part) throw new Error(`Missing part ${id} in guide ${guide.id}`);
     out += `<li><strong>${safe(part.name)}</strong>`;
     if (part.what) out += ` — ${safe(part.what)}`;
-    if (part.how) out += `. ${safe(part.how)}`;
+    if (part.how) {
+      const what = plain(part.what);
+      out += (what ? (/[.!?…]$/u.test(what) ? " " : ". ") : " — ") + safe(part.how);
+    }
     out += "</li>\n";
   }
   return out + "</ul></section>\n";

@@ -99,6 +99,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   Blockly.Scrollbar.scrollbarThickness = window.matchMedia?.("(pointer: coarse)")?.matches ? 16 : 11;
+  // Localize Blockly comment defaults, including untranslated upstream strings.
+  const localizeComments = () => {
+    const cs = document.documentElement.lang !== "en";
+    Blockly.Msg.WORKSPACE_COMMENT_DEFAULT_TEXT = cs ? "Napiš komentář…" : "Write a comment…";
+    Blockly.Msg.COMMENT_PLACEHOLDER = Blockly.Msg.WORKSPACE_COMMENT_DEFAULT_TEXT;
+  };
+  localizeComments();
+  document.addEventListener("shieldio-lang-change", localizeComments);
   const workspace = Blockly.inject(container, {
     toolbox: window.SHIELDIO_TOOLBOX,
     renderer: "zelos",
@@ -109,6 +117,21 @@ document.addEventListener("DOMContentLoaded", () => {
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#3a3a3c" : "#e5e5ea", snap: true },
   });
+
+  // Blockly's SVG comment bubble can otherwise inherit a parent block's tooltip.
+  // Keep the editable comment localized without modifying saved comment text.
+  const updateCommentInputs = () => {
+    container.querySelectorAll(".blocklyBubbleCanvas textarea, .blocklyComment textarea").forEach(field => {
+      const placeholder = document.documentElement.lang === "en" ? "Write a comment…" : "Napiš komentář…";
+      if (field.placeholder !== placeholder) field.placeholder = placeholder;
+      if (field.getAttribute("aria-label") !== placeholder) field.setAttribute("aria-label", placeholder);
+    });
+  };
+  new MutationObserver(updateCommentInputs).observe(container, {childList:true, subtree:true});
+  document.addEventListener("shieldio-lang-change", updateCommentInputs);
+  container.addEventListener("pointerdown", event => {
+    if (event.target.closest?.(".blocklyIconGroup, .blocklyBubbleCanvas")) Blockly.Tooltip.hide();
+  }, true);
 
   // A dropdown in the palette is an editor, not a request to create a block.
   // Blockly normally disables field interaction in an auto-closing category flyout.
@@ -303,6 +326,17 @@ document.addEventListener("DOMContentLoaded", () => {
         (previous ? previous.nextConnection : loop.getInput("LOOP").connection).connect(block.previousConnection);
         previous=block;
       }
+    },
+    diagnostika_ultrazvuku(ws, loop) {
+      const led = (color,state,next) => ({type:"shieldio_led",fields:{COLOR:color,STATE:state},...(next?{next:{block:next}}:{})});
+      const both = (red,green) => led("LED_RED",red,led("LED_GREEN",green));
+      const decision = presetBlock(ws, {type:"shieldio_if_else",inputs:{
+        IF0:{block:{type:"shieldio_distance_valid"}},
+        DO0:{block:{type:"shieldio_if_else",inputs:{
+          IF0:{block:presetCompare("LT",15)}, DO0:{block:both("HIGH","LOW")}, ELSE:{block:both("LOW","HIGH")}
+        }}}, ELSE:{block:both("LOW","LOW")}
+      },next:{block:presetWait(0.1)}});
+      loop.getInput("LOOP").connection.connect(decision.previousConnection);
     },
     zavora(ws, loop) {
       const init = presetBlock(ws, {type:"shieldio_servo", inputs:{ANGLE:{shadow:presetNumber(0)}}});
