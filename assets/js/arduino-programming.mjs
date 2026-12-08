@@ -343,7 +343,7 @@ const projectCopy = {
   },
   seriova_linka: {
     title: ["Vyzkoušej sériovou linku.", "Try the serial connection."],
-    expected: ["Rozbal Sériový monitor a spusť příjem na 9600 baud. Pošli 1 nebo 0 pro vestavěnou LED; plotter zobrazí A0.", "Open Serial monitor and start receiving at 9600 baud. Send 1 or 0 for the built-in LED; the plotter shows A0."],
+    expected: ["Klikni na Sériový monitor a spusť příjem na 9600 baud. Pošli 1 nebo 0 pro vestavěnou LED; plotter zobrazí A0.", "Open Serial monitor and start receiving at 9600 baud. Send 1 or 0 for the built-in LED; the plotter shows A0."],
     change: ["Změň interval měření nebo připoj vlastní senzor na A0.", "Change the sampling interval or connect a sensor to A0."]
   },
   zviratko: {
@@ -355,6 +355,21 @@ const projectCopy = {
     title: ["Rozblikej zelenou LED.", "Make the green LED blink."],
     expected: ["Najdi zelenou LED na RED. Ve výchozím programu půl sekundy svítí a půl sekundy nesvítí.", "Find the green LED on RED. The starter program keeps it on for half a second, then off for half a second."],
     change: ["LED bliká? Změň obě čekání z 0,5 na 1 s, odhadni rozdíl a spusť program znovu.", "Is the LED blinking? Change both waits from 0.5 to 1 s, predict the difference and run it again."]
+  },
+  tlacitko_led: {
+    title: ["Rozsviť LED tlačítkem.","Control the LED with a button."],
+    expected: ["Stiskni B1: zelená LED svítí. Pusť B1: zhasne.","Press B1: the green LED lights. Release B1: it turns off."],
+    change: ["Změň B1 na B2 a otestuj obě tlačítka.","Change B1 to B2 and test both buttons."]
+  },
+  diagnostika_ultrazvuku: {
+    title: ["Otestuj ultrazvuk bez displeje.","Test the ultrasonic sensor without a display."],
+    expected: ["Pod 15 cm červená, od 15 cm zelená, bez ozvěny obě zhasnou.","Below 15 cm red, from 15 cm green, no echo both off."],
+    change: ["Změň hranici na 25 cm a porovnej výsledek s pravítkem.","Change the threshold to 25 cm and check with a ruler."]
+  },
+  morzeovka: {
+    title: ["Vyšli SOS.","Send SOS."],
+    expected: ["B1 vyšle tři krátké, tři dlouhé a tři krátké signály.","B1 sends three short, three long and three short signals."],
+    change: ["Změň tempo a zachovej poměr tečky a čárky 1:3.","Change the tempo and keep the dot to dash ratio 1:3."]
   },
   zavora: {
     title: ["Rozpohybuj závoru.", "Make the barrier move."],

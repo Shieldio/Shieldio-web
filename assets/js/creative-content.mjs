@@ -810,6 +810,21 @@ export const exercises = {
     title: ["Rozblikej zelenou LED", "Blink the green LED"],
     goal: ["Změň dobu svícení a ověř ji přímo na RED.", "Change how long it lights up and check it on RED."],
     href: "/instructions/blokovy-editor.html?preset=blikani"
+  },
+  buttonLed: {
+    title: ["Ovládej LED tlačítkem","Control the LED with a button"],
+    goal: ["Změň tlačítko B1 na B2 a ověř reakci LED.","Change B1 to B2 and check the LED."],
+    href: "/instructions/blokovy-editor.html?preset=tlacitko_led&lesson=first"
+  },
+  sos: {
+    title: ["Vyšli SOS","Send SOS"],
+    goal: ["Rozliš krátké a dlouhé signály světlem a zvukem.","Distinguish short and long light and sound signals."],
+    href: "/instructions/blokovy-editor.html?preset=morzeovka&lesson=first"
+  },
+  distance: {
+    title: ["Změř vzdálenost bez OLED","Measure distance without OLED"],
+    goal: ["Otestuj LED na 10 a 20 cm a změň hranici.","Test the LEDs at 10 and 20 cm and change the threshold."],
+    href: "/instructions/blokovy-editor.html?preset=diagnostika_ultrazvuku&lesson=first"
   }
 };
 

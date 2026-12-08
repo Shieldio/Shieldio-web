@@ -680,3 +680,20 @@
   .programming-page .programming-aux-window[open] { inset: auto 8px 44px auto; width: calc(100vw - 16px); }
   .programming-page .programming-aux-actions { justify-content: flex-start; }
 }
+
+/* Keep the editor at viewport height in PRO, and do not show an idle progress bar. */
+.programming-page .programming-studio:not([data-busy="true"]) #uploadProgress[value="0"] { display: none; }
+.programming-page .programming-status .programming-aux-actions { min-height: 26px; padding: 0; }
+.programming-page .programming-studio[data-tools="open"] .programming-status { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; align-items:center; }
+.programming-page .programming-studio[data-tools="open"] .programming-aux-actions { grid-column:3; grid-row:1 / span 2; }
+.programming-page .programming-studio[data-tools="open"] .programming-memory { grid-column:2; }
+.programming-page .programming-analytics-indicator:not(:empty)::before { content: " / "; }
+@media (min-width:701px) {
+  .programming-page:has(#programmingStudio[data-tools="open"]) .programming-studio { height: 100dvh; }
+}
+@media (max-width: 700px) {
+  .programming-page .programming-studio[data-tools="closed"] .programming-workspace { grid-template-rows: auto auto auto minmax(140px,1fr) auto; }
+  .programming-page .programming-studio[data-tools="open"] .programming-status { grid-template-columns: minmax(0,1fr); }
+  .programming-page .programming-studio[data-tools="open"] .programming-aux-actions { grid-column:1; grid-row:auto; }
+  .programming-page .programming-studio[data-tools="open"] .programming-memory { grid-column:1; grid-row:auto; }
+}

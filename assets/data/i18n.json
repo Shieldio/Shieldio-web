@@ -1499,7 +1499,10 @@
     "cs": "Zapojit se do testování",
     "en": "Join the testing"
   },
-  "about.cta_guide": {"cs":"Průvodce beta testováním","en":"Beta testing guide"},
+  "about.cta_guide": {
+    "cs": "Průvodce beta testováním",
+    "en": "Beta testing guide"
+  },
   "nav.code_editor": {
     "cs": "Programování",
     "en": "Programming"
@@ -3089,8 +3092,8 @@
     "en": "For teachers: draft methodology for the first project →"
   },
   "legal.links": {
-    "cs": "<a href=\"/company/terms.html\">Podmínky používání</a> / <a href=\"/company/privacy.html\">Ochrana osobních údajů</a> / <a href=\"/index.html#kontakt\">Kontakt</a>",
-    "en": "<a href=\"/company/terms.html\">Terms of Use</a> / <a href=\"/company/privacy.html\">Privacy Policy</a> / <a href=\"/index.html#kontakt\">Contact</a>"
+    "cs": "<a href=\"/company/terms.html\">Podmínky používání</a> · <a href=\"/company/privacy.html\">Ochrana osobních údajů</a> · <a href=\"/index.html#kontakt\">Kontakt</a>",
+    "en": "<a href=\"/company/terms.html\">Terms of Use</a> · <a href=\"/company/privacy.html\">Privacy Policy</a> · <a href=\"/index.html#kontakt\">Contact</a>"
   },
   "legal.trademarks": {
     "cs": "Arduino® je ochranná známka Arduino SA.",
@@ -5925,7 +5928,7 @@
     "en": "Messages, plots and commands over USB"
   },
   "start.serialText": {
-    "cs": "V jednoduchém režimu rozbal <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z číselné hodnoty v Serial.begin(...), jinak je 9600 baud. Tlačítka <b>Přejít na plotter</b> a <b>Přejít na monitor</b> přepínají zobrazení na stejném spojení. V pokročilém režimu můžeš rychlost nastavit ručně a do monitoru napsat zprávu k odeslání. Zvol LF, CRLF nebo bez ukončení a klikni na <b>Odeslat</b>; zprávu musí zpracovat tvůj program. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
+    "cs": "V jednoduchém režimu klikni dole na <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z číselné hodnoty v Serial.begin(...), jinak je 9600 baud. Tlačítka <b>Přejít na plotter</b> a <b>Přejít na monitor</b> přepínají zobrazení na stejném spojení. V pokročilém režimu můžeš rychlost nastavit ručně a do monitoru napsat zprávu k odeslání. Zvol LF, CRLF nebo bez ukončení a klikni na <b>Odeslat</b>; zprávu musí zpracovat tvůj program. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
     "en": "In simple mode, expand <b>Serial monitor</b>. Receiving starts if a port is selected; otherwise choose <b>Connect monitor</b>. Baud is inferred from a numeric Serial.begin(...) call, falling back to 9600. Use <b>Switch to plotter</b> and <b>Switch to monitor</b> to switch between the Serial monitor and Serial plotter. In advanced mode you can set the baud rate manually and send a message from the monitor. Choose LF, CRLF or no ending and press <b>Send</b>; your sketch must process the message. Monitor and plotter share one connection, released during upload."
   },
   "start.serialExample": {
@@ -6312,10 +6315,22 @@
     "cs": "Přejít na definici funkce",
     "en": "Go to function definition"
   },
-  "programming.samplePrograms": {"cs":"Hotové programy","en":"Ready-made programs"},
-  "programming.exampleDice": {"cs":"Hrací kostka","en":"Dice game"},
-  "programming.exampleMorse": {"cs":"Morseovka","en":"Morse code"},
-  "programming.exampleRace": {"cs":"Závodní časomíra","en":"Race timer"},
+  "programming.samplePrograms": {
+    "cs": "Hotové programy",
+    "en": "Ready-made programs"
+  },
+  "programming.exampleDice": {
+    "cs": "Hrací kostka",
+    "en": "Dice game"
+  },
+  "programming.exampleMorse": {
+    "cs": "Morseovka",
+    "en": "Morse code"
+  },
+  "programming.exampleRace": {
+    "cs": "Závodní časomíra",
+    "en": "Race timer"
+  },
   "programming.programs": {
     "cs": "Programy",
     "en": "Programs"
@@ -6956,39 +6971,138 @@
     "cs": "Začni jednou otázkou v blocích a přidej vlastní bodování.",
     "en": "Start with one question in blocks and add your own scoring."
   },
-  "about.linvi_eyebrow": {"cs":"Zkušenosti a inovace","en":"Experience and innovation"},
-  "about.linvi_h2": {"cs":"Od prvních inovací ke Shieldiu","en":"From early innovations to Shieldio"},
-  "about.linvi_p": {"cs":"LiNVi propojuje živé rostliny, interaktivní elektroniku a světlo. Lampu lze ovládat dotykem a gesty na listech rostliny. Zkušenosti s vývojem hardwaru, prototypováním a produktovým designem využívám také při vývoji Shieldia.","en":"LiNVi combines living plants, interactive electronics and light. The lamp can be controlled through touch and gestures on the plant's leaves. I also draw on my experience in hardware development, prototyping and product design when developing Shieldio."},
-  "about.linvi_award1": {"cs":"2. místo – Můj první milion 2026, kategorie středních škol","en":"2nd place – Můj první milion 2026, secondary school category"},
-  "about.linvi_award2": {"cs":"Speciální cena za nejlepší technologický nápad nebo postup","en":"Special award for the best technological idea or process"},
-  "about.linvi_source": {"cs":"Oficiální výsledky akcelerátoru","en":"Official accelerator results"},
-  "about.linvi_award3": {"cs":"Začínající podnikatel roku 2026 – Business Dinner, Klobucký podnikatelský inkubátor","en":"Start-up Entrepreneur of the Year 2026 – Business Dinner, Klobucký Business Incubator"},
-  "about.linvi_business_source": {"cs":"Výsledky Business Dinner 2026","en":"Business Dinner 2026 results"},
-  "teacher.start.audience": {"cs":"Pro učitele a vedoucí kroužků","en":"For teachers and club leaders"},
-  "teacher.start.heading": {"cs":"Připravte první hodinu se Shieldio RED","en":"Plan your first class with Shieldio RED"},
-  "teacher.start.intro": {"cs":"Vyberte blokové programování na 45 nebo 2 × 45 minut. U každé hodiny najdete pomůcky, průběh, zadání pro žáky a způsob hodnocení.","en":"Choose a block programming lesson for 45 minutes or two 45-minute periods. Each plan includes materials, a schedule, a student assignment and assessment criteria."},
-  "teacher.start.choose": {"cs":"Vybrat hodinu","en":"Choose a lesson"},
-  "teacher.start.prepare": {"cs":"Připravit první hodinu","en":"Prepare your first class"},
-  "teacher.start.pilotLink": {"cs":"Domluvit pilot ve škole nebo kroužku","en":"Arrange a school or club pilot"},
-  "teacher.start.firstTitle": {"cs":"Než přijdou žáci","en":"Before students arrive"},
-  "teacher.start.usbHeading": {"cs":"Ověřte školní počítač","en":"Check the school computer"},
-  "teacher.start.usb": {"cs":"Na žákovském účtu otevřete editor v Chrome nebo Edge. Připojte RED datovým USB kabelem a zkuste vybrat port, zkompilovat a nahrát první program.","en":"Open the editor in Chrome or Edge using a student account. Connect RED with a USB data cable, then try selecting the port, compiling and uploading the first program."},
-  "teacher.start.firstProgram": {"cs":"První spuštění a blikání LED","en":"Get started and blink an LED"},
-  "teacher.start.firstLesson": {"cs":"Vyzkoušejte první aktivitu","en":"Try the first activity"},
-  "teacher.start.firstLessonText": {"cs":"Začněte blikáním. Až žáci zvládnou nahrát a upravit program, nechte je ve dvojicích naprogramovat přechod s tlačítkem a dvěma LED.","en":"Start with blinking. Once students can upload and edit a program, have them work in pairs to build a crossing with a button and two LEDs."},
-  "teacher.start.firstPlan": {"cs":"Přechod pro chodce · 45 min","en":"Pedestrian crossing · 45 min"},
-  "teacher.start.lessons": {"cs":"Přípravy hodin","en":"Lesson plans"},
-  "teacher.start.lessonTiming": {"cs":"Časy berte jako návrh. Po blikání a přechodu přejděte k podmínkám a stavům zařízení. Kvíz a časomíru zařaďte po proměnných.","en":"Use the timings as a guide. After blinking and the crossing, move on to conditions and device states. Try the quiz and race timer once students know variables."},
-  "teacher.start.fallbackBarrier": {"cs":"Automatická závora · metodika na 45 nebo 2 × 45 min","en":"Automatic barrier · teaching guide for 45 or two 45-minute periods"},
-  "teacher.start.resources": {"cs":"Metodiky a pracovní listy","en":"Teaching guides and worksheets"},
-  "teacher.start.worksheet": {"cs":"Automatická závora · pracovní list k vytištění","en":"Automatic barrier · printable worksheet"},
-  "teacher.start.method": {"cs":"Metodika závory, vazba na RVP a hodnoticí rubrika","en":"Barrier teaching guide, Czech curriculum links and assessment rubric"},
-  "teacher.start.safety": {"cs":"Požadavky na počítače a bezpečnost ve výuce","en":"Computer requirements and classroom safety"},
-  "teacher.start.otherResources": {"cs":"Další výukové podklady a vysvětlení součástek","en":"More teaching resources and explanations of components"},
-  "teacher.start.pilot": {"cs":"Vyzkoušejte RED ve své skupině","en":"Try RED with your group"},
-  "teacher.start.pilotDetails": {"cs":"RED V4 testujeme ve školách a kroužcích. Napište, s jak starými žáky pracujete, kolik jich je a kdy byste chtěli začít. Možnosti ukázky nebo zapůjčení domluvíme podle dostupnosti desek.","en":"We are testing RED V4 in schools and clubs. Tell us the age and size of your group and when you would like to start. We can arrange a demonstration or a loan depending on board availability."},
-  "teacher.start.contact": {"cs":"Ozvat se kvůli školnímu pilotu","en":"Ask about a school pilot"},
-  "start.dice.heading": {"cs":"Podmínka, náhodné číslo a vlastní funkce","en":"Conditions, random numbers and custom functions"},
+  "about.linvi_eyebrow": {
+    "cs": "Zkušenosti a inovace",
+    "en": "Experience and innovation"
+  },
+  "about.linvi_h2": {
+    "cs": "Od prvních inovací ke Shieldiu",
+    "en": "From early innovations to Shieldio"
+  },
+  "about.linvi_p": {
+    "cs": "LiNVi propojuje živé rostliny, interaktivní elektroniku a světlo. Lampu lze ovládat dotykem a gesty na listech rostliny. Zkušenosti s vývojem hardwaru, prototypováním a produktovým designem využívám také při vývoji Shieldia.",
+    "en": "LiNVi combines living plants, interactive electronics and light. The lamp can be controlled through touch and gestures on the plant's leaves. I also draw on my experience in hardware development, prototyping and product design when developing Shieldio."
+  },
+  "about.linvi_award1": {
+    "cs": "2. místo – Můj první milion 2026, kategorie středních škol",
+    "en": "2nd place – Můj první milion 2026, secondary school category"
+  },
+  "about.linvi_award2": {
+    "cs": "Speciální cena za nejlepší technologický nápad nebo postup",
+    "en": "Special award for the best technological idea or process"
+  },
+  "about.linvi_source": {
+    "cs": "Oficiální výsledky akcelerátoru",
+    "en": "Official accelerator results"
+  },
+  "about.linvi_award3": {
+    "cs": "Začínající podnikatel roku 2026 – Business Dinner, Klobucký podnikatelský inkubátor",
+    "en": "Start-up Entrepreneur of the Year 2026 – Business Dinner, Klobucký Business Incubator"
+  },
+  "about.linvi_business_source": {
+    "cs": "Výsledky Business Dinner 2026",
+    "en": "Business Dinner 2026 results"
+  },
+  "teacher.start.audience": {
+    "cs": "Pro učitele a vedoucí kroužků",
+    "en": "For teachers and club leaders"
+  },
+  "teacher.start.heading": {
+    "cs": "Připravte první hodinu se Shieldio RED",
+    "en": "Plan your first class with Shieldio RED"
+  },
+  "teacher.start.intro": {
+    "cs": "Vyberte blokové programování na 45 nebo 2 × 45 minut. U každé hodiny najdete pomůcky, průběh, zadání pro žáky a způsob hodnocení.",
+    "en": "Choose a block programming lesson for 45 minutes or two 45-minute periods. Each plan includes materials, a schedule, a student assignment and assessment criteria."
+  },
+  "teacher.start.choose": {
+    "cs": "Vybrat hodinu",
+    "en": "Choose a lesson"
+  },
+  "teacher.start.prepare": {
+    "cs": "Připravit první hodinu",
+    "en": "Prepare your first class"
+  },
+  "teacher.start.pilotLink": {
+    "cs": "Domluvit pilot ve škole nebo kroužku",
+    "en": "Arrange a school or club pilot"
+  },
+  "teacher.start.firstTitle": {
+    "cs": "Než přijdou žáci",
+    "en": "Before students arrive"
+  },
+  "teacher.start.usbHeading": {
+    "cs": "Ověřte školní počítač",
+    "en": "Check the school computer"
+  },
+  "teacher.start.usb": {
+    "cs": "Na žákovském účtu otevřete editor v Chrome nebo Edge. Připojte RED datovým USB kabelem a zkuste vybrat port, zkompilovat a nahrát první program.",
+    "en": "Open the editor in Chrome or Edge using a student account. Connect RED with a USB data cable, then try selecting the port, compiling and uploading the first program."
+  },
+  "teacher.start.firstProgram": {
+    "cs": "První spuštění a blikání LED",
+    "en": "Get started and blink an LED"
+  },
+  "teacher.start.firstLesson": {
+    "cs": "Vyzkoušejte první aktivitu",
+    "en": "Try the first activity"
+  },
+  "teacher.start.firstLessonText": {
+    "cs": "Začněte blikáním. Až žáci zvládnou nahrát a upravit program, nechte je ve dvojicích naprogramovat přechod s tlačítkem a dvěma LED.",
+    "en": "Start with blinking. Once students can upload and edit a program, have them work in pairs to build a crossing with a button and two LEDs."
+  },
+  "teacher.start.firstPlan": {
+    "cs": "Přechod pro chodce · 45 min",
+    "en": "Pedestrian crossing · 45 min"
+  },
+  "teacher.start.lessons": {
+    "cs": "Přípravy hodin",
+    "en": "Lesson plans"
+  },
+  "teacher.start.lessonTiming": {
+    "cs": "Časy berte jako návrh. Po blikání a přechodu přejděte k podmínkám a stavům zařízení. Kvíz a časomíru zařaďte po proměnných.",
+    "en": "Use the timings as a guide. After blinking and the crossing, move on to conditions and device states. Try the quiz and race timer once students know variables."
+  },
+  "teacher.start.fallbackBarrier": {
+    "cs": "Automatická závora · metodika na 45 nebo 2 × 45 min",
+    "en": "Automatic barrier · teaching guide for 45 or two 45-minute periods"
+  },
+  "teacher.start.resources": {
+    "cs": "Metodiky a pracovní listy",
+    "en": "Teaching guides and worksheets"
+  },
+  "teacher.start.worksheet": {
+    "cs": "Automatická závora · pracovní list k vytištění",
+    "en": "Automatic barrier · printable worksheet"
+  },
+  "teacher.start.method": {
+    "cs": "Metodika závory, vazba na RVP a hodnoticí rubrika",
+    "en": "Barrier teaching guide, Czech curriculum links and assessment rubric"
+  },
+  "teacher.start.safety": {
+    "cs": "Požadavky na počítače a bezpečnost ve výuce",
+    "en": "Computer requirements and classroom safety"
+  },
+  "teacher.start.otherResources": {
+    "cs": "Další výukové podklady a vysvětlení součástek",
+    "en": "More teaching resources and explanations of components"
+  },
+  "teacher.start.pilot": {
+    "cs": "Vyzkoušejte RED ve své skupině",
+    "en": "Try RED with your group"
+  },
+  "teacher.start.pilotDetails": {
+    "cs": "RED V4 testujeme ve školách a kroužcích. Napište, s jak starými žáky pracujete, kolik jich je a kdy byste chtěli začít. Možnosti ukázky nebo zapůjčení domluvíme podle dostupnosti desek.",
+    "en": "We are testing RED V4 in schools and clubs. Tell us the age and size of your group and when you would like to start. We can arrange a demonstration or a loan depending on board availability."
+  },
+  "teacher.start.contact": {
+    "cs": "Ozvat se kvůli školnímu pilotu",
+    "en": "Ask about a school pilot"
+  },
+  "start.dice.heading": {
+    "cs": "Podmínka, náhodné číslo a vlastní funkce",
+    "en": "Conditions, random numbers and custom functions"
+  },
   "start.dice.boolean": {
     "cs": "V pokročilém režimu najdeš v <b>Operátorech</b> blok <b>vždy platí / nikdy neplatí</b>. Zasuň ho vedle <b>pokud</b> a vyzkoušej obě hodnoty. Ve vlastním programu dej do stejného otvoru třeba <b>B1 je stisknuté</b> nebo porovnání dvou čísel.",
     "en": "In Advanced mode, find <b>always true / always false</b> in <b>Operators</b>. Snap it in beside <b>if</b> and try both values. In your own program, use the same slot for <b>B1 is pressed</b> or a comparison between two numbers."
@@ -6997,9 +7111,124 @@
     "cs": "V pokročilém režimu otevři <b>Vlastní bloky → Vytvořit vlastní blok</b>. Zadej název a vyber, jestli blok provádí příkazy, nebo vrací číslo. Do definice vlož, co má blok dělat. Pak použij jeho název ve svém programu. Ukázkový blok <b>Hod kostkou</b> vrací číslo od 1 do 6. Stiskni B1 a sleduj výsledek na OLED.",
     "en": "In Advanced mode, open <b>Custom blocks → Create a custom block</b>. Enter a name and choose whether the block runs commands or returns a number. Add its instructions to the definition, then use the block by name in your program. The sample <b>Roll the die</b> block returns a number from 1 to 6. Press B1 to see the result on the OLED."
   },
-  "start.dice.extend": {"cs":"Rozšíření hry: zavolej funkci dvakrát, každý výsledek ulož do vlastní proměnné a porovnej je. Při shodě můžeš rozsvítit zelenou LED.","en":"Extend the game: call the function twice, save each result in its own variable and compare them. Light the green LED if they match."},
-  "start.dice.open": {"cs":"Otevřít kostku v editoru","en":"Open the die in the editor"},
-  "start.arraysTitle": {"cs":"Číselná pole v pokročilém režimu","en":"Numeric arrays in advanced mode"},
-  "start.arraysText": {"cs":"V kategorii <b>Pole</b> připrav skupinu čísel s pevnou délkou od 1 do 64. První prvek má index 1. Doplň hodnoty, přečti vybraný prvek nebo spočítej součet, průměr, minimum a maximum.","en":"In <b>Arrays</b>, initialize a group of numbers with a fixed length from 1 to 64. The first element is 1. Set values, read an element or calculate the sum, mean, minimum and maximum."},
-  "start.arraysLink": {"cs":"Otevřít ukázku průměru v editoru","en":"Open the average example in the editor"}
+  "start.dice.extend": {
+    "cs": "Rozšíření hry: zavolej funkci dvakrát, každý výsledek ulož do vlastní proměnné a porovnej je. Při shodě můžeš rozsvítit zelenou LED.",
+    "en": "Extend the game: call the function twice, save each result in its own variable and compare them. Light the green LED if they match."
+  },
+  "start.dice.open": {
+    "cs": "Otevřít kostku v editoru",
+    "en": "Open the die in the editor"
+  },
+  "start.arraysTitle": {
+    "cs": "Číselná pole v pokročilém režimu",
+    "en": "Numeric arrays in advanced mode"
+  },
+  "start.arraysText": {
+    "cs": "V kategorii <b>Pole</b> připrav skupinu čísel s pevnou délkou od 1 do 64. První prvek má index 1. Doplň hodnoty, přečti vybraný prvek nebo spočítej součet, průměr, minimum a maximum.",
+    "en": "In <b>Arrays</b>, initialize a group of numbers with a fixed length from 1 to 64. The first element is 1. Set values, read an element or calculate the sum, mean, minimum and maximum."
+  },
+  "start.arraysLink": {
+    "cs": "Otevřít ukázku průměru v editoru",
+    "en": "Open the average example in the editor"
+  },
+  "classroom.title": {
+    "cs": "První hodina: od světla k vlastnímu programu",
+    "en": "First lesson: from light to your own program"
+  },
+  "classroom.intro": {
+    "cs": "45 minut, jedna sestavená RED a datový USB kabel na dvojici. Začněte v jednoduchém režimu. Každý úkol nejdřív předpovězte, potom nahrajte a ověřte na skutečné desce.",
+    "en": "45 minutes, one assembled RED and a USB data cable per pair. Start in Basic mode. Predict each task, then upload and check it on the board."
+  },
+  "classroom.open": {
+    "cs": "Otevřít připravený program",
+    "en": "Open starter program"
+  },
+  "classroom.task1.title": {
+    "cs": "1. Rozblikání LED (5–12 min)",
+    "en": "1. Blink an LED (5–12 min)"
+  },
+  "classroom.task1.body": {
+    "cs": "Zelená LED svítí 0,5 s a zhasne na 0,5 s. Změň obě čekání na 1 s. Kolik sekund trvá celý cyklus?",
+    "en": "The green LED stays on for 0.5 s and off for 0.5 s. Change both waits to 1 s. How long is one cycle?"
+  },
+  "classroom.task1.check": {
+    "cs": "Ověření: jeden cyklus trvá 2 s. Zkus jiné časy svícení a zhasnutí.",
+    "en": "Check: one cycle lasts 2 s. Try different on and off times."
+  },
+  "classroom.task2.title": {
+    "cs": "2. Tlačítko ovládá LED (12–22 min)",
+    "en": "2. Control an LED with a button (12–22 min)"
+  },
+  "classroom.task2.body": {
+    "cs": "Stiskni B1: zelená LED se rozsvítí. Pusť B1: zhasne. Najdi podmínku a zkus zaměnit tlačítko B1 za B2.",
+    "en": "Press B1: the green LED lights. Release B1: it goes out. Find the condition and change B1 to B2."
+  },
+  "classroom.task2.check": {
+    "cs": "Ověření: původní tlačítko už LED neovládá. Vysvětli rozdíl mezi událostí a opakováním podmínky.",
+    "en": "Check: the original button no longer controls the LED. Explain the difference between an event and a repeated condition."
+  },
+  "classroom.task3.title": {
+    "cs": "3. Tajný signál SOS (22–35 min)",
+    "en": "3. Secret SOS signal (22–35 min)"
+  },
+  "classroom.task3.body": {
+    "cs": "Stiskni B1 a sleduj tři krátké, tři dlouhé a tři krátké signály. Tečka trvá 0,12 s, čárka 0,36 s. Zkus změnit tempo a zachovej poměr 1:3.",
+    "en": "Press B1 and observe three short, three long and three short signals. A dot lasts 0.12 s, a dash 0.36 s. Change the tempo while keeping the 1:3 ratio."
+  },
+  "classroom.task3.check": {
+    "cs": "Ověření: spolužák rozpozná SOS pouze podle LED. Pokud OLED chybí, signál ověř světlem a zvukem.",
+    "en": "Check: a partner recognizes SOS using only the LED. If OLED is absent, check the light and sound."
+  },
+  "classroom.task4.title": {
+    "cs": "4. Vzdálenost a rozhodnutí (35–42 min)",
+    "en": "4. Distance and decisions (35–42 min)"
+  },
+  "classroom.task4.body": {
+    "cs": "Přilož rovný karton nejprve 20 cm a pak 10 cm od ultrazvuku. Zelená znamená platné měření alespoň 15 cm, červená méně než 15 cm.",
+    "en": "Place a flat piece of cardboard 20 cm and then 10 cm from the sensor. Green means a valid reading of at least 15 cm, red means less than 15 cm."
+  },
+  "classroom.task4.check": {
+    "cs": "Ověření: bez platné ozvěny zhasnou obě LED. OLED ani servo nejsou potřeba. Změň práh na 25 cm.",
+    "en": "Check: both LEDs go out without a valid echo. No OLED or servo is needed. Change the threshold to 25 cm."
+  },
+  "classroom.prep": {
+    "cs": "0–5 min: Připoj RED, otevři Chrome nebo Edge, zvol Spustit na desce a vyber USB port. U dvojic střídejte programátora a testera po každém úkolu.",
+    "en": "0–5 min: Connect RED, open Chrome or Edge, choose Run on board and select the USB port. Swap programmer and tester after each task."
+  },
+  "classroom.reflection": {
+    "cs": "42–45 min: Každý žák vysvětlí, co je smyčka, podmínka a časový interval. Předvede jednu vlastní změnu a uloží výtvor, pokud má účet; jinak zapíše výsledek nebo pořídí snímek programu.",
+    "en": "42–45 min: Each student explains a loop, condition and time interval, demonstrates one change and saves their work if signed in; otherwise records the result or takes a screenshot."
+  },
+  "classroom.helpTitle": {
+    "cs": "Když něco nefunguje",
+    "en": "When something does not work"
+  },
+  "classroom.tip0": {
+    "cs": "Port chybí: zkus datový USB kabel, jiný port a Chrome nebo Edge. Na školním účtu mohou být USB oprávnění omezená.",
+    "en": "No port: try a USB data cable, another port and Chrome or Edge. USB permissions may be restricted on school accounts."
+  },
+  "classroom.tip1": {
+    "cs": "Nahrávání se nezdařilo: ověř vybranou desku a v pokročilém režimu Nastavení desky. Optiboot má 115200 baud, starý Nano 57600. Volbou bootloader nepřepisuješ.",
+    "en": "Upload failed: check the selected board and Board settings in Advanced mode. Optiboot uses 115200 baud, old Nano 57600. This does not rewrite the bootloader."
+  },
+  "classroom.tip2": {
+    "cs": "LED nebliká: ověř, že příkazy jsou uvnitř Opakuj pořád, a že editor oznámil Nahráno. Zkus první úkol znovu.",
+    "en": "LED does not blink: check that commands are inside Repeat forever and the editor reported Uploaded. Try task one again."
+  },
+  "classroom.tip3": {
+    "cs": "Před přepojováním modulů odpoj USB. Servo testuj bez překážky v dráze; není potřeba pro první hodinu.",
+    "en": "Disconnect USB before reconnecting modules. Test servos without obstructions; no servo is required for the first lesson."
+  },
+  "programming.legalLinks": {
+    "cs": "<a href=\"/company/terms.html\">Podmínky používání</a> / <a href=\"/company/privacy.html\">Ochrana osobních údajů</a> / <a href=\"/index.html#kontakt\">Kontakt</a>",
+    "en": "<a href=\"/company/terms.html\">Terms of Use</a> / <a href=\"/company/privacy.html\">Privacy Policy</a> / <a href=\"/index.html#kontakt\">Contact</a>"
+  },
+  "classroom.begin": {
+    "cs": "Spustit první hodinu",
+    "en": "Start first lesson"
+  },
+  "classroom.link": {
+    "cs": "Čtyři postupné úkoly pro první hodinu",
+    "en": "Four tasks for the first lesson"
+  }
 }

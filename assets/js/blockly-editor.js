@@ -348,6 +348,14 @@ document.addEventListener("DOMContentLoaded", () => {
         previous=block;
       }
     },
+    tlacitko_led(ws, loop) {
+      const led = state => ({type:"shieldio_led",fields:{COLOR:"LED_GREEN",STATE:state}});
+      const decision = presetBlock(ws, {type:"shieldio_if_else",inputs:{
+        IF0:{block:{type:"shieldio_button",fields:{BTN:"BUTTON1"}}},
+        DO0:{block:led("HIGH")}, ELSE:{block:led("LOW")}
+      }});
+      loop.getInput("LOOP").connection.connect(decision.previousConnection);
+    },
     diagnostika_ultrazvuku(ws, loop) {
       const led = (color,state,next) => ({type:"shieldio_led",fields:{COLOR:color,STATE:state},...(next?{next:{block:next}}:{})});
       const both = (red,green) => led("LED_RED",red,led("LED_GREEN",green));
@@ -445,7 +453,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const contextualStarter = entryParams.get("starter");
   let presetId = workId ? (["kviz", "zviratko", "morzeovka", "parkovani"].includes(contextualStarter) ? contextualStarter : null) : Object.hasOwn(PRESETS, requestedPreset) ? requestedPreset
     : !requestedPreset && !entryParams.has("example") && !entryParams.has("module") && !entryParams.has("profile") && !hasManualWork ? "blikani" : null;
-  let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? ":preset:" + presetId : "");
+  let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? (entryParams.get("lesson") === "first" ? ":lesson:first:" : ":preset:") + presetId : "");
   if (presetId) {
     PRESETS[presetId](workspace, loopBlock);
     workspace.cleanUp();
