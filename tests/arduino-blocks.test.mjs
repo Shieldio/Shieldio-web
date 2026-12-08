@@ -44,12 +44,17 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const items=name=>categories.find(c=>c.name===name).contents;
     assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
     assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
-    assert.deepEqual(Array.from(items('Servo'),b=>b.inputs.ANGLE.shadow.fields.NUM),[90]);
+    assert.deepEqual(Array.from(items('Servo'),b=>b.type),['shieldio_servo','shieldio_servo_slow']);
+    assert.deepEqual(Array.from(items('Servo'),b=>b.inputs.ANGLE.shadow.fields.NUM),[90,90]);
+    assert.equal(items('Servo')[1].inputs.SECONDS.shadow.fields.NUM,1);
     assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds','shieldio_buzzer_melody','shieldio_buzzer_note']);
     assert.deepEqual(Array.from(items('Události'),b=>b.type),['shieldio_setup','shieldio_loop']);
     const valueBlock=items('Displej').find(b=>b.type==='shieldio_oled_print');
     assert.equal(valueBlock.inputs.TEXT.shadow.type,'text');
     assert.equal(valueBlock.inputs.TEXT.shadow.fields.TEXT,'Ahoj!');
+    const inlineLiteral=make('text');
+    assert.equal(inlineLiteral.inputList[0].fieldRow.length,1,'Text has only the editable field');
+    inlineLiteral.dispose();
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_text'));
     assert.ok(items('Čas').some(b=>b.type==='shieldio_timer_reset'));
     assert.ok(items('Operátory').some(b=>b.type==='shieldio_text_join'));

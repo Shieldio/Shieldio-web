@@ -530,6 +530,14 @@
 
   // A comparison is a Boolean result, not a number. Only numeric expressions
   // belong in its operands; compound conditions use AND, OR and NOT.
+  // Match the native numeric literal: a single editable field, without quote decorations.
+  // Its serialized type remains text, so saved projects and replaceable shadows still work.
+  Blockly.Blocks.text.init = function () {
+    this.appendDummyInput().appendField(new Blockly.FieldTextInput(""),"TEXT");
+    this.setOutput(true,"String");
+    this.setStyle("text_blocks");
+    this.setTooltip(L("Text, který můžeš přímo upravit.","Text you can edit directly."));
+  };
   const compareInit = Blockly.Blocks.logic_compare.init;
   Blockly.Blocks.logic_compare.init = function () {
     compareInit.call(this);
@@ -883,7 +891,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       buttons:[variant("shieldio_button",{BTN:"BUTTON1"}),variant("shieldio_button",{BTN:"BUTTON2"})],
       distance:["shieldio_distance","shieldio_distance_valid"],
       servo:pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
-        variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo"],
+        variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo","shieldio_servo_slow"],
       buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),"shieldio_buzzer_melody",
         "shieldio_buzzer_note",
         ...(advanced ? ["shieldio_buzzer"] : [])]

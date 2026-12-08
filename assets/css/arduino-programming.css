@@ -100,19 +100,32 @@
 .programming-studio #blocklyDiv .blocklyToolboxSelected .blocklyToolboxCategoryLabel { font-weight: 700; }
 .programming-studio #blocklyDiv .blocklyToolboxCategoryContainer:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 7px; }
 .programming-studio #blocklyDiv .blocklyFlyout { filter: none; }
-/* Blockly SVG blocks must never get the browser's rectangular focus outline.
-   Keep the selection on the actual shape; retain keyboard focus visibility. */
-.programming-studio #blocklyDiv svg g[data-id]:is(:focus, :focus-visible, .blocklyActiveFocus, .blocklyPassiveFocus) {
+/* Use the actual SVG selection path, not the native outline or Zelos glow.
+   Preserve focus cues for keyboard navigation and editable fields. */
+.programming-studio #blocklyDiv .blocklyBlock,
+.programming-studio #blocklyDiv .blocklyBlock :is(.blocklyPath,.blocklyField) {
   outline: none !important;
   box-shadow: none !important;
 }
-.programming-studio #blocklyDiv svg g[data-id].blocklySelected > .blocklyPath,
-.programming-studio #blocklyDiv svg g[data-id].blocklyActiveFocus > .blocklyPath {
+.programming-studio #blocklyDiv .blocklySelected > .blocklyPathSelected {
+  fill: none !important;
+  filter: none !important;
+  stroke: #f5cd64 !important;
+  stroke-width: 1.5px !important;
+  pointer-events: none;
+}
+.programming-studio #blocklyDiv .blocklyPath.blocklyActiveFocus,
+.programming-studio #blocklyDiv .blocklyPath.blocklyPassiveFocus {
   stroke: #f5cd64 !important;
   stroke-width: 1.5px !important;
 }
-.programming-studio #blocklyDiv svg g[data-id].blocklyPassiveFocus:not(.blocklySelected) > .blocklyPath {
-  stroke-width: 1px !important;
+.programming-studio #blocklyDiv .blocklyBlock > .blocklyFocusRing {
+  stroke: none !important;
+  outline: none !important;
+}
+.programming-studio #blocklyDiv .injectionDiv {
+  --blockly-active-node-color: #f5cd64;
+  --blockly-selection-width: 1.5px;
 }
 
 .programming-studio #toggleToolsBtn[aria-expanded="true"] { background: var(--paper-2); border-color: var(--ink-soft); }
