@@ -7244,8 +7244,8 @@
     "en": "XY"
   },
   "programming.plotTimebase": {
-    "cs": "Časová základna",
-    "en": "Time base"
+    "cs": "Zobrazený čas",
+    "en": "Time window"
   },
   "programming.plotXAxis": {
     "cs": "Kanál X",
@@ -7262,5 +7262,37 @@
   "programming.plotTimeHint": {
     "cs": "Čas podle příjmu USB. XY vyžaduje dvě hodnoty na jednom řádku, např. X:12 Y:34.",
     "en": "Time is measured at USB reception. XY requires two values on the same line, e.g. X:12 Y:34."
+  },
+  "programming.plotSmoothing": {
+    "cs": "Vyhlazování",
+    "en": "Smoothing"
+  },
+  "programming.plotSmoothOff": {
+    "cs": "Vypnuto",
+    "en": "Off"
+  },
+  "programming.plotSmoothLight": {
+    "cs": "Mírné (3 vzorky)",
+    "en": "Light (3 samples)"
+  },
+  "programming.plotSmoothMedium": {
+    "cs": "Střední (5 vzorků)",
+    "en": "Medium (5 samples)"
+  },
+  "programming.plotSmoothStrong": {
+    "cs": "Silné (10 vzorků)",
+    "en": "Strong (10 samples)"
+  },
+  "programming.cleanup": {
+    "cs": "Uklidit",
+    "en": "Clean up"
+  },
+  "programming.variableName": {
+    "cs": "Název proměnné",
+    "en": "Variable name"
+  },
+  "programming.variableConfirm": {
+    "cs": "Potvrdit",
+    "en": "Confirm"
   }
 }

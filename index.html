@@ -65,7 +65,8 @@
   .home-page .home-partner-link:hover,.home-page .home-partner-link:focus-visible{border-color:var(--accent);}
   .home-page .home-partner-link img{display:block;width:52px;height:52px;object-fit:contain;background:#fff;border-radius:6px;flex-shrink:0;}
   html[data-theme="dark"] .home-page .home-divider{border-top-color:transparent;border-bottom-color:transparent;}
-  html[data-theme="dark"] .home-page .home-partner-link[href$="#linvi"] img{background:#000;object-fit:cover;}
+  .home-page .home-partner-link[href$="#linvi"] img{background:#000;object-fit:cover;border:0;box-shadow:none;padding:0;clip-path:inset(1px round 6px);}
+  html[data-theme="dark"] .home-page .home-partner-link[href$="#linvi"]{background:#090909;border-color:transparent;}
   .home-page .home-partner-copy{display:grid;gap:2px;line-height:1.4;}
   .home-page .home-partner-copy small{color:var(--ink-soft);font-size:13px;}
   html:not([lang="en"]) .partner-en,html[lang="en"] .partner-cs{display:none;}

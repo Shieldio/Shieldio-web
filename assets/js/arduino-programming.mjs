@@ -1,5 +1,5 @@
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
-import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-xy";
+import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-smoothing";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
@@ -188,7 +188,7 @@ function renderPlot() {
       }
     }
     drawSerialPlot($("serialPlotCanvas"), serialPlotter, {
-      min, max, mode, secondsPerDivision: Number($("plotTimebase").value)||1,
+      min, max, mode, windowSeconds: Number($("plotTimebase").value)||10, smoothing: Number($("plotSmoothing").value)||1,
       xChannel: $("plotXAxis").value || serialPlotter.series[0],
       yChannel: $("plotYAxis").value || serialPlotter.series[1],
       emptyLabel: xy ? (en?"Waiting for paired X and Y values":"Čekám na dvojice X a Y") : t("plotWaiting")
@@ -341,7 +341,7 @@ $("plotAutoScale").addEventListener("change", () => {
   renderPlot();
 });
 for (const id of ["plotMin", "plotMax"]) $(id).addEventListener("input", renderPlot);
-for (const id of ["plotMode","plotTimebase","plotXAxis","plotYAxis"]) $(id).addEventListener("change", renderPlot);
+for (const id of ["plotMode","plotTimebase","plotXAxis","plotYAxis","plotSmoothing"]) $(id).addEventListener("change", renderPlot);
 $("serialPlotterPanel").addEventListener("toggle", () => {
   if ($("serialPlotterPanel").open) $("serialMonitorPanel").open = false;
   renderPlot();

@@ -601,6 +601,9 @@
       if (type === "variables_get") this.setOutput(true,"Number");
       if (type === "variables_set") this.getInput("VALUE").setCheck("Number");
       if (type !== "variables_get") {
+        const variableInput = this.inputList.find(input => input.fieldRow.includes(this.getField("VAR")));
+        const handle = new Blockly.FieldImage("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10h12m-5-5 5 5-5 5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",18,18,L("Vytáhni hodnotu proměnné","Drag out the variable value"));
+        variableInput?.appendField(handle,"SHIELDIO_VARIABLE_HANDLE");
         const previousMenu = this.customContextMenu;
         this.customContextMenu = options => {
           previousMenu?.call(this, options);

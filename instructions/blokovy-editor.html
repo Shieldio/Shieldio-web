@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-xy-vars">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-variable-polish">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -157,6 +157,7 @@
         <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Rozšířená sada bloků</span></label>
       </div>
       <div class="blockly-workspace-actions">
+        <button type="button" id="cleanupBlocksBtn" class="blockly-toggle-code" data-i18n="programming.cleanup">Uklidit</button>
         <button type="button" id="fitBlocksBtn" class="blockly-toggle-code" data-i18n="programming.fitBlocks">Celý program</button>
         <button type="button" id="toggleCodeBtn" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
       </div>
@@ -265,7 +266,8 @@
       </div>
       <div class="programming-plot-settings">
         <label><span data-i18n="programming.plotMode">Režim grafu</span><select id="plotMode"><option value="time" data-i18n="programming.plotTime">Časový průběh</option><option value="xy" data-i18n="programming.plotXY">XY</option></select></label>
-        <label id="plotTimebaseLabel"><span data-i18n="programming.plotTimebase">Časová základna</span><select id="plotTimebase"><option value="0.05">50 ms/div</option><option value="0.1">100 ms/div</option><option value="0.2">200 ms/div</option><option value="0.5">500 ms/div</option><option value="1" selected>1 s/div</option><option value="2">2 s/div</option><option value="5">5 s/div</option><option value="10">10 s/div</option></select></label>
+        <label id="plotTimebaseLabel"><span data-i18n="programming.plotTimebase">Zobrazený čas</span><select id="plotTimebase"><option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10" selected>10 s</option><option value="20">20 s</option><option value="50">50 s</option><option value="100">100 s</option></select></label>
+        <label><span data-i18n="programming.plotSmoothing">Vyhlazování</span><select id="plotSmoothing"><option value="1" data-i18n="programming.plotSmoothOff">Vypnuto</option><option value="3" data-i18n="programming.plotSmoothLight">Mírné (3 vzorky)</option><option value="5" data-i18n="programming.plotSmoothMedium">Střední (5 vzorků)</option><option value="10" data-i18n="programming.plotSmoothStrong">Silné (10 vzorků)</option></select></label>
         <label id="plotXAxisLabel" hidden><span data-i18n="programming.plotXAxis">Kanál X</span><select id="plotXAxis"><option value="" data-i18n="programming.plotAutoChannel">Automaticky</option></select></label>
         <label id="plotYAxisLabel" hidden><span data-i18n="programming.plotYAxis">Kanál Y</span><select id="plotYAxis"><option value="" data-i18n="programming.plotAutoChannel">Automaticky</option></select></label>
         <label class="programming-plot-autoscale"><input type="checkbox" id="plotAutoScale" checked><span data-i18n="programming.plotAutoScale">Automatické měřítko Y</span></label>
@@ -361,6 +363,17 @@
   </form>
 </dialog>
 
+<dialog id="variableDialog" class="programming-feedback programming-variable-dialog" aria-labelledby="variableTitle">
+  <form id="variableForm">
+    <h2 id="variableTitle" data-i18n="programming.variableName">Název proměnné</h2>
+    <input id="variableInput" type="text" required maxlength="80" autocomplete="off" spellcheck="false" aria-labelledby="variableTitle">
+    <div class="programming-feedback-actions">
+      <button type="button" id="variableCancel" class="btn btn-ghost" data-i18n="programming.procedureCancel">Zrušit</button>
+      <button type="submit" class="btn programming-variable-confirm" data-i18n="programming.variableConfirm">Potvrdit</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="procedureDialog" class="programming-feedback programming-procedure-dialog" aria-labelledby="procedureTitle">
   <form id="procedureForm">
     <h2 id="procedureTitle" data-i18n="programming.procedureTitle">Vytvořit vlastní blok</h2>
@@ -387,10 +400,10 @@
 <script src="../assets/js/guide-engine.js?v=20261204-focus"></script>
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261203-assembly"></script>
-<script src="../assets/js/shieldio-blocks.js?v=20261208-xy-vars"></script>
+<script src="../assets/js/shieldio-blocks.js?v=20261208-variable-polish"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
-<script src="../assets/js/blockly-editor.js?v=20261208-xy-vars"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-xy-vars"></script>
+<script src="../assets/js/blockly-editor.js?v=20261208-variable-polish"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-variable-polish"></script>
 <script type="module" src="../assets/js/creative-editor.mjs?v=20261203-assembly"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>

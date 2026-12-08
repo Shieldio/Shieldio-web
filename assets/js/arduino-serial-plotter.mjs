@@ -93,13 +93,28 @@ function formatTick(value) {
   return Number(value.toPrecision(4)).toString();
 }
 
-export function plotWindow(plot, {mode="time",secondsPerDivision=1,xChannel,yChannel}={}) {
+export function plotWindow(plot, {mode="time",secondsPerDivision=1,windowSeconds=null,xChannel,yChannel}={}) {
   const end = plot.samples.at(-1)?.time ?? 0;
-  const duration = Math.max(.01, Math.min(60, secondsPerDivision || 1)) * 10 * 1000;
+  const duration = Math.max(.1, Math.min(600, windowSeconds ?? (secondsPerDivision || 1)*10)) * 1000;
   const samples = mode === "xy"
     ? plot.samples.filter(s => xChannel && yChannel && xChannel!==yChannel && Number.isFinite(s.values[xChannel]) && Number.isFinite(s.values[yChannel]))
     : plot.samples.filter(s => s.time >= end - duration);
   return {samples,end,duration};
+}
+// Trailing moving average; never modify received samples or monitor output.
+export function smoothSamples(samples, size=1) {
+  const n=Math.max(1,Math.min(50,Math.trunc(size)||1));
+  if(n===1)return samples;
+  const queues=new Map();
+  return samples.map(sample=>{
+    const values=Object.create(null);
+    for(const name of queues.keys())if(!Object.hasOwn(sample.values,name))queues.delete(name);
+    for(const [name,value] of Object.entries(sample.values)){
+      const q=queues.get(name)||[];q.push(value);if(q.length>n)q.shift();queues.set(name,q);
+      values[name]=q.reduce((sum,v)=>sum+v,0)/q.length;
+    }
+    return {...sample,values};
+  });
 }
 function paddedRange(values) {
   if (!values.length) return {min:-1,max:1};
@@ -107,7 +122,7 @@ function paddedRange(values) {
   const p=(hi-lo || Math.max(1,Math.abs(hi)*.1))*.1;
   return {min:lo-p,max:hi+p};
 }
-export function drawSerialPlot(canvas, plot, { min = null, max = null, mode="time", secondsPerDivision=1, xChannel=plot.series[0], yChannel=plot.series[1], emptyLabel = "Čekám na číselná data…" } = {}) {
+export function drawSerialPlot(canvas, plot, { min = null, max = null, mode="time", secondsPerDivision=1, windowSeconds=null, smoothing=1, xChannel=plot.series[0], yChannel=plot.series[1], emptyLabel = "Čekám na číselná data…" } = {}) {
   const rect = canvas.getBoundingClientRect();
   const width = Math.floor(rect.width), height = Math.floor(rect.height);
   if (width < 100 || height < 100) return;
@@ -131,7 +146,8 @@ export function drawSerialPlot(canvas, plot, { min = null, max = null, mode="tim
   if (chartW <= 0 || chartH <= 0) return;
 
   const xy = mode === "xy";
-  const {samples,end,duration} = plotWindow(plot,{mode,secondsPerDivision,xChannel,yChannel});
+  const {samples:raw,end,duration} = plotWindow(plot,{mode,secondsPerDivision,windowSeconds,xChannel,yChannel});
+  const samples = smoothSamples(raw,smoothing);
   let bounds = paddedRange(samples.flatMap(s=>xy ? [s.values[yChannel]] : Object.values(s.values)));
   const xBounds = xy ? paddedRange(samples.map(s=>s.values[xChannel])) : {min:-duration/1000,max:0};
   if (Number.isFinite(min) && Number.isFinite(max) && max > min) bounds = { min, max };

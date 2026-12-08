@@ -118,6 +118,74 @@ document.addEventListener("DOMContentLoaded", () => {
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#3a3a3c" : "#e5e5ea", snap: true },
   });
 
+  // A real modal replaces Blockly's native prompt.
+  const variableDialog = document.getElementById("variableDialog");
+  const variableForm = document.getElementById("variableForm");
+  const variableInput = document.getElementById("variableInput");
+  let variableCallback = null;
+  if (Blockly.dialog?.setPrompt && variableDialog?.showModal) {
+    Blockly.dialog.setPrompt((message, defaultValue, callback) => {
+      if (variableDialog.open) { callback(null); return; }
+      document.getElementById("variableTitle").textContent = message;
+      variableInput.value = defaultValue || "";
+      variableCallback = callback;
+      variableDialog.showModal();
+      variableInput.focus(); variableInput.select();
+    });
+    const finishVariable = value => {
+      const cb = variableCallback; variableCallback = null;
+      variableDialog.close(); cb?.(value);
+    };
+    variableForm.addEventListener("submit", event => {event.preventDefault();finishVariable(variableInput.value);});
+    document.getElementById("variableCancel").addEventListener("click",()=>finishVariable(null));
+    variableDialog.addEventListener("cancel",event=>{event.preventDefault();finishVariable(null);});
+    variableDialog.addEventListener("close",()=>{const cb=variableCallback;variableCallback=null;cb?.(null);});
+  }
+
+  // Pull a getter from a dedicated handle without moving the original setter.
+  let variableDrag = null;
+  const workspacePoint = event => {
+    const matrix = workspace.getCanvas().getScreenCTM();
+    if (!matrix) return null;
+    const p = workspace.getParentSvg().createSVGPoint();p.x=event.clientX;p.y=event.clientY;
+    return p.matrixTransform(matrix.inverse());
+  };
+  container.addEventListener("pointerdown",event=>{
+    if(event.button!==0 || !workspace.getCanvas || variableDrag) return;
+    const root=event.target.closest?.("[data-id]");
+    const owner=root && workspace.getBlockById(root.getAttribute("data-id"));
+    const handle=owner?.getField("SHIELDIO_VARIABLE_HANDLE")?.getSvgRoot?.();
+    if(!handle?.contains(event.target) || owner.isInFlyout) return;
+    event.preventDefault();event.stopImmediatePropagation();
+    variableDrag={id:event.pointerId,owner,startX:event.clientX,startY:event.clientY,block:null};
+    Blockly.Tooltip.hide();
+  },true);
+  document.addEventListener("pointermove",event=>{
+    const d=variableDrag;if(!d || d.id!==event.pointerId)return;
+    const p=workspacePoint(event);if(!p)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!d.block && Math.hypot(event.clientX-d.startX,event.clientY-d.startY)>=5){
+      d.group=Blockly.Events.getGroup();Blockly.Events.setGroup(true);
+      d.block=Blockly.serialization.blocks.append({type:"variables_get",fields:{VAR:{id:d.owner.getFieldValue("VAR")}}},workspace);
+      d.block.select?.();
+    }
+    if(d.block){const at=d.block.getRelativeToSurfaceXY();d.block.moveBy(p.x-12-at.x,p.y-12-at.y);}
+  },true);
+  const endVariableDrag=(event,cancel=false)=>{
+    const d=variableDrag;if(!d || d.id!==event.pointerId)return;
+    variableDrag=null;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(!d.block)return;
+    try {
+      if(cancel){d.block.dispose(false);return;}
+      const connection=d.block.outputConnection;
+      const near=connection?.closest?.(Blockly.config?.snapRadius || 28,new Blockly.utils.Coordinate(0,0))?.connection;
+      if(near && near.getSourceBlock()!==d.block && (!near.targetBlock() || near.targetBlock().isShadow()) && workspace.connectionChecker.doTypeChecks(connection,near)) connection.connect(near);
+    } finally {Blockly.Events.setGroup(d.group || false);}
+  };
+  document.addEventListener("pointerup",event=>endVariableDrag(event),true);
+  document.addEventListener("pointercancel",event=>endVariableDrag(event,true),true);
+
   // Use Blockly's native comment size API instead of stretching its textarea with CSS.
   // Existing projects may contain very wide, nearly collapsed comment bubbles.
   const commentIconProto = Blockly.icons?.CommentIcon?.prototype;
@@ -347,6 +415,7 @@ document.addEventListener("DOMContentLoaded", () => {
       for (const [type,state] of [["shieldio_led","HIGH"],["shieldio_wait_seconds"],["shieldio_led","LOW"],["shieldio_wait_seconds"]]) {
         const block = ws.newBlock(type);block.initSvg();
         if (type === "shieldio_led") {block.setFieldValue("LED_GREEN","COLOR");block.setFieldValue(state,"STATE");}
+        else block.getInput("SECONDS").connection.setShadowState(presetNumber(0.5));
         block.render();
         (previous ? previous.nextConnection : loop.getInput("LOOP").connection).connect(block.previousConnection);
         previous=block;
@@ -578,6 +647,18 @@ document.addEventListener("DOMContentLoaded", () => {
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", updateToolbox);
   document.addEventListener("shieldio-lang-change", updateToolbox);
   document.getElementById("fitBlocksBtn").addEventListener("click", () => workspace.zoomToFit());
+  document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
+    const generator = window.SHIELDIO_ARDUINO_GENERATOR;
+    const loose = workspace.getTopBlocks(false).filter(b => !["shieldio_setup","shieldio_loop"].includes(b.type) && !generator.isProcedureDefinition(b) && b.isDeletable());
+    const count = loose.reduce((sum,b)=>sum+b.getDescendants(false).filter(x=>!x.isShadow()).length,0);
+    if (!count) {workspace.cleanUp();workspace.zoomToFit();return;}
+    const message = L("Odstranit "+count+" nezařazených bloků? Připojený program a definice funkcí zůstanou. Změnu lze vrátit pomocí Ctrl/Cmd+Z.","Remove "+count+" disconnected blocks? Connected code and function definitions are kept. Undo with Ctrl/Cmd+Z.");
+    if (!window.confirm(message)) return;
+    Blockly.Events.setGroup(true);
+    try {loose.forEach(b=>b.dispose(false));workspace.cleanUp();}
+    finally {Blockly.Events.setGroup(false);}
+    workspace.zoomToFit();
+  });
   new ResizeObserver(() => {
     Blockly.svgResize(workspace);
     workspace.getFlyout?.()?.reflow();

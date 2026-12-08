@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parsePlotLine, SerialPlotter, PLOT_COLORS, plotWindow } from "../assets/js/arduino-serial-plotter.mjs";
+import { parsePlotLine, SerialPlotter, PLOT_COLORS, plotWindow, smoothSamples } from "../assets/js/arduino-serial-plotter.mjs";
 
 const row = text => ({ ...parsePlotLine(text) });
 assert.deepEqual(row("23.5"), { S1: 23.5 });
@@ -39,3 +39,9 @@ timed.append("X:1 Y:2\n",1000);timed.append("X:2 Y:4\n",1500);timed.append("X:3\
 assert.equal(plotWindow(timed,{secondsPerDivision:.1}).samples.length,2);
 assert.equal(plotWindow(timed,{mode:"xy",xChannel:"X",yChannel:"Y"}).samples.length,2);
 assert.equal(plotWindow(timed,{mode:"xy",xChannel:"X",yChannel:"X"}).samples.length,0);
+
+assert.equal(plotWindow(timed,{windowSeconds:1}).samples.length,2);
+const smoothed=smoothSamples(timed.samples,2);
+assert.equal(smoothed[1].values.X,1.5);
+assert.equal(smoothed[1].values.Y,3);
+assert.equal(timed.samples[1].values.X,2);

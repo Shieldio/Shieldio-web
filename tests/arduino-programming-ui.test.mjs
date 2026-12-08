@@ -234,7 +234,7 @@ console.log('Compiler error UI: visible deduplicated errors, exact line navigati
   assert.equal(m.get('memoryUsage').hidden,false);
   assert.equal(m.get('flashUsage').value,15360);assert.equal(m.get('flashPercent').textContent,'50 %');
   assert.equal(m.get('ramUsage').value,1450);assert.equal(m.get('ramPercent').textContent,'71 %');
-  assert.equal(m.get('ramLabel').textContent,'RAM · data + OLED');
+  assert.equal(m.get('ramLabel').textContent,'RAM / data + OLED');
   assert.equal(m.get('projectNext').textContent,'');
   m.setLanguage('en');assert.equal(m.get('uploadStatus').textContent,'Uploaded');
   m.setBlockSource('edited');m.get('arduinoSource').listeners.input();
