@@ -318,12 +318,16 @@ document.addEventListener("DOMContentLoaded", () => {
           wait(seconds), led("LOW"), wait(0.12),
         )},
       }});
-      const prompt = presetBlock(ws, show("B1: SOS"));
-      setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      // In the first classroom lesson SOS must work on RED even without OLED.
+      const withDisplay = new URLSearchParams(location.search).get("lesson") !== "first";
+      if (withDisplay) {
+        const prompt = presetBlock(ws, show("B1: SOS"));
+        setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      }
       const release = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{BOOL:{block:isPressed},DO:{block:wait(0.02)}}};
       const transmission = presetBlock(ws, {type:"shieldio_if",inputs:{
         IF0:{block:isPressed},
-        DO0:{block:chain(show("SOS"), letter(0.12), wait(0.24), letter(0.36), wait(0.24), letter(0.12), release, show("B1: SOS"))},
+        DO0:{block:chain(...(withDisplay ? [show("SOS")] : []), letter(0.12), wait(0.24), letter(0.36), wait(0.24), letter(0.12), release, ...(withDisplay ? [show("B1: SOS")] : []))},
       }});
       loop.getInput("LOOP").connection.connect(transmission.previousConnection);
     },

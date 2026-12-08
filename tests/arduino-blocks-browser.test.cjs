@@ -272,13 +272,25 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
 
   const monitor = page.locator('#serialMonitorPanel');
   const plotter = page.locator('#serialPlotterPanel');
-  await monitor.locator('summary').click();
+  await page.locator('#openSerialMonitor').click();
   await page.getByRole('button',{name:'Přejít na plotter',exact:true}).click();
   assert.equal(await monitor.getAttribute('open'), null);
   assert.notEqual(await plotter.getAttribute('open'), null);
   await page.getByRole('button',{name:'Přejít na monitor',exact:true}).click();
   assert.notEqual(await monitor.getAttribute('open'), null);
   assert.equal(await plotter.getAttribute('open'), null);
+  await page.locator('[data-aux-close="serialMonitorPanel"]').click();
+  assert.equal(await monitor.getAttribute('open'), null);
+  await page.locator('#openSerialPlotter').click();
+  assert.notEqual(await plotter.getAttribute('open'), null);
+  await page.keyboard.press('Escape');
+  assert.equal(await plotter.getAttribute('open'), null);
+  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == LOW'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
+    await page.goto(url + '?preset=' + preset + '&lesson=first');
+    await page.waitForFunction(expected => window.SHIELDIO_EDITOR?.getCode()?.includes(expected), expected);
+    assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null,'Classroom preset generates without errors');
+    assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode().includes('ShieldioDisplay.h')),false,'Classroom preset works without OLED');
+  }
   await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
   await page.getByRole('link',{name:'Otevřít SOS v blocích',exact:true}).first().click();
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('tone(BUZZER, 660'));
