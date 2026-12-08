@@ -68,7 +68,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     for (const item of category.contents || []) {
       if(item.kind !== "block") continue;
       const block=workspace.newBlock(item.type);
-      assert.equal(theme.blockStyles[block.getStyleName()].colourPrimary,category.colour,`${item.type} matches its toolbox category`);
+      // The forever root also appears under Events but retains its Control color.
+      const expectedColour = item.type === "shieldio_loop" && category.name === "Události" ? api.SHIELDIO_BLOCK_PALETTE.control : category.colour;
+      assert.equal(theme.blockStyles[block.getStyleName()].colourPrimary,expectedColour,`${item.type} matches its toolbox category`);
       block.dispose();
     }
   }
@@ -438,7 +440,13 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const melody=make('shieldio_buzzer_melody');
   loop.getInput('LOOP').connection.connect(melody.previousConnection);
   assert.match(regenerate(),/#define BUZZER 10/);
-  assert.match(regenerate(),/tone\(BUZZER, 523, 120\);\s*delay\(150\);/);
+  assert.match(regenerate(),/tone\(BUZZER, 262, 180\);\s*delay\(205\);/);
+  for (const [name,count,minMs] of [["START",8,2200],["SUCCESS",7,1500],["ALARM",6,2200]]) {
+    melody.setFieldValue(name,"MELODY");
+    const code=regenerate();
+    assert.equal((code.match(/tone\(BUZZER,/g)||[]).length,count);
+    assert.ok([...code.matchAll(/delay\((\d+)\);/g)].reduce((sum,m)=>sum+Number(m[1]),0)>=minMs);
+  }
   assert.match(regenerate(),/noTone\(BUZZER\);/);
   melody.setFieldValue('ODE','MELODY');
   assert.equal((regenerate().match(/tone\(BUZZER,/g)||[]).length,15);

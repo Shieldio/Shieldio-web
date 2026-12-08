@@ -43,6 +43,7 @@ export const BLOCK_TYPES = Object.freeze([
   "shieldio_array_summary",
   "shieldio_button",
   "shieldio_buzzer",
+  "shieldio_buzzer_melody",
   "shieldio_buzzer_seconds",
   "shieldio_distance",
   "shieldio_distance_valid",

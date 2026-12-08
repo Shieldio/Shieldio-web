@@ -104,9 +104,11 @@
 
   // Preset melodies are fixed, short and safe to compile without extra libraries.
   const melodies = {
-    START: [[523,120],[659,120],[784,220]],
-    SUCCESS: [[659,100],[784,100],[1047,240]],
-    ALARM: [[880,150],[440,150],[880,150]],
+    // Original monophonic motifs: a spacious boot arpeggio, a resolved success
+    // phrase, and a distinct two-part warning. Third entry is the optional rest.
+    START: [[262,180,25],[392,160,20],[523,180,20],[659,220,20],[784,260,50],[659,180,20],[880,220,20],[1047,700,120]],
+    SUCCESS: [[392,130,20],[523,150,20],[659,180,25],[784,220,40],[659,150,20],[880,200,20],[1047,480,100]],
+    ALARM: [[740,240,45],[587,260,100],[440,340,180],[740,240,45],[587,260,100],[440,520,120]],
     ODE: [[330,220],[330,220],[349,220],[392,220],[392,220],[349,220],[330,220],[294,220],[262,220],[262,220],[294,220],[330,220],[330,330],[294,110],[294,440]],
   };
   Blockly.Blocks.shieldio_buzzer_melody = {
@@ -335,8 +337,8 @@
 
   arduino.forBlock.shieldio_buzzer_melody = block => {
     const notes = melodies[block.getFieldValue("MELODY")] || melodies.START;
-    return notes.map(([frequency, duration]) =>
-      `tone(BUZZER, ${frequency}, ${duration});\ndelay(${duration + 30});\n`
+    return notes.map(([frequency, duration, rest = 30]) =>
+      `tone(BUZZER, ${frequency}, ${duration});\ndelay(${duration + rest});\n`
     ).join("") + "noTone(BUZZER);\n";
   };
 
