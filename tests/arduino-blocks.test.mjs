@@ -303,7 +303,16 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(fixtures.parkingStarter,/No echo/);
   }
   // A mode change rebuilds the effective toolbox, without touching any program blocks.
+  api.SHIELDIO_EDITOR.setExperienceMode('simple');
   api.SHIELDIO_EDITOR.setExperienceMode('pro');
+  assert.equal(get('advancedBlocksToggle').checked,true,'Extended blocks are enabled when entering Pro');
+  assert.ok(toolbox.contents.some(c=>c.name==='Piny Arduino'));
+  assert.ok(toolbox.contents.find(c=>c.name==='Řízení').contents.some(b=>b.type==='shieldio_for_step'));
+  get('advancedBlocksToggle').checked=false;await get('advancedBlocksToggle').emit('change');
+  assert.ok(!toolbox.contents.find(c=>c.name==='Řízení').contents.some(b=>b.type==='shieldio_for_step'),'Manual opt-out remains available');
+  api.SHIELDIO_EDITOR.setExperienceMode('simple');
+  api.SHIELDIO_EDITOR.setExperienceMode('pro');
+  assert.equal(get('advancedBlocksToggle').checked,true,'Extended blocks default back on each time Pro is entered');
   get('blockProfileSelect').value='red';get('moduleSelect').value='all';await get('moduleSelect').emit('change');
   let {setup,loop}=roots();
   const led=make('shieldio_led'),wait=make('shieldio_wait');loop.getInput('LOOP').connection.connect(led.previousConnection);led.nextConnection.connect(wait.previousConnection);

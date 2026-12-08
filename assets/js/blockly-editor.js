@@ -401,8 +401,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const advancedToggle = document.getElementById("advancedBlocksToggle");
   const proPreset = presetId === "pole" || presetId === "kostka" || presetId === "casovac";
   let experienceMode = proPreset ? "pro" : "simple";
-  advancedToggle.checked = presetId === "casovac";
-  let proSettings = {profile:"red", advanced:advancedToggle.checked};
+  advancedToggle.checked = proPreset;
+  let proSettings = {profile:"red", advanced:true};
   let requestPro = proPreset;
 
   const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;
@@ -493,7 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
       experienceMode="pro";requestPro=true;
     }
     profileSelect.value = checked.profile;
-    advancedToggle.checked = checked.advanced;
+    advancedToggle.checked = experienceMode === "pro";
     updateToolbox();
   }
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", updateToolbox);
@@ -564,7 +564,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (experienceMode !== nextMode) {
         if (experienceMode === "pro") proSettings={profile:profileSelect.value === "universal" ? "universal" : "red",advanced:advancedToggle.checked};
         experienceMode=nextMode;
-        if (nextMode === "pro") {profileSelect.value=proSettings.profile;advancedToggle.checked=proSettings.advanced;}
+        if (nextMode === "pro") {profileSelect.value=proSettings.profile;advancedToggle.checked=true;}
       }
       updateToolbox();autosave();
     },
@@ -591,8 +591,8 @@ document.addEventListener("DOMContentLoaded", () => {
           const root=workspace.newBlock(type);root.initSvg();root.render();root.moveBy(30,y);
         }
         if (newProject) {
-          presetId=null;workspaceStorageKey="shieldio-workspace-v1";proSettings={profile:"red",advanced:false};
-          profileSelect.value="red";moduleSelect.value="red";advancedToggle.checked=false;updateToolbox();
+          presetId=null;workspaceStorageKey="shieldio-workspace-v1";proSettings={profile:"red",advanced:true};
+          profileSelect.value="red";moduleSelect.value="red";advancedToggle.checked=experienceMode === "pro";updateToolbox();
         }
       } finally { Blockly.Events.setGroup(false); }
       regenerate();
