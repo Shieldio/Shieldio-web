@@ -64,6 +64,20 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
       const b=workspace.newBlock('shieldio_button'); b.setFieldValue(btn,'BTN');
       assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(b)[0],new RegExp('digitalRead\\(' + btn + '\\) == LOW')); b.dispose();
     }
+    const comparison=make('logic_compare'), nestedComparison=make('logic_compare');
+    const logic=make('logic_operation'), distance=make('shieldio_distance'), numericVariable=make('variables_get'), literal=make('text');
+    const checker=workspace.connectionChecker;
+    for (const name of ['A','B']) {
+      const connection=comparison.getInput(name).connection;
+      assert.deepEqual(Array.from(connection.getCheck()),['Number']);
+      assert.equal(checker.doTypeChecks(connection,nestedComparison.outputConnection),false,'Reject nested comparison');
+      assert.equal(checker.doTypeChecks(connection,literal.outputConnection),false,'Reject text in numeric comparison');
+      assert.equal(checker.doTypeChecks(connection,distance.outputConnection),true,'Allow sensor');
+      assert.equal(checker.doTypeChecks(connection,numericVariable.outputConnection),true,'Allow numeric variable');
+    }
+    assert.equal(checker.doTypeChecks(logic.getInput('A').connection,comparison.outputConnection),true,'Allow comparisons in AND/OR');
+    assert.equal(checker.doTypeChecks(logic.getInput('A').connection,numericVariable.outputConnection),false,'Numeric variables are not conditions');
+    for (const b of [comparison,nestedComparison,logic,distance,numericVariable,literal]) b.dispose();
     assert.ok(items('Řízení').some(b=>b.type==='controls_whileUntil'));
     assert.ok(items('Operátory').some(b=>b.type==='math_arithmetic'));
   }

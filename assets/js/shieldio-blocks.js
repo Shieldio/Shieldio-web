@@ -528,6 +528,17 @@
 
   const L = (cs, en) => document.documentElement.lang === "en" ? en : cs;
 
+  // A comparison is a Boolean result, not a number. Only numeric expressions
+  // belong in its operands; compound conditions use AND, OR and NOT.
+  const compareInit = Blockly.Blocks.logic_compare.init;
+  Blockly.Blocks.logic_compare.init = function () {
+    compareInit.call(this);
+    this.getInput("A").setCheck("Number");
+    this.getInput("B").setCheck("Number");
+    this.setOutput(true,"Boolean");
+    this.setTooltip(L("Porovná dvě čísla. Podmínky spojuj pomocí a, nebo, ne.","Compares two numbers. Combine conditions with and, or, not."));
+  };
+
   // Keep the serialized BOOL values and Blockly's Boolean connection check.
   Blockly.Blocks.logic_boolean = {
     init() {
@@ -554,6 +565,11 @@
       this.setCommentText(null);
     };
   }
+  const callReturnInit = Blockly.Blocks.procedures_callreturn.init;
+  Blockly.Blocks.procedures_callreturn.init = function () {
+    callReturnInit.call(this);
+    this.setOutput(true,"Number"); // Arduino functions return float.
+  };
   const arrayType = "shieldio_array";
   const arrayField = {type:"field_variable",name:"VAR",variable:L("měření","readings"),variableTypes:[arrayType],defaultType:arrayType};
   const arrayLength = {type:"field_number",name:"LENGTH",value:5,min:1,max:64,precision:1};
@@ -572,6 +588,8 @@
     definition.init = function () {
       init.call(this);
       this.getField("VAR").variableTypes = [""];
+      if (type === "variables_get") this.setOutput(true,"Number");
+      if (type === "variables_set") this.getInput("VALUE").setCheck("Number");
     };
   }
   Blockly.defineBlocksWithJsonArray([
