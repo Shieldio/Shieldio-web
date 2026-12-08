@@ -1,4 +1,4 @@
-import { EDITOR_VERSION, BLOCK_TYPES, BOARDS, ERRORS, STAGES, TIME_BUCKETS } from "./shieldio-analytics-schema.mjs?v=20261203-kpi";
+import { EDITOR_VERSION, BLOCK_TYPES, BOARDS, ERRORS, STAGES, TIME_BUCKETS } from "./shieldio-analytics-schema.mjs?v=20261208-blocks";
 
 const PREFERENCE = "shieldio-analytics-choice-v1";
 const endpoint = "/api/editor-feedback/";

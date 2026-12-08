@@ -33,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
         shieldio_hardware: blockStyle(palette.hardware),
         shieldio_pins: blockStyle(palette.pins),
         shieldio_serial: blockStyle(palette.serial),
+        shieldio_timer: blockStyle(palette.timer),
         loop_blocks: blockStyle(palette.control),
         logic_blocks: blockStyle(palette.conditions),
         math_blocks: blockStyle(palette.values),
@@ -145,8 +146,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const presetWait = seconds => ({
     type: "shieldio_wait_seconds", inputs: {SECONDS: {shadow: presetNumber(seconds)}},
   });
+  function upgradeDisplayBlocks(state) {
+    if (!state || typeof state !== "object") return state;
+    if (state.type === "shieldio_oled_text" || state.type === "shieldio_oled_text_at") {
+      const text = typeof state.fields?.TEXT === "string" ? state.fields.TEXT : "Ahoj!";
+      state.type = state.type === "shieldio_oled_text" ? "shieldio_oled_print" : "shieldio_oled_value_at";
+      state.inputs = {...state.inputs,TEXT:{shadow:{type:"text",fields:{TEXT:text}}}};
+      if (state.fields) { delete state.fields.TEXT; if (!Object.keys(state.fields).length) delete state.fields; }
+    }
+    for (const child of Object.values(state)) if (child && typeof child === "object") upgradeDisplayBlocks(child);
+    return state;
+  }
   function presetBlock(ws, state) {
-    const block = Blockly.serialization.blocks.append(state, ws);
+    const block = Blockly.serialization.blocks.append(upgradeDisplayBlocks(state), ws);
     return block;
   }
   const PRESETS = {
@@ -448,7 +460,9 @@ document.addEventListener("DOMContentLoaded", () => {
   );
   function checkedProject(state) {
     if (!validator) throw new Error("Kontrola projektu není dostupná. Obnov stránku.");
-    return validator.validateProject(state, knownBlock);
+    const checked = validator.validateProject(state, knownBlock);
+    upgradeDisplayBlocks(checked.workspace);
+    return checked;
   }
 
   // Each guide has its own saved project; opening it again keeps the visitor's edits.
@@ -544,7 +558,10 @@ document.addEventListener("DOMContentLoaded", () => {
       random: types.has("math_random_int"),
       servo: types.has("shieldio_servo") || types.has("shieldio_servo_slow"),
       servoSlow: types.has("shieldio_servo_slow"),
-      buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody"),
+      buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody") || types.has("shieldio_buzzer_note"),
+      timer: types.has("shieldio_timer") || types.has("shieldio_timer_reset"),
+      textLetter: types.has("shieldio_text_letter"),
+      serialAuto: !types.has("arduino_serial_begin") && ["arduino_serial_print","arduino_serial_available","arduino_serial_read"].some(type=>types.has(type)),
       distance: types.has("shieldio_distance") || types.has("shieldio_distance_valid"),
       display: [...types].some(type => type.startsWith("shieldio_oled_")),
       graphics: [...types].some(type => ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].includes(type)),
@@ -558,6 +575,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const helpers = [];
     const setup = [];
 
+    if (features.timer) { globals.push("unsigned long shieldioTimerStart = 0;"); setup.push("shieldioTimerStart = millis();"); }
+    if (features.serialAuto) setup.push("Serial.begin(9600);");
+    if (features.textLetter) helpers.push(`String shieldioLetter(const String &text, float index) {
+  if (!isfinite(index) || index < 1 || index > text.length()) return String();
+  unsigned int i = (unsigned int)index - 1;
+  return text.substring(i, i + 1);
+}`);
     if (features.random) {
       setup.push("randomSeed((unsigned long)analogRead(A0) ^ micros());");
       helpers.push(`long shieldioRandomInt(long a, long b) {

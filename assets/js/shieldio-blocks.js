@@ -8,7 +8,7 @@
   // One palette for category markers, custom blocks and Blockly's built-in blocks.
   const palette = window.SHIELDIO_BLOCK_PALETTE = Object.freeze({
     start: "#FFBF00", hardware: "#f72338", control: "#FFAB19",
-    pins: "#4C97FF", conditions: "#59C059", values: "#59C059", variables: "#FF8C1A", arrays: "#7564CC", functions: "#FF6680", serial: "#9966FF",
+    pins: "#4C97FF", conditions: "#59C059", values: "#59C059", variables: "#FF8C1A", arrays: "#7564CC", functions: "#FF6680", serial: "#589a17", timer: "#168ba8",
   });
   const {hardware:RED, start:GOLD, control:ORANGE, pins:SENSE_BLUE, values:OPERATOR_GREEN} = palette;
 
@@ -207,12 +207,12 @@
 
   Blockly.Blocks["shieldio_oled_print"] = {
     init: function () {
-      this.appendValueInput("TEXT").setCheck(null).appendField(document.documentElement.lang === "en" ? "display value" : "zobraz hodnotu");
+      this.appendValueInput("TEXT").setCheck(null).appendField(document.documentElement.lang === "en" ? "show on display" : "zobraz na displeji");
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
       this.setStyle("shieldio_hardware");
       this.setInputsInline(true);
-      this.setTooltip(document.documentElement.lang === "en" ? "Enter a number or insert a sensor, variable or calculation. Clears the display." : "Zadej číslo nebo vlož blok senzoru, proměnné či výpočtu. Vymaže displej.");
+      this.setTooltip(document.documentElement.lang === "en" ? "Type text or insert a number, sensor, variable or expression. Clears the display." : "Napiš text nebo vlož číslo, senzor, proměnnou či výpočet. Vymaže displej.");
     },
   };
 
@@ -242,6 +242,18 @@
       this.setInputsInline(true);
       this.setTooltip(en ? "Text grid: X 0–15, Y 0–7. Writes at the chosen position without clearing the rest of the display. ASCII only." : "Mřížka znaků: X 0–15, Y 0–7. Napíše text na zvolené místo bez vymazání zbytku displeje. Bez diakritiky.");
     },
+  };
+
+  Blockly.Blocks.shieldio_oled_value_at = {
+    init() {
+      const en = document.documentElement.lang === "en";
+      this.appendValueInput("TEXT").appendField(en ? "show" : "zobraz");
+      this.appendValueInput("X").setCheck("Number").appendField(en ? "column X" : "sloupec X");
+      this.appendValueInput("Y").setCheck("Number").appendField(en ? "row Y" : "řádek Y");
+      this.setPreviousStatement(true); this.setNextStatement(true);
+      this.setStyle("shieldio_hardware"); this.setInputsInline(true);
+      this.setTooltip(en ? "Displays a value at X 0–15, Y 0–7 without clearing." : "Zobrazí text nebo hodnotu na X 0–15, Y 0–7 bez vymazání displeje.");
+    }
   };
 
   Blockly.Blocks["shieldio_oled_clear"] = {
@@ -369,6 +381,7 @@
     const text = arduino.valueToCode(block, "TEXT", arduino.ORDER_NONE) || '\"\"';
     // Text literals need no allocation. Numeric expressions use a bounded stack buffer (AVR float max: 39 integer digits).
     const input = block.getInputTargetBlock("TEXT");
+    if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, String(${text}).c_str());\nshieldioDisplay.render();\n`;
     if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, ${text});\nshieldioDisplay.render();\n`;
     return `{\n  char shieldioValue[48];\n  dtostrf((float)(${text}), 0, 2, shieldioValue);\n  shieldioDisplay.clear();\n  shieldioDisplay.text(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
@@ -389,6 +402,15 @@
     const x = coord(b, "X");
     const y = coord(b, "Y");
     return draw(`shieldioDisplay.text(constrain((int)(${x}), 0, 15), constrain((int)(${y}), 0, 7), ${quoted})`);
+  };
+  arduino.forBlock.shieldio_oled_value_at = b => {
+    const code = coord(b,"TEXT",'""');
+    const input = b.getInputTargetBlock("TEXT");
+    const x = `constrain((int)(${coord(b,"X")}), 0, 15)`;
+    const y = `constrain((int)(${coord(b,"Y")}), 0, 7)`;
+    if (!input || input.type === "text") return draw(`shieldioDisplay.text(${x}, ${y}, ${code})`);
+    if (input.outputConnection?.getCheck()?.includes("String")) return draw(`shieldioDisplay.text(${x}, ${y}, String(${code}).c_str())`);
+    return `{\n  char shieldioValue[48];\n  dtostrf((float)(${code}), 0, 2, shieldioValue);\n  shieldioDisplay.text(${x}, ${y}, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock.shieldio_oled_pixel = b => draw(`shieldioDisplay.pixel(${coord(b,"X")}, ${coord(b,"Y")})`);
   arduino.forBlock.shieldio_oled_line = b => draw(`shieldioDisplay.line(${coord(b,"X")}, ${coord(b,"Y")}, ${coord(b,"X2")}, ${coord(b,"Y2")})`);
@@ -576,7 +598,31 @@
     {type:"arduino_pwm",message0:L("PWM na pinu %1 hodnota %2","PWM on pin %1 value %2"),args0:[{type:"input_value",name:"PIN",check:"Number"},{type:"input_value",name:"VALUE",check:"Number"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"shieldio_pins",tooltip:L("Na Nano / Uno použij pin 3, 5, 6, 9, 10 nebo 11; hodnota 0–255.","On Nano / Uno use pin 3, 5, 6, 9, 10 or 11; value 0–255.")},
     {type:"arduino_serial_begin",message0:L("spusť sériovou linku %1 baud","start serial at %1 baud"),args0:[{type:"input_value",name:"BAUD",check:"Number"}],previousStatement:null,nextStatement:null,style:"shieldio_serial"},
     {type:"arduino_serial_print",message0:L("vypiš na sériovou linku %1","print to serial %1"),args0:[{type:"input_value",name:"TEXT"}],previousStatement:null,nextStatement:null,style:"shieldio_serial"},
-    {type:"arduino_millis",message0:L("čas od startu (ms)","time since startup (ms)"),output:"Number",style:"loop_blocks"},
+    {type:"arduino_millis",message0:L("čas od startu (ms)","time since startup (ms)"),output:"Number",style:"shieldio_timer"},
+  ]);
+  const numInput = name => ({type:"input_value",name,check:"Number"});
+  const anyInput = name => ({type:"input_value",name});
+  const reporter = {style:"math_blocks",inputsInline:true,output:"Number"};
+  const noteOptions = Array.from({length:37},(_,i) => {
+    const midi=48+i;
+    return [["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][midi%12]+(Math.floor(midi/12)-1),String(midi)];
+  });
+  const noteField = {type:"field_dropdown",name:"NOTE",options:[noteOptions[12],...noteOptions.filter((_,i)=>i!==12)]};
+  const mathOptions = [[L("abs","abs"),"ABS"],[L("odmocnina","sqrt"),"SQRT"],["sin","SIN"],["cos","COS"],["tan","TAN"],["ln","LN"],["log","LOG"],["e^x","EXP"],["10^x","POW10"],[L("dolů","floor"),"FLOOR"],[L("nahoru","ceil"),"CEIL"]];
+  Blockly.defineBlocksWithJsonArray([
+    {type:"shieldio_timer",message0:L("časovač (s)","timer (s)"),output:"Number",style:"shieldio_timer"},
+    {type:"shieldio_timer_reset",message0:L("vynuluj časovač","reset timer"),previousStatement:null,nextStatement:null,style:"shieldio_timer"},
+    {type:"arduino_serial_available",message0:L("dostupné bajty na sériové lince","available serial bytes"),output:"Number",style:"shieldio_serial"},
+    {type:"arduino_serial_read",message0:L("přečti bajt ze sériové linky","read a serial byte"),output:"Number",style:"shieldio_serial",tooltip:L("Vrátí −1, pokud není nic k přečtení.","Returns −1 if no byte is available.")},
+    {type:"shieldio_modulo",message0:"%1 mod %2",args0:[numInput("A"),numInput("B")],...reporter},
+    {type:"shieldio_round",message0:L("zaokrouhli %1","round %1"),args0:[numInput("VALUE")],...reporter},
+    {type:"shieldio_math_function",message0:"%1 %2",args0:[{type:"field_dropdown",name:"OP",options:mathOptions},numInput("VALUE")],...reporter,tooltip:L("Goniometrické funkce používají stupně.","Trigonometric functions use degrees.")},
+    {type:"shieldio_text_join",message0:L("spoj %1 a %2","join %1 and %2"),args0:[anyInput("A"),anyInput("B")],style:"text_blocks",inputsInline:true,output:"String"},
+    {type:"shieldio_text_letter",message0:L("znak %1 z %2","letter %1 of %2"),args0:[numInput("INDEX"),anyInput("TEXT")],style:"text_blocks",inputsInline:true,output:"String",tooltip:L("První znak má index 1. Mimo rozsah vrátí prázdný text.","First letter is 1. Out of range returns empty text.")},
+    {type:"shieldio_text_length",message0:L("délka textu %1","length of %1"),args0:[anyInput("TEXT")],style:"text_blocks",output:"Number"},
+    {type:"shieldio_text_contains",message0:L("%1 obsahuje %2?","%1 contains %2?"),args0:[anyInput("TEXT"),anyInput("FIND")],style:"logic_blocks",inputsInline:true,output:"Boolean"},
+    {type:"shieldio_buzzer_note",message0:L("zahraj notu %1 na %2 dob","play note %1 for %2 beats"),args0:[noteField,numInput("BEATS")],style:"shieldio_hardware",inputsInline:true,previousStatement:null,nextStatement:null,tooltip:L("Jedna doba = 0,5 s (120 BPM). Čeká na konec noty.","One beat = 0.5 s (120 BPM). Waits for the note.")},
+    {type:"arduino_pin_note",message0:L("na pinu %1 zahraj %2 na %3 dob","play pin %1 note %2 for %3 beats"),args0:[numInput("PIN"),noteField,numInput("BEATS")],style:"shieldio_pins",inputsInline:true,previousStatement:null,nextStatement:null,tooltip:L("120 BPM. Použij volný pin; na RED je D9 servo a D10 bzučák.","120 BPM. Use a free pin; RED D9 is servo and D10 buzzer.")},
   ]);
   window.SHIELDIO_BOARD = "nano";
   window.SHIELDIO_PIN_OPTIONS = () => [...Array.from({length:window.SHIELDIO_BOARD === "uno" ? 6 : 8},(_,i)=>["A"+i,"A"+i]),["LED_BUILTIN","LED_BUILTIN"]];
@@ -603,6 +649,29 @@
   arduino.forBlock.arduino_serial_begin = b => `Serial.begin(${value(b,"BAUD","9600")});\n`;
   arduino.forBlock.arduino_serial_print = b => `Serial.println(${value(b,"TEXT",'""')});\n`;
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_timer = () => ["((unsigned long)(millis() - shieldioTimerStart) / 1000.0f)",arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_timer_reset = () => "shieldioTimerStart = millis();\n";
+  arduino.forBlock.arduino_serial_available = () => ["Serial.available()",arduino.ORDER_ATOMIC];
+  arduino.forBlock.arduino_serial_read = () => ["Serial.read()",arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_modulo = b => [`fmod(${value(b,"A","0")}, ${value(b,"B","1")})`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_round = b => [`round(${value(b,"VALUE","0")})`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_math_function = b => {
+    const n=value(b,"VALUE","0"), op=b.getFieldValue("OP");
+    const fn={ABS:"fabs",SQRT:"sqrt",SIN:"sin",COS:"cos",TAN:"tan",LN:"log",LOG:"log10",EXP:"exp",FLOOR:"floor",CEIL:"ceil"}[op] || "fabs";
+    return [op==="POW10" ? `pow(10.0, ${n})` : `${fn}(${["SIN","COS","TAN"].includes(op) ? `(${n}) * DEG_TO_RAD` : n})`,arduino.ORDER_ATOMIC];
+  };
+  const stringValue = (b,name) => `String(${value(b,name,'""')})`;
+  arduino.forBlock.shieldio_text_join = b => [`(${stringValue(b,"A")} + ${stringValue(b,"B")})`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_text_letter = b => [`shieldioLetter(${stringValue(b,"TEXT")}, ${value(b,"INDEX","1")})`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_text_length = b => [`(${stringValue(b,"TEXT")}.length())`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_text_contains = b => [`(${stringValue(b,"TEXT")}.indexOf(${stringValue(b,"FIND")}) >= 0)`,arduino.ORDER_ATOMIC];
+  const noteCode = (b,pin) => {
+    const midi=Number(b.getFieldValue("NOTE"));
+    const frequency=Math.round(440*Math.pow(2,((Number.isFinite(midi)?midi:60)-69)/12));
+    return `{\n  const uint8_t shNotePin = (uint8_t)(${pin});\n  const unsigned long shNoteMs = (unsigned long)(constrain((float)(${value(b,"BEATS","0.25")}), 0.0f, 120.0f) * 500.0f);\n  if (shNoteMs) { tone(shNotePin, ${frequency}, shNoteMs); delay(shNoteMs); noTone(shNotePin); }\n}\n`;
+  };
+  arduino.forBlock.shieldio_buzzer_note = b => noteCode(b,"BUZZER");
+  arduino.forBlock.arduino_pin_note = b => noteCode(b,value(b,"PIN","9"));
   const variableName = (workspace, id) => "v_" + workspace.getVariableMap().getAllVariables().findIndex(v => v.getId() === id);
   arduino.variableName = block => variableName(block.workspace, block.getFieldValue("VAR"));
   arduino.usedGlobalVariables = blocks => {
@@ -764,8 +833,11 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
   const pinA0 = {type:"arduino_pin",fields:{PIN:"A0"}};
   const defaults = {
     shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},
-    shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:number(0)},
-    shieldio_oled_text_at:{X:number(0),Y:number(0)},
+    shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:text("Ahoj!")},
+    shieldio_oled_text_at:{X:number(0),Y:number(0)}, shieldio_oled_value_at:{TEXT:text("Ahoj!"),X:number(0),Y:number(0)},
+    shieldio_buzzer_note:{BEATS:number(0.25)}, arduino_pin_note:{PIN:number(9),BEATS:number(0.25)},
+    shieldio_modulo:{A:number(10),B:number(3)}, shieldio_round:{VALUE:number(2.5)}, shieldio_math_function:{VALUE:number(0)},
+    shieldio_text_join:{A:text("Ahoj "),B:text("svete")}, shieldio_text_letter:{INDEX:number(1),TEXT:text("Shieldio")}, shieldio_text_length:{TEXT:text("Shieldio")}, shieldio_text_contains:{TEXT:text("Shieldio"),FIND:text("S")},
     shieldio_oled_pixel:{X:number(64),Y:number(32)},
     shieldio_oled_line:{X:number(0),Y:number(0),X2:number(127),Y2:number(63)},
     shieldio_oled_square:{X:number(8),Y:number(8),SIZE:number(20)},
@@ -795,7 +867,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       servo:pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
         variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo"],
       buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),"shieldio_buzzer_melody",
-        ...(pro ? [variant("shieldio_buzzer_seconds",{}, {FREQ:262}),variant("shieldio_buzzer_seconds",{}, {FREQ:523})] : []),
+        ...(pro ? ["shieldio_buzzer_note"] : []),
         ...(advanced ? ["shieldio_buzzer"] : [])]
     };
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
@@ -803,25 +875,30 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     if(profile === "red") {
       for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
-        {kind:"label",text:L("Text a hodnoty","Text and values")},... ["shieldio_oled_text","shieldio_oled_print",...(pro?["shieldio_oled_text_at"]:[]),"shieldio_oled_clear"].map(block),
+        {kind:"label",text:L("Text a hodnoty","Text and values")},... ["shieldio_oled_print",...(pro?["shieldio_oled_value_at"]:[]),"shieldio_oled_clear"].map(block),
         {kind:"label",text:L("Zvířátka","Animals")},block("shieldio_oled_face"),
         ...(pro ? [{kind:"label",text:L("Kreslení","Drawing")},
           ... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)] : [])
       ]});
     }
-    if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin"]));
+    if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin","arduino_pin_note"]));
     contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop","shieldio_wait_seconds","controls_repeat_ext",
       "shieldio_if","shieldio_if_else","controls_whileUntil",...(pro?["shieldio_for"]:[]),
-      ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","arduino_millis","shieldio_wait"]:[])]));
-    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,["logic_compare","logic_operation","logic_negate",
-      "math_number","math_arithmetic","math_random_int",...(pro?["logic_boolean"]:[]),...(advanced?["text"]:[])]));
+      ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","shieldio_wait"]:[])]));
+    contents.push(category(L("Čas","Time"),palette.timer,["shieldio_timer","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
+    contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,[
+      {kind:"label",text:L("Matematika","Math")},...["ADD","MINUS","MULTIPLY","DIVIDE"].map(OP=>variant("math_arithmetic",{OP})),
+      "math_random_int","math_number","shieldio_round",...(pro?[variant("math_arithmetic",{OP:"POWER"}),"shieldio_modulo","shieldio_math_function"]:[]),
+      {kind:"label",text:L("Podmínky","Conditions")},...["GT","LT","EQ",...(pro?["GTE","LTE","NEQ"]:[])].map(OP=>variant("logic_compare",{OP},{B:50})),
+      "logic_operation","logic_negate",...(pro?["logic_boolean"]:[]),
+      {kind:"label",text:L("Text","Text")},"shieldio_text_join",...(pro?["shieldio_text_letter","shieldio_text_length","shieldio_text_contains","text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
     if (pro) contents.push({kind:"category",name:L("Vlastní bloky","Custom blocks"),colour:palette.functions,toolboxitemid:"shieldio-custom-blocks",custom:"SHIELDIO_PROCEDURES"});
     if (pro) contents.push(category(L("Pole","Arrays"),palette.arrays,[
       "shieldio_array_define","shieldio_array_set","shieldio_array_get","shieldio_array_length","shieldio_array_fill","shieldio_array_summary",
     ]));
-    if(advanced) {
-      contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print"]));
+    if(pro || advanced) {
+      contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print","arduino_serial_available","arduino_serial_read"]));
     }
     return {kind:"categoryToolbox",contents};
   };
