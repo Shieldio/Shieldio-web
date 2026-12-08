@@ -45,7 +45,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
     assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
     assert.deepEqual(Array.from(items('Servo'),b=>b.inputs.ANGLE.shadow.fields.NUM),[90]);
-    assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds','shieldio_buzzer_melody']);
+    assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds','shieldio_buzzer_melody','shieldio_buzzer_note']);
     assert.deepEqual(Array.from(items('Události'),b=>b.type),['shieldio_setup','shieldio_loop']);
     const valueBlock=items('Displej').find(b=>b.type==='shieldio_oled_print');
     assert.equal(valueBlock.inputs.TEXT.shadow.type,'text');
@@ -56,6 +56,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(!items('Operátory').some(b=>b.type==='math_number'||b.text==='Konstanty'),'Basic has no standalone constants');
     assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
     assert.ok(!items('Operátory').some(b=>b.type==='logic_boolean'));
+    assert.ok(items('Displej').some(b=>b.type==='shieldio_oled_value_at'),'Basic supports text and values at a specified position');
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
     const pro=api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents;
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');

@@ -885,7 +885,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       servo:pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
         variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo"],
       buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),"shieldio_buzzer_melody",
-        ...(pro ? ["shieldio_buzzer_note"] : []),
+        "shieldio_buzzer_note",
         ...(advanced ? ["shieldio_buzzer"] : [])]
     };
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
@@ -893,7 +893,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     if(profile === "red") {
       for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
-        {kind:"label",text:L("Text a hodnoty","Text and values")},... ["shieldio_oled_print",...(pro?["shieldio_oled_value_at"]:[]),"shieldio_oled_clear"].map(block),
+        {kind:"label",text:L("Text a hodnoty","Text and values")},... ["shieldio_oled_print","shieldio_oled_value_at","shieldio_oled_clear"].map(block),
         {kind:"label",text:L("Zvířátka","Animals")},block("shieldio_oled_face"),
         ...(pro ? [{kind:"label",text:L("Kreslení","Drawing")},
           ... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)] : [])
