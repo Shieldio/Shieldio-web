@@ -255,11 +255,11 @@ for (const [id, button] of Object.entries(auxPanels)) {
   $(id).addEventListener("toggle", () => syncAuxPanel(id));
   $(button).addEventListener("click", () => {
     if ($(id).open) { closeAuxPanel(id, true); return; }
-    if (id === "compilerDetails") { $(id).open = true; $(id).querySelector("summary")?.focus(); }
+    if (id === "compilerDetails") { $(id).open = true; $(id).querySelector?.("summary")?.focus(); }
     else switchSerialView(id);
   });
 }
-document.querySelectorAll("[data-aux-close]").forEach(button => button.addEventListener("click", () => closeAuxPanel(button.dataset.auxClose, true)));
+document.querySelectorAll?.("[data-aux-close]")?.forEach(button => button.addEventListener("click", () => closeAuxPanel(button.dataset.auxClose, true)));
 new MutationObserver(() => {
   for (const id of Object.keys(auxPanels)) {
     if ($(id).hidden && $(id).open) $(id).open = false;

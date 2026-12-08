@@ -383,7 +383,7 @@
     const input = block.getInputTargetBlock("TEXT");
     if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, String(${text}).c_str());\nshieldioDisplay.render();\n`;
     if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, ${text});\nshieldioDisplay.render();\n`;
-    return `{\n  char shieldioValue[48];\n  dtostrf((float)(${text}), 0, 2, shieldioValue);\n  shieldioDisplay.clear();\n  shieldioDisplay.text(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
+    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${text}), shieldioValue);\n  shieldioDisplay.clear();\n  shieldioDisplay.text(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock["shieldio_oled_text"] = function (block) {
     const quoted = arduino.forBlock["text"](block)[0];
@@ -410,7 +410,7 @@
     const y = `constrain((int)(${coord(b,"Y")}), 0, 7)`;
     if (!input || input.type === "text") return draw(`shieldioDisplay.text(${x}, ${y}, ${code})`);
     if (input.outputConnection?.getCheck()?.includes("String")) return draw(`shieldioDisplay.text(${x}, ${y}, String(${code}).c_str())`);
-    return `{\n  char shieldioValue[48];\n  dtostrf((float)(${code}), 0, 2, shieldioValue);\n  shieldioDisplay.text(${x}, ${y}, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
+    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  shieldioDisplay.text(${x}, ${y}, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock.shieldio_oled_pixel = b => draw(`shieldioDisplay.pixel(${coord(b,"X")}, ${coord(b,"Y")})`);
   arduino.forBlock.shieldio_oled_line = b => draw(`shieldioDisplay.line(${coord(b,"X")}, ${coord(b,"Y")}, ${coord(b,"X2")}, ${coord(b,"Y2")})`);

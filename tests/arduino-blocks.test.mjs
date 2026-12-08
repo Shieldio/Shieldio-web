@@ -450,7 +450,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   mixedPrint.nextConnection.connect(mixedTone.previousConnection);
   fixtures.mixedDisplay=regenerate();
   assert.ok(fixtures.mixedDisplay.includes('ShieldioCanvas shieldioDisplay;'));
-  assert.ok(fixtures.mixedDisplay.includes('dtostrf((float)(shieldioDistanceCm), 0, 2, shieldioValue);'));
+  assert.ok(fixtures.mixedDisplay.includes('shieldioFormatNumber((float)(shieldioDistanceCm), shieldioValue);'));
+  assert.ok(fixtures.mixedDisplay.includes("while (end > point + 1 && end[-1] == '0')"));
+  assert.ok(fixtures.mixedDisplay.includes("if (end == point + 1) *point = '\\0';"));
   assert.ok(!fixtures.mixedDisplay.includes('String('));
   assert.ok(fixtures.mixedDisplay.includes('char shieldioValue[48];'));
   const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled',pro:true});

@@ -41,7 +41,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError)throw portError;return mockPort || {direct:true};},addEventListener(name,handler){serialEvents[name]=handler;}}}:{};
   const window={confirm(){confirmations++;return confirmReset;},location:{search,pathname:"/instructions/blokovy-editor",reload(){reloads++;}},isSecureContext:true,SHIELDIO_EDITOR:{hasContent:()=>blockSource!=="void setup(){} void loop(){}",clear(){cleared++;blockSource="void setup(){} void loop(){}";},persist(){persisted++;},getCode:()=>blockSource,getError:()=>null,resize(){},setExperienceMode(value){editorModes.push(value);},setBoard(value){editorBoards.push(value);}},addEventListener(name,handler){windowEvents[name]=handler;}};
   const context=vm.createContext({
-    window,navigator,document:{addEventListener(name,handler){documentEvents[name]=handler;},body:{classList:{toggle(){}}},documentElement:{lang:'cs'},getElementById:get,createElement:()=>new Element('generated')},
+    window,navigator,document:{addEventListener(name,handler){documentEvents[name]=handler;},body:{classList:{toggle(){}}},documentElement:{lang:'cs'},getElementById:get,querySelectorAll:()=>[],createElement:()=>new Element('generated')},
     MutationObserver:class{observe(){}},
     localStorage:{getItem:key=>storage.get(key) || null,setItem:(key,value)=>storage.set(key,value)},
     async fetch(url){fetches++;assert.match(String(url),/^https:\/\/shieldio.cz\/assets\/code\/(?:digitalni_metr|ultrazvukovy_radar|seriova_linka)\//);return {ok:!exampleFailure,text:async()=>exampleText};},
