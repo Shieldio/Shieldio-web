@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-comment-diagnostic">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-clean-panels">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -33,7 +33,6 @@
         <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
         <a href="/company/about.html" data-i18n="nav.about">O nás</a>
         <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
-        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link" aria-current="page">Programování</a>
       </nav>
       <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -93,19 +92,19 @@
       </details>
     <div class="programming-boardbar programming-expert">
       <label class="programming-board-name" for="boardSelect"><span data-i18n="programming.board">Deska</span>
-        <select id="boardSelect"><option value="red">Shieldio RED</option><option value="nano">Arduino Nano · ATmega328P</option><option value="uno">Arduino Uno R3 · ATmega328P</option></select>
+        <select id="boardSelect"><option value="red">Shieldio RED</option><option value="nano">Arduino Nano / ATmega328P</option><option value="uno">Arduino Uno R3 / ATmega328P</option></select>
       </label>
-      <span id="boardConnection" class="programming-connection">USB · deska není vybraná</span>
+      <span id="boardConnection" class="programming-connection">USB / deska není vybraná</span>
       <details id="connectionSettings" class="programming-settings">
         <summary data-i18n="programming.settings">Nastavení desky</summary>
         <div class="programming-settings-body programming-popover">
-        <p id="boardTarget" class="programming-target">Nano · ATmega328P · 16 MHz</p>
+        <p id="boardTarget" class="programming-target">Nano / ATmega328P / 16 MHz</p>
         <div class="programming-device">
           <div class="programming-field">
             <label for="bootloaderSelect" data-i18n="programming.bootloader">Bootloader desky</label>
             <select id="bootloaderSelect">
-              <option value="115200">Nano / RED · Optiboot (115200)</option>
-              <option value="57600" data-i18n="programming.oldBootloader">Nano · starý bootloader (57600)</option>
+              <option value="115200">Nano / RED / Optiboot (115200)</option>
+              <option value="57600" data-i18n="programming.oldBootloader">Nano / starý bootloader (57600)</option>
             </select>
           </div>
         </div>
@@ -198,10 +197,10 @@
       <textarea id="arduinoSource" class="programming-source" wrap="off" maxlength="200000" aria-label="Arduino C++ kód" data-i18n-aria-label="programming.sourceLabel" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
       <div id="sourceErrorLine" class="programming-error-line" aria-hidden="true" hidden></div>
       </div>
-      <div class="programming-source-footer"><span id="sourcePosition"></span><span data-i18n="programming.shortcuts">Tab: odsazení · Ctrl/⌘ + Shift + F: zarovnání · Ctrl/⌘ + /: komentář · Ctrl/⌘ + Enter: kontrola</span></div>
+      <div class="programming-source-footer"><span id="sourcePosition"></span><span data-i18n="programming.shortcuts">Tab: odsazení / Ctrl/⌘ + Shift + F: zarovnání / Ctrl/⌘ + /: komentář / Ctrl/⌘ + Enter: kontrola</span></div>
     </div>
     <div class="programming-status">
-      <ol class="programming-stages" aria-label="Průběh programu" data-i18n-aria-label="programming.stages"><li id="stageCompile" data-i18n="programming.stageCompile">1 · Kompilace</li><li id="stageWrite" data-i18n="programming.stageWrite">2 · Nahrání</li><li id="stageVerify" data-i18n="programming.stageVerify">3 · Ověření</li></ol>
+      <ol class="programming-stages" aria-label="Průběh programu" data-i18n-aria-label="programming.stages"><li id="stageCompile" data-i18n="programming.stageCompile">1. Kompilace</li><li id="stageWrite" data-i18n="programming.stageWrite">2. Nahrání</li><li id="stageVerify" data-i18n="programming.stageVerify">3. Ověření</li></ol>
       <div class="programming-status-line">
         <p id="uploadStatus" role="status" aria-live="polite" aria-atomic="true">Načítám programovací prostředí…</p>
         <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
@@ -212,7 +211,7 @@
       <progress id="uploadProgress" max="100" value="0" aria-label="Průběh nahrávání" data-i18n-aria-label="programming.progress"></progress>
       <div id="memoryUsage" class="programming-memory" hidden>
         <div class="programming-memory-item"><div class="programming-memory-heading"><span>Flash</span><strong id="flashPercent"></strong></div><meter id="flashUsage" min="0" max="30720" value="0" aria-label="Flash"></meter><span id="flashBytes" class="programming-memory-bytes"></span></div>
-        <div class="programming-memory-item"><div class="programming-memory-heading"><span id="ramLabel">RAM · statická</span><strong id="ramPercent"></strong></div><meter id="ramUsage" min="0" max="2048" value="0" aria-label="RAM · statická"></meter><span id="ramBytes" class="programming-memory-bytes"></span></div>
+        <div class="programming-memory-item"><div class="programming-memory-heading"><span id="ramLabel">RAM / statická</span><strong id="ramPercent"></strong></div><meter id="ramUsage" min="0" max="2048" value="0" aria-label="RAM / statická"></meter><span id="ramBytes" class="programming-memory-bytes"></span></div>
       </div>
       <div id="compilerErrors" class="programming-errors" role="alert" aria-atomic="true" hidden>
         <h2 id="compilerErrorHeading" class="visually-hidden"></h2>
@@ -220,13 +219,20 @@
         <div id="compilerErrorList"></div>
         <p id="compilerErrorMore" hidden></p>
       </div>
-      <details id="compilerDetails" class="programming-diagnostics" hidden>
+      <div class="programming-aux-actions" aria-label="Nástroje" data-i18n-aria-label="programming.tools">
+        <button type="button" id="openSerialMonitor" aria-controls="serialMonitorPanel" aria-expanded="false" class="programming-aux-button" data-i18n="programming.serialMonitor">Sériový monitor</button>
+        <button type="button" id="openSerialPlotter" aria-controls="serialPlotterPanel" aria-expanded="false" class="programming-aux-button programming-expert" data-i18n="programming.serialPlotter">Sériový plotter</button>
+        <button type="button" id="openCompilerDetails" aria-controls="compilerDetails" aria-expanded="false" class="programming-aux-button" data-i18n="programming.details">Technické podrobnosti</button>
+      </div>
+      <details id="compilerDetails" class="programming-diagnostics programming-aux-window" hidden>
         <summary data-i18n="programming.details">Technické podrobnosti</summary>
+      <button type="button" class="programming-aux-close" data-aux-close="compilerDetails" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
         <pre id="compilerLog"></pre>
       </details>
     </div>
-    <details class="programming-serial" id="serialMonitorPanel" name="shieldio-serial">
+    <details class="programming-serial programming-aux-window" id="serialMonitorPanel" name="shieldio-serial">
       <summary data-i18n="programming.serialMonitor">Sériový monitor</summary>
+      <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
       <div class="programming-serial-controls">
         <label class="programming-expert" for="serialBaud" data-i18n="programming.serialBaud">Rychlost</label>
         <select class="programming-expert" id="serialBaud"><option>300</option><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>250000</option></select>
@@ -246,8 +252,9 @@
       <p id="serialStatus" role="status" aria-live="polite"></p>
       <pre id="serialOutput" class="programming-serial-output" tabindex="0" role="region" aria-label="Přijatá sériová data" data-i18n-aria-label="programming.serialOutput"></pre>
     </details>
-    <details class="programming-serial programming-plotter programming-expert" id="serialPlotterPanel" name="shieldio-serial" hidden>
+    <details class="programming-serial programming-plotter programming-expert programming-aux-window" id="serialPlotterPanel" name="shieldio-serial" hidden>
       <summary data-i18n="programming.serialPlotter">Sériový plotter</summary>
+      <button type="button" class="programming-aux-close" data-aux-close="serialPlotterPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
       <div class="programming-serial-controls">
         <label for="plotBaud" data-i18n="programming.serialBaud">Rychlost</label>
         <select id="plotBaud"><option>300</option><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>250000</option></select>
@@ -305,7 +312,7 @@
     </div>
     <div class="shieldio-footer-end">
       <span>© 2026 Shieldio</span>
-      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
+      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> / <a href="/company/privacy.html">Ochrana osobních údajů</a> / <a href="/index.html#kontakt">Kontakt</a></p>
     </div>
     <p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p>
   </div>
@@ -377,8 +384,8 @@
 <script src="../assets/js/creative-entry.js?v=20261203-assembly"></script>
 <script src="../assets/js/shieldio-blocks.js?v=20261208-inline-text-servo"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
-<script src="../assets/js/blockly-editor.js?v=20261208-comment-diagnostic"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-reload-mode"></script>
+<script src="../assets/js/blockly-editor.js?v=20261208-clean-panels"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-clean-panels"></script>
 <script type="module" src="../assets/js/creative-editor.mjs?v=20261203-assembly"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>

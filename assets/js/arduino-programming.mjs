@@ -27,7 +27,7 @@ const messages = {
   saveFailure: ["Projekt se nepodařilo uložit. Před obnovením ho stáhni přes Soubor.","Could not save the project. Download it using File before reloading."],
   compilingHint: ["Kompilace… První spuštění může trvat déle.","Compiling… The first build may take longer."],
 
-  ramStatic: ["RAM · statická", "RAM · static"], ramOled: ["RAM · data + OLED", "RAM · data + OLED"],
+  ramStatic: ["RAM / statická", "RAM / static"], ramOled: ["RAM / data + OLED", "RAM / data + OLED"],
   ramDetail: ["Statická data a vyhrazený buffer OLED. Zásobník a další dynamické alokace nejsou zahrnuté.", "Static data and reserved OLED buffer. Stack and other dynamic allocations are not included."],
   tools: ["Pokročilý režim", "Advanced mode"], simpleMode: ["Jednoduchý režim", "Simple mode"],
   exampleLoading: ["Načítání ukázky…", "Loading example…"],
@@ -79,9 +79,9 @@ const messages = {
   WRONG_CHIP: ["Vybraná deska nemá ATmega328P. Tento editor podporuje klasické Uno R3, Nano a Shieldio RED.", "The selected board is not an ATmega328P. This editor supports classic Uno R3, Nano and Shieldio RED."],
   VERIFY_FAILED: ["Ověření zápisu selhalo. Program není potvrzený jako správně nahraný. Zkontroluj kabel a zkus nahrávání znovu.", "Flash verification failed. The upload is not confirmed. Check the cable and try uploading again."],
   STK_RESPONSE: ["Neočekávaná odpověď bootloaderu. Zkontroluj typ desky a bootloader.", "Unexpected bootloader response. Check your board and bootloader setting."],
-  usbIdle: ["USB · deska není vybraná", "USB · no board selected"],
-  usbSelected: ["USB · deska vybraná", "USB · board selected"],
-  usbUnavailable: ["USB · prohlížeč nepodporuje nahrávání", "USB · upload unavailable in this browser"],
+  usbIdle: ["USB / deska není vybraná", "USB / no board selected"],
+  usbSelected: ["USB / deska vybraná", "USB / board selected"],
+  usbUnavailable: ["USB / prohlížeč nepodporuje nahrávání", "USB / upload unavailable in this browser"],
 };
 const t = key => (messages[key] || messages.failure)[document.documentElement.lang === "en" ? 1 : 0];
 const $ = id => document.getElementById(id);
@@ -164,10 +164,10 @@ function renderPlot() {
   $("plotLegend").replaceChildren(...labels);
   const count = serialPlotter.count;
   const running = serialMonitor.active;
-  const state = plotPaused ? (en ? " · paused" : " · pozastaveno") :
-    running ? (en ? " · receiving" : " · příjem běží") : "";
-  $("plotStatus").textContent = (en ? count + " samples · " + serialPlotter.series.length + " channels" :
-    count + " vzorků · " + serialPlotter.series.length + " řad") + state;
+  const state = plotPaused ? (en ? " / paused" : " / pozastaveno") :
+    running ? (en ? " / receiving" : " / příjem běží") : "";
+  $("plotStatus").textContent = (en ? count + " samples / " + serialPlotter.series.length + " channels" :
+    count + " vzorků / " + serialPlotter.series.length + " řad") + state;
   if ($("serialPlotterPanel").open) {
     const auto = $("plotAutoScale").checked;
     const min = auto ? null : Number($("plotMin").value);
@@ -240,6 +240,32 @@ $("serialConnectBtn").addEventListener("click", async () => {
   } catch (error) { serialStatusKey = error.name === "NotFoundError" ? "serialNoPort" : "serialError"; }
   finally { serialChanging = false; paintSerial(); paint(); }
 });
+const auxPanels = {serialMonitorPanel:"openSerialMonitor",serialPlotterPanel:"openSerialPlotter",compilerDetails:"openCompilerDetails"};
+function closeAuxPanel(id, focus = false) {
+  $(id).open = false;
+  if (focus) $(auxPanels[id]).focus();
+}
+function syncAuxPanel(id) {
+  $(auxPanels[id]).setAttribute("aria-expanded", String($(id).open && !$(id).hidden));
+  if ($(id).open && !$(id).hidden) {
+    for (const other of Object.keys(auxPanels)) if (other !== id) $(other).open = false;
+  }
+}
+for (const [id, button] of Object.entries(auxPanels)) {
+  $(id).addEventListener("toggle", () => syncAuxPanel(id));
+  $(button).addEventListener("click", () => {
+    if ($(id).open) { closeAuxPanel(id, true); return; }
+    if (id === "compilerDetails") { $(id).open = true; $(id).querySelector("summary")?.focus(); }
+    else switchSerialView(id);
+  });
+}
+document.querySelectorAll("[data-aux-close]").forEach(button => button.addEventListener("click", () => closeAuxPanel(button.dataset.auxClose, true)));
+new MutationObserver(() => {
+  for (const id of Object.keys(auxPanels)) {
+    if ($(id).hidden && $(id).open) $(id).open = false;
+    syncAuxPanel(id);
+  }
+}).observe($("compilerDetails"), {attributes:true,attributeFilter:["hidden"]});
 function switchSerialView(next) {
   if (next === "serialPlotterPanel" && !toolsOpen) setTools(true);
   const other = next === "serialMonitorPanel" ? "serialPlotterPanel" : "serialMonitorPanel";
@@ -406,8 +432,8 @@ function boardTargetChanged(syncProfile = true) {
   const board=selectedBoard(), family=$("boardSelect").value || "red";
   $("bootloaderSelect").disabled = busy || board === "uno";
   if (board === "uno") $("bootloaderSelect").value = "115200";
-  if ($("bootloaderSelect").options[0]) $("bootloaderSelect").options[0].textContent = board === "uno" ? "Uno R3 · Optiboot (115200)" : "Nano / RED · Optiboot (115200)";
-  $("boardTarget").textContent = (board === "uno" ? "Uno R3" : "Nano") + " · ATmega328P · 16 MHz";
+  if ($("bootloaderSelect").options[0]) $("bootloaderSelect").options[0].textContent = board === "uno" ? "Uno R3 / Optiboot (115200)" : "Nano / RED / Optiboot (115200)";
+  $("boardTarget").textContent = (board === "uno" ? "Uno R3" : "Nano") + " / ATmega328P / 16 MHz";
   if (syncProfile) {
     $("blockProfileSelect").value = family === "red" ? "red" : "universal";
     $("blockProfileSelect").dispatchEvent(new Event("change"));
@@ -539,7 +565,7 @@ function updateFunctionMap() {
     map.replaceChildren(placeholder, ...sourceFunctions.map(fn => {
       const option = document.createElement("option");
       option.value = String(fn.start);
-      option.textContent = `${fn.name}() · ${fn.line}`;
+      option.textContent = `${fn.name}() / ${fn.line}`;
       return option;
     }));
   }
@@ -574,7 +600,7 @@ function updateSourcePosition() {
     renderedLineCount = lines.length;
   }
   const cursor = sourceInput.value.slice(0,sourceInput.selectionStart || 0).split("\n");
-  $("sourcePosition").textContent = `${cursor.length}:${cursor.at(-1).length+1} · ${lines.length} ${document.documentElement.lang === "en" ? (lines.length === 1 ? "line" : "lines") : (lines.length === 1 ? "řádek" : lines.length < 5 ? "řádky" : "řádků")}`;
+  $("sourcePosition").textContent = `${cursor.length}:${cursor.at(-1).length+1} / ${lines.length} ${document.documentElement.lang === "en" ? (lines.length === 1 ? "line" : "lines") : (lines.length === 1 ? "řádek" : lines.length < 5 ? "řádky" : "řádků")}`;
   paintErrorLine();
 }
 sourceInput.addEventListener("input", () => {invalidate();updateSourcePosition();try {localStorage.setItem(sourceStorageKey,sourceInput.value);} catch {}});
@@ -987,7 +1013,11 @@ $("focusEditorBtn").addEventListener("click", () => {
   $("focusEditorBtn").setAttribute("aria-pressed",String(expanded));paint();window.SHIELDIO_EDITOR?.resize();
 });
 window.addEventListener("keydown", event => {
-  if(event.key==="Escape") for (const id of menuIds) $(id).open = false;
+  if(event.key==="Escape") {
+    const visibleAux = Object.keys(auxPanels).find(id => $(id).open && !$(id).hidden);
+    if (visibleAux) { event.preventDefault(); closeAuxPanel(visibleAux, true); return; }
+    for (const id of menuIds) $(id).open = false;
+  }
   if(event.key==="Escape" && expanded) $("focusEditorBtn").click();
   if((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();run(event.shiftKey);}
 });

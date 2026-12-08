@@ -1,4 +1,8 @@
 {
+  "programming.closePanel": {
+    "cs": "Zavřít panel",
+    "en": "Close panel"
+  },
   "programming.shiftDrag": {
     "cs": "Shift + tažení: jen jeden blok",
     "en": "Shift + drag: just one block"
@@ -3085,8 +3089,8 @@
     "en": "For teachers: draft methodology for the first project →"
   },
   "legal.links": {
-    "cs": "<a href=\"/company/terms.html\">Podmínky používání</a> · <a href=\"/company/privacy.html\">Ochrana osobních údajů</a> · <a href=\"/index.html#kontakt\">Kontakt</a>",
-    "en": "<a href=\"/company/terms.html\">Terms of Use</a> · <a href=\"/company/privacy.html\">Privacy Policy</a> · <a href=\"/index.html#kontakt\">Contact</a>"
+    "cs": "<a href=\"/company/terms.html\">Podmínky používání</a> / <a href=\"/company/privacy.html\">Ochrana osobních údajů</a> / <a href=\"/index.html#kontakt\">Kontakt</a>",
+    "en": "<a href=\"/company/terms.html\">Terms of Use</a> / <a href=\"/company/privacy.html\">Privacy Policy</a> / <a href=\"/index.html#kontakt\">Contact</a>"
   },
   "legal.trademarks": {
     "cs": "Arduino® je ochranná známka Arduino SA.",
@@ -3601,8 +3605,8 @@
     "en": "Board"
   },
   "programming.oldBootloader": {
-    "cs": "Nano · starý bootloader (57600)",
-    "en": "Nano · old bootloader (57600)"
+    "cs": "Nano / starý bootloader (57600)",
+    "en": "Nano / old bootloader (57600)"
   },
   "programming.compile": {
     "cs": "Zkontrolovat program",
@@ -3765,8 +3769,8 @@
     "en": "Code and libraries stay in your browser. Custom libraries are available in this tab; add them again after reloading."
   },
   "programming.localBuild": {
-    "cs": "Kompilace v počítači · přímé USB",
-    "en": "Local compilation · direct USB"
+    "cs": "Kompilace v počítači / přímé USB",
+    "en": "Local compilation / direct USB"
   },
   "programming.blockProfile": {
     "cs": "Bloky pro",
@@ -3849,8 +3853,8 @@
     "en": "Fit program"
   },
   "programming.shortcuts": {
-    "cs": "Tab: odsazení · Ctrl/⌘ + Shift + F: zarovnání · Ctrl/⌘ + /: komentář · Ctrl/⌘ + Enter: kontrola",
-    "en": "Tab: indent · Ctrl/⌘ + Shift + F: indent code · Ctrl/⌘ + /: comment · Ctrl/⌘ + Enter: check"
+    "cs": "Tab: odsazení / Ctrl/⌘ + Shift + F: zarovnání / Ctrl/⌘ + /: komentář / Ctrl/⌘ + Enter: kontrola",
+    "en": "Tab: indent / Ctrl/⌘ + Shift + F: indent code / Ctrl/⌘ + /: comment / Ctrl/⌘ + Enter: check"
   },
   "start.title": {
     "cs": "Rozblikej LED na RED | Shieldio",
@@ -5717,16 +5721,16 @@
     "en": "Program progress"
   },
   "programming.stageCompile": {
-    "cs": "1 · Kompilace",
-    "en": "1 · Compile"
+    "cs": "1. Kompilace",
+    "en": "1. Compile"
   },
   "programming.stageWrite": {
-    "cs": "2 · Nahrání",
-    "en": "2 · Upload"
+    "cs": "2. Nahrání",
+    "en": "2. Upload"
   },
   "programming.stageVerify": {
-    "cs": "3 · Ověření",
-    "en": "3 · Verify"
+    "cs": "3. Ověření",
+    "en": "3. Verify"
   },
   "programming.projectMenu": {
     "cs": "Projekt",
