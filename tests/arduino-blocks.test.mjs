@@ -45,7 +45,11 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
     assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
     assert.deepEqual(Array.from(items('Servo'),b=>b.inputs.ANGLE.shadow.fields.NUM),[90]);
-    assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds']);
+    assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds','shieldio_buzzer_melody']);
+    assert.deepEqual(Array.from(items('Události'),b=>b.type),['shieldio_setup','shieldio_loop']);
+    const valueBlock=items('Displej').find(b=>b.type==='shieldio_oled_print');
+    assert.equal(valueBlock.inputs.TEXT.shadow.type,'math_number');
+    assert.equal(valueBlock.inputs.TEXT.shadow.fields.NUM,0);
     assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
     assert.ok(!items('Operátory').some(b=>b.type==='logic_boolean'));
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
@@ -404,7 +408,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   pixel.nextConnection.connect(mixedFace.previousConnection);
   mixedFace.nextConnection.connect(mixedServo.previousConnection);
   loop.getInput('LOOP').connection.connect(mixedPrint.previousConnection);
-  mixedPrint.getInput('TEXT').connection.connect(make('shieldio_distance').outputConnection);
+  const measured=make('shieldio_distance');
+  mixedPrint.getInput('TEXT').connection.connect(measured.outputConnection);
+  assert.equal(mixedPrint.getInputTargetBlock('TEXT'),measured,'Distance replaces the numeric placeholder');
   mixedPrint.nextConnection.connect(mixedTone.previousConnection);
   fixtures.mixedDisplay=regenerate();
   assert.ok(fixtures.mixedDisplay.includes('ShieldioCanvas shieldioDisplay;'));
@@ -428,6 +434,14 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.ok(api.SHIELDIO_CREATE_TOOLBOX().contents.find(c=>c.name==='Zvuk').contents.some(b=>b.type==='shieldio_buzzer_seconds'));
   assert.ok(!api.SHIELDIO_CREATE_TOOLBOX().contents.find(c=>c.name==='Zvuk').contents.some(b=>b.type==='shieldio_buzzer'));
   assert.ok(api.SHIELDIO_CREATE_TOOLBOX({advanced:true}).contents.find(c=>c.name==='Zvuk').contents.some(b=>b.type==='shieldio_buzzer'));
+  ({setup,loop}=roots());
+  const melody=make('shieldio_buzzer_melody');
+  loop.getInput('LOOP').connection.connect(melody.previousConnection);
+  assert.match(regenerate(),/#define BUZZER 10/);
+  assert.match(regenerate(),/tone\(BUZZER, 523, 120\);\s*delay\(150\);/);
+  assert.match(regenerate(),/noTone\(BUZZER\);/);
+  melody.setFieldValue('ODE','MELODY');
+  assert.equal((regenerate().match(/tone\(BUZZER,/g)||[]).length,15);
   ({setup,loop}=roots());
   const legacyBuzzer=make('shieldio_buzzer');loop.getInput('LOOP').connection.connect(legacyBuzzer.previousConnection);
   assert.match(regenerate(),/tone\(BUZZER, 440, 200\)/,'Legacy millisecond tone is unchanged');

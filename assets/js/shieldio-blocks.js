@@ -102,6 +102,30 @@
     }
   };
 
+  // Preset melodies are fixed, short and safe to compile without extra libraries.
+  const melodies = {
+    START: [[523,120],[659,120],[784,220]],
+    SUCCESS: [[659,100],[784,100],[1047,240]],
+    ALARM: [[880,150],[440,150],[880,150]],
+    ODE: [[330,220],[330,220],[349,220],[392,220],[392,220],[349,220],[330,220],[294,220],[262,220],[262,220],[294,220],[330,220],[330,330],[294,110],[294,440]],
+  };
+  Blockly.Blocks.shieldio_buzzer_melody = {
+    init() {
+      const en = document.documentElement.lang === "en";
+      this.appendDummyInput()
+        .appendField(en ? "play melody" : "zahraj melodii")
+        .appendField(new Blockly.FieldDropdown([
+          [en ? "Shieldio jingle" : "znělka Shieldio", "START"],
+          [en ? "success" : "úspěch", "SUCCESS"],
+          [en ? "alarm" : "výstraha", "ALARM"],
+          [en ? "Ode to Joy" : "Óda na radost", "ODE"],
+        ]), "MELODY");
+      this.setPreviousStatement(true); this.setNextStatement(true);
+      this.setStyle("shieldio_hardware"); this.setInputsInline(true);
+      this.setTooltip(en ? "Plays the selected melody to completion before the next block." : "Přehraje melodii celou, potom pokračuje dalším blokem.");
+    }
+  };
+
   Blockly.Blocks["shieldio_button"] = {
     init: function () {
       this.appendDummyInput()
@@ -181,19 +205,19 @@
 
   Blockly.Blocks["shieldio_oled_print"] = {
     init: function () {
-      this.appendValueInput("TEXT").setCheck(null).appendField(document.documentElement.lang === "en" ? "write value on display" : "napiš hodnotu na displej");
+      this.appendValueInput("TEXT").setCheck(null).appendField(document.documentElement.lang === "en" ? "display value" : "zobraz hodnotu");
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
       this.setStyle("shieldio_hardware");
       this.setInputsInline(true);
-      this.setTooltip("Vymaže displej a napíše na něj text nebo hodnotu.");
+      this.setTooltip(document.documentElement.lang === "en" ? "Enter a number or insert a sensor, variable or calculation. Clears the display." : "Zadej číslo nebo vlož blok senzoru, proměnné či výpočtu. Vymaže displej.");
     },
   };
 
   Blockly.Blocks["shieldio_oled_text"] = {
     init: function () {
       this.appendDummyInput()
-        .appendField(document.documentElement.lang === "en" ? "write on display" : "napiš na displej")
+        .appendField(document.documentElement.lang === "en" ? "display text" : "zobraz text")
         .appendField(new Blockly.FieldTextInput("Ahoj!"), "TEXT");
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
@@ -307,6 +331,13 @@
     const freq = arduino.valueToCode(block, "FREQ", arduino.ORDER_NONE) || "440";
     const seconds = arduino.valueToCode(block, "SECONDS", arduino.ORDER_NONE) || "0.2";
     return `tone(BUZZER, ${freq}, (unsigned long)((${seconds}) * 1000.0));\n`;
+  };
+
+  arduino.forBlock.shieldio_buzzer_melody = block => {
+    const notes = melodies[block.getFieldValue("MELODY")] || melodies.START;
+    return notes.map(([frequency, duration]) =>
+      `tone(BUZZER, ${frequency}, ${duration});\ndelay(${duration + 30});\n`
+    ).join("") + "noTone(BUZZER);\n";
   };
 
   arduino.forBlock["shieldio_button"] = function (block) {
@@ -731,7 +762,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
   const pinA0 = {type:"arduino_pin",fields:{PIN:"A0"}};
   const defaults = {
     shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},
-    shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:text("Ahoj!")},
+    shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:number(0)},
     shieldio_oled_text_at:{X:number(0),Y:number(0)},
     shieldio_oled_pixel:{X:number(64),Y:number(32)},
     shieldio_oled_line:{X:number(0),Y:number(0),X2:number(127),Y2:number(63)},
@@ -761,16 +792,16 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       distance:["shieldio_distance","shieldio_distance_valid"],
       servo:pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
         variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo"],
-      buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),
+      buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),"shieldio_buzzer_melody",
         ...(pro ? [variant("shieldio_buzzer_seconds",{}, {FREQ:262}),variant("shieldio_buzzer_seconds",{}, {FREQ:523})] : []),
         ...(advanced ? ["shieldio_buzzer"] : [])]
     };
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
-    const contents = [category(L("Události","Events"),GOLD,["shieldio_setup"])];
+    const contents = [category(L("Události","Events"),GOLD,["shieldio_setup","shieldio_loop"])];
     if(profile === "red") {
       for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
-        {kind:"label",text:L("Text","Text")},... ["shieldio_oled_text",...(pro?["shieldio_oled_text_at"]:[]),"shieldio_oled_print","shieldio_oled_clear"].map(block),
+        {kind:"label",text:L("Text a hodnoty","Text and values")},... ["shieldio_oled_text","shieldio_oled_print",...(pro?["shieldio_oled_text_at"]:[]),"shieldio_oled_clear"].map(block),
         {kind:"label",text:L("Zvířátka","Animals")},block("shieldio_oled_face"),
         ...(pro ? [{kind:"label",text:L("Kreslení","Drawing")},
           ... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)] : [])

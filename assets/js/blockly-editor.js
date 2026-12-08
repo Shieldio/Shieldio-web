@@ -306,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
           IF1:{block:presetCompare("LT",30)}, DO1:{block:both("LOW","HIGH")},
           ELSE:{block:both("LOW","LOW")}
         }}}}},
-        ELSE:{block:{type:"shieldio_oled_print",inputs:{TEXT:{shadow:{type:"text",fields:{TEXT:"Bez echa/No echo"}}}},next:{block:both("LOW","LOW")}}}
+        ELSE:{block:{type:"shieldio_oled_text",fields:{TEXT:"Bez echa/No echo"},next:{block:both("LOW","LOW")}}}
       },next:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:presetNumber(0.1)}}}}});
       loop.getInput("LOOP").connection.connect(decision.previousConnection);
     },
@@ -544,7 +544,7 @@ document.addEventListener("DOMContentLoaded", () => {
       random: types.has("math_random_int"),
       servo: types.has("shieldio_servo") || types.has("shieldio_servo_slow"),
       servoSlow: types.has("shieldio_servo_slow"),
-      buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds"),
+      buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody"),
       distance: types.has("shieldio_distance") || types.has("shieldio_distance_valid"),
       display: [...types].some(type => type.startsWith("shieldio_oled_")),
       graphics: [...types].some(type => ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].includes(type)),

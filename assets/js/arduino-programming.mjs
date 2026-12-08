@@ -98,6 +98,12 @@ let lastCompile = null, failedBuild = null, errorLine = null, renderedLineCount 
 const sourceInput = $("arduinoSource"), blocksPanel = $("blocksPanel"), codePanel = $("arduinoCodePanel");
 const exampleFiles = {shieldio_dice_game:"/assets/code/shieldio_dice_game/shieldio_dice_game.ino",shieldio_morse:"/assets/code/shieldio_morse/shieldio_morse.ino",shieldio_race_timer:"/assets/code/shieldio_race_timer/shieldio_race_timer.ino",zemepisny_kviz:"/assets/code/zemepisny_kviz/zemepisny_kviz.ino",experience:"/assets/code/experience/experience.ino",seriova_linka:"/assets/code/seriova_linka/seriova_linka.ino",zviratko:"/assets/code/zviratko/zviratko.ino",digitalni_metr:"/assets/code/digitalni_metr/digitalni_metr.ino",ultrazvukovy_radar:"/assets/code/ultrazvukovy_radar/ultrazvukovy_radar.ino"};
 const entryParams = new URLSearchParams(window.location?.search || "");
+const reloadViewKey = "shieldio-reload-view:" + (window.location?.pathname || "") + (window.location?.search || "");
+let reloadView = null;
+try {
+  reloadView = JSON.parse(localStorage.getItem(reloadViewKey) || "null");
+  if (reloadView) localStorage.setItem(reloadViewKey, "");
+} catch {}
 const workId = window.SHIELDIO_CREATIVE_ENTRY?.id;
 const requestedExample = workId ? null : entryParams.get("example");
 const exampleId = Object.hasOwn(exampleFiles,requestedExample) ? requestedExample : null;
@@ -927,6 +933,7 @@ $("reloadEditorBtn").addEventListener("click", () => {
   try {
     window.SHIELDIO_EDITOR?.persist();
     localStorage.setItem(sourceStorageKey,sourceInput.value);
+    localStorage.setItem(reloadViewKey, JSON.stringify({tools:toolsOpen, mode:mode(), board:$("boardSelect").value}));
   } catch { status("saveFailure",true);return; }
   window.location.reload();
 });
@@ -988,7 +995,18 @@ document.addEventListener("shieldio-lang-change", () => { paint(); renderPlot();
 new MutationObserver(() => {paint();paintLibraries();updateSourcePosition();}).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 setBusy(false); paint();updateSourcePosition();renderPlot();
 window.SHIELDIO_EDITOR?.setExperienceMode?.("simple");
-window.addEventListener("shieldio:editor-ready", () => window.SHIELDIO_EDITOR?.setExperienceMode?.(toolsOpen ? "pro" : "simple"));
+function restoreReloadView() {
+  if (!reloadView) return;
+  setTools(reloadView.tools === true);
+  if (toolsOpen && ["red","nano","uno"].includes(reloadView.board)) {
+    $("boardSelect").value=reloadView.board;proBoard=reloadView.board;boardTargetChanged(false);
+  }
+  switchMode(toolsOpen && reloadView.mode === "code" ? "code" : "blocks");
+}
+window.addEventListener("shieldio:editor-ready", () => {
+  if (reloadView) restoreReloadView();
+  else window.SHIELDIO_EDITOR?.setExperienceMode?.(toolsOpen ? "pro" : "simple");
+});
 
 
 
@@ -1024,13 +1042,14 @@ async function loadExample() {
     if(!response.ok)throw new Error("exampleLoadError");
     const text=await response.text();
     if(text.length>200000 || !/\bvoid\s+setup\s*\(/.test(text) || !/\bvoid\s+loop\s*\(/.test(text))throw new Error("exampleLoadError");
-    sourceInput.value=text;switchMode("code");sourceInput.dispatchEvent(new Event("input"));status("exampleLoaded");
+    sourceInput.value=text;if (!reloadView) switchMode("code");sourceInput.dispatchEvent(new Event("input"));status("exampleLoaded");
   } catch(error) {status(controller.signal.aborted ? "cancelled" : "exampleLoadError",!controller.signal.aborted);}
   finally {setBusy(false);controller=null;}
 }
 if(exampleId) {
-  if(sourceInput.value.trim()) {switchMode("code");status("fileLoaded");}
+  if(sourceInput.value.trim()) {if (!reloadView) switchMode("code");status("fileLoaded");}
   else loadExample();
 }
+restoreReloadView();
 
 

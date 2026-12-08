@@ -13,7 +13,7 @@ const html=await fs.readFile(new URL('../instructions/blokovy-editor.html',impor
 const source=(await fs.readFile(new URL('../assets/js/arduino-programming.mjs',import.meta.url),'utf8')).replace(/^import .+;\n/gm,'').replaceAll('import.meta.url','"https://shieldio.cz/assets/js/arduino-programming.mjs"');
 const dictionary=JSON.parse(await fs.readFile(new URL('../assets/data/i18n.json',import.meta.url),'utf8'));
 for(const key of [...html.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g)].map(m=>m[1])) assert.ok(dictionary[key],key);
-function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,flashOverride=null,compileError=null,compileResult={}}={}){
+function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",reloadView=null,exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,flashOverride=null,compileError=null,compileResult={}}={}){
   const elements=new Map();
   class Element{
     constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.attributes={};this.listeners={};this.options=[];this.children=[];this.style={};this.selectionStart=0;this.selectionEnd=0;this.classList={toggle(){}};}
@@ -35,6 +35,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   let portRequests=0,compilations=0,fetches=0,uploads=0;
   const editorModes=[],editorBoards=[];
   const progressStates=[],downloads=[],buildMessages=[],windowEvents={},documentEvents={},storage=new Map([["shieldio-source-v1",savedSource]]);
+  if(reloadView) storage.set("shieldio-reload-view:/instructions/blokovy-editor"+search,JSON.stringify(reloadView));
   let blockSource="void setup(){} void loop(){}",cleared=0,persisted=0,reloads=0,confirmations=0;
   const serialEvents={};
   const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError)throw portError;return mockPort || {direct:true};},addEventListener(name,handler){serialEvents[name]=handler;}}}:{};
@@ -258,12 +259,20 @@ console.log('Result UI: continuous verified upload progress, persistent completi
  assert.ok(m.storage.get('shieldio-source-v1').includes('void setup()'));
  m.get('newProjectBtn').click();assert.equal(m.get('blocksTab').attributes['aria-selected'],'true');
  m.get('reloadEditorBtn').click();assert.equal(m.actions().persisted,1);assert.equal(m.actions().reloads,1);
+ assert.equal(JSON.parse(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor')).mode,'blocks');
 }
 {
  const m=model();assert.equal(m.get('uploadProgress').hidden,false);
  await m.get('compileBtn').click();
  assert.equal(m.get('uploadProgress').value,100);assert.equal(m.get('stageCompile').dataset.state,'done');
  assert.equal(m.get('stageWrite').dataset.state,'idle');
+}
+{
+ const m=model({search:'?example=digitalni_metr',reloadView:{tools:false,mode:'blocks',board:'red'}});
+ await new Promise(r=>setTimeout(r,0));
+ assert.equal(m.get('blocksTab').attributes['aria-selected'],'true');
+ assert.equal(m.get('toggleToolsBtn').attributes['aria-expanded']||'false','false');
+ assert.equal(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor?example=digitalni_metr'),'');
 }
 console.log('Project actions: guarded reset, source persistence and reload; persistent phase progress passed.');
 
