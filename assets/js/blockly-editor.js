@@ -776,7 +776,7 @@ document.addEventListener("DOMContentLoaded", () => {
       buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody") || types.has("shieldio_buzzer_note"),
       timer: types.has("shieldio_timer") || types.has("shieldio_timer_reset"),
       textLetter: types.has("shieldio_text_letter"),
-      serialAuto: !types.has("arduino_serial_begin") && ["arduino_serial_print","arduino_serial_available","arduino_serial_read"].some(type=>types.has(type)),
+      serialAuto: !types.has("arduino_serial_begin") && ["arduino_serial_print","arduino_serial_pair","arduino_serial_available","arduino_serial_read"].some(type=>types.has(type)),
       distance: types.has("shieldio_distance") || types.has("shieldio_distance_valid"),
       display: [...types].some(type => type.startsWith("shieldio_oled_")),
       graphics: [...types].some(type => ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].includes(type)),
@@ -832,7 +832,8 @@ document.addEventListener("DOMContentLoaded", () => {
       globals.push((features.graphics ? "ShieldioCanvas" : "ShieldioDisplay") + " shieldioDisplay;");
       setup.push("shieldioDisplay.begin();");
     }
-    if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioFormatNumber("))) {
+    const numberText = [setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioNumberText("));
+    if (numberText || [setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioFormatNumber("))) {
         includes.push("#include <stdlib.h>");
         includes.push("#include <string.h>");
         helpers.push(`void shieldioFormatNumber(float value, char *out) {
@@ -846,6 +847,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if (strcmp(out, "-0") == 0) { out[0] = '0'; out[1] = '\\0'; }
 }`);
     }
+    if (numberText) helpers.push(`String shieldioNumberText(float value) {
+  char out[48];
+  shieldioFormatNumber(value, out);
+  return String(out);
+}`);
     if (features.distance) {
       defines.push("#define TRIG 7", "#define ECHO 8");
       setup.push("pinMode(TRIG, OUTPUT);", "pinMode(ECHO, INPUT);");

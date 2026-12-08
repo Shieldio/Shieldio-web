@@ -5792,8 +5792,8 @@
     "en": "Plot of values received over serial"
   },
   "programming.plotHelp": {
-    "cs": "Posílej číslo na každém řádku, více hodnot oddělených mezerami, nebo dvojice jako A:12 B:34. Graf a monitor přijímají stejná data.",
-    "en": "Send one number per line, multiple values separated by spaces, or pairs such as A:12 B:34. The plot and monitor receive the same data."
+    "cs": "Graf přijímá čísla, více hodnot na řádku (12 34) i pojmenované kanály (a:12, b:34 nebo 1:12, 2:34). Monitor zobrazuje původní přijatá data.",
+    "en": "The plot accepts numbers, multiple values on a line (12 34), and named channels (a:12, b:34 or 1:12, 2:34). The monitor shows the original received data."
   },
   "home.simple.hero.audience": {
     "cs": "Kdy má RED smysl a jak s ním začít",
@@ -7260,8 +7260,8 @@
     "en": "Automatic"
   },
   "programming.plotTimeHint": {
-    "cs": "Čas podle příjmu USB. XY vyžaduje dvě hodnoty na jednom řádku, např. X:12 Y:34.",
-    "en": "Time is measured at USB reception. XY requires two values on the same line, e.g. X:12 Y:34."
+    "cs": "Čas podle příjmu USB. Pro XY použij blok Vypiš dvojici pro plotter. Fungují i pojmenované hodnoty na samostatných řádcích přijaté do 250 ms.",
+    "en": "Time is measured at USB reception. For XY use the Print pair for plotter block. Named values on separate lines received within 250 ms also work."
   },
   "programming.plotSmoothing": {
     "cs": "Vyhlazování",

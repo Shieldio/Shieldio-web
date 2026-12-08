@@ -2,7 +2,7 @@
 export const PLOT_COLORS = Object.freeze(["#0d9488", "#e87934", "#8064d8", "#2277c7", "#d24c7f", "#7c9b28", "#b57b10", "#16a3a6"]);
 const NUM = "[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?";
 const NUM_RE = new RegExp("^" + NUM + "$");
-const NAMED_RE = new RegExp("(?:^|[\\s,;]+)([\\p{L}_][\\p{L}\\p{N}_.-]{0,31})\\s*[:=]\\s*(" + NUM + ")(?=$|[\\s,;]+)", "gu");
+const NAMED_RE = new RegExp("(?:^|[\\s,;]+)([\\p{L}\\p{N}_][\\p{L}\\p{N}_.-]{0,31})\\s*[:=]\\s*(" + NUM + ")(?=$|[\\s,;]+)", "gu");
 
 // Formáty: 23.5; 12 25; 12,25; teplota:23.5 vlhkost:45; A=2,B=3.
 // Textové logy, jednotky a neplatná čísla se bezpečně ignorují.
@@ -93,11 +93,27 @@ function formatTick(value) {
   return Number(value.toPrecision(4)).toString();
 }
 
+// Pair fresh values only. Explicit pairs on one line always take precedence.
+export function pairPlotSamples(samples, xChannel, yChannel, maxGapMs=250) {
+  if (!xChannel || !yChannel || xChannel===yChannel) return [];
+  let x=null,y=null;const paired=[];
+  for(const sample of samples){
+    const hasX=Number.isFinite(sample.values[xChannel]),hasY=Number.isFinite(sample.values[yChannel]);
+    if(hasX && hasY){paired.push(sample);x=null;y=null;continue;}
+    if(hasX)x={value:sample.values[xChannel],time:sample.time};
+    if(hasY)y={value:sample.values[yChannel],time:sample.time};
+    if(!x || !y)continue;
+    if(Math.abs(x.time-y.time)<=maxGapMs){
+      paired.push({...sample,values:{[xChannel]:x.value,[yChannel]:y.value}});x=null;y=null;
+    }else if(x.time<y.time)x=null;else y=null;
+  }
+  return paired;
+}
 export function plotWindow(plot, {mode="time",secondsPerDivision=1,windowSeconds=null,xChannel,yChannel}={}) {
   const end = plot.samples.at(-1)?.time ?? 0;
   const duration = Math.max(.1, Math.min(600, windowSeconds ?? (secondsPerDivision || 1)*10)) * 1000;
   const samples = mode === "xy"
-    ? plot.samples.filter(s => xChannel && yChannel && xChannel!==yChannel && Number.isFinite(s.values[xChannel]) && Number.isFinite(s.values[yChannel]))
+    ? pairPlotSamples(plot.samples,xChannel,yChannel)
     : plot.samples.filter(s => s.time >= end - duration);
   return {samples,end,duration};
 }
@@ -108,7 +124,6 @@ export function smoothSamples(samples, size=1) {
   const queues=new Map();
   return samples.map(sample=>{
     const values=Object.create(null);
-    for(const name of queues.keys())if(!Object.hasOwn(sample.values,name))queues.delete(name);
     for(const [name,value] of Object.entries(sample.values)){
       const q=queues.get(name)||[];q.push(value);if(q.length>n)q.shift();queues.set(name,q);
       values[name]=q.reduce((sum,v)=>sum+v,0)/q.length;
@@ -189,9 +204,9 @@ export function drawSerialPlot(canvas, plot, { min = null, max = null, mode="tim
     ctx.beginPath();
     samples.forEach((sample, i) => {
       const value = sample.values[name];
-      if (value === undefined) { drawing = false; return; }
+      if (value === undefined) return; // Other channels may arrive on their own lines.
       const x = xPosition(xy ? sample.values[xChannel] : (sample.time-end)/1000), y = yPosition(value);
-      if (!drawing) { ctx.moveTo(x, y); drawing = true; } else ctx.lineTo(x, y);
+      if (!drawing) { ctx.moveTo(x-1,y);ctx.lineTo(x+1,y);ctx.moveTo(x,y);drawing=true; } else ctx.lineTo(x, y);
       if (xy) { ctx.moveTo(x-1,y);ctx.lineTo(x+1,y);ctx.moveTo(x,y); }
     });
     ctx.stroke();

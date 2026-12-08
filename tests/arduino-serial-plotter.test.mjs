@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parsePlotLine, SerialPlotter, PLOT_COLORS, plotWindow, smoothSamples } from "../assets/js/arduino-serial-plotter.mjs";
+import { parsePlotLine, SerialPlotter, PLOT_COLORS, plotWindow, smoothSamples, pairPlotSamples } from "../assets/js/arduino-serial-plotter.mjs";
 
 const row = text => ({ ...parsePlotLine(text) });
 assert.deepEqual(row("23.5"), { S1: 23.5 });
@@ -45,3 +45,14 @@ const smoothed=smoothSamples(timed.samples,2);
 assert.equal(smoothed[1].values.X,1.5);
 assert.equal(smoothed[1].values.Y,3);
 assert.equal(timed.samples[1].values.X,2);
+
+assert.deepEqual(row("1:4.00"),{"1":4});
+assert.deepEqual(row("1:4.00 2:6.00"),{"1":4,"2":6});
+const split=new SerialPlotter();
+split.append("a:4.00\n",1000);split.append("b:6.00\n",1010);split.append("a:2\nb:3\n",1500);
+assert.equal(split.count,4);assert.deepEqual(split.series,["a","b"]);
+assert.deepEqual(pairPlotSamples(split.samples,"a","b").map(s=>s.values),[{a:4,b:6},{a:2,b:3}]);
+assert.equal(smoothSamples(split.samples,2)[2].values.a,3);
+split.append("a:9\n",2000);split.append("b:8\n",2300);
+assert.equal(pairPlotSamples(split.samples,"a","b").length,2,"do not pair stale samples");
+console.log("Multi-channel, numeric labels, alternating lines and XY pairing OK.");

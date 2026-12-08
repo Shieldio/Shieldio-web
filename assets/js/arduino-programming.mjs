@@ -1,5 +1,5 @@
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
-import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-smoothing";
+import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-multichannel";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
@@ -187,10 +187,12 @@ function renderPlot() {
         select.value = names.includes(previous) ? previous : "";
       }
     }
+    const xChannel = $("plotXAxis").value || serialPlotter.series[0];
+    let yChannel = $("plotYAxis").value || serialPlotter.series.find(name=>name!==xChannel);
+    if(yChannel===xChannel){$("plotYAxis").value="";yChannel=serialPlotter.series.find(name=>name!==xChannel);}
     drawSerialPlot($("serialPlotCanvas"), serialPlotter, {
       min, max, mode, windowSeconds: Number($("plotTimebase").value)||10, smoothing: Number($("plotSmoothing").value)||1,
-      xChannel: $("plotXAxis").value || serialPlotter.series[0],
-      yChannel: $("plotYAxis").value || serialPlotter.series[1],
+      xChannel, yChannel,
       emptyLabel: xy ? (en?"Waiting for paired X and Y values":"Čekám na dvojice X a Y") : t("plotWaiting")
     });
   }

@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-variable-polish">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261208-multichannel">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -277,8 +277,8 @@
       <p id="plotStatus" class="programming-plot-status" role="status" aria-live="polite"></p>
       <div class="programming-plot-frame"><canvas id="serialPlotCanvas" role="img" aria-label="Graf hodnot přijímaných přes sériovou linku" data-i18n-aria-label="programming.plotCanvas"></canvas></div>
       <div id="plotLegend" class="programming-plot-legend" aria-live="off"></div>
-      <p class="programming-plot-help" data-i18n="programming.plotTimeHint">Čas podle příjmu USB. XY vyžaduje dvě hodnoty na jednom řádku, např. X:12 Y:34.</p>
-      <p class="programming-plot-help" data-i18n="programming.plotHelp">Posílej číslo na každém řádku, více hodnot oddělených mezerami, nebo dvojice jako A:12 B:34. Graf a monitor přijímají stejná data.</p>
+      <p class="programming-plot-help" data-i18n="programming.plotTimeHint">Čas podle příjmu USB. Pro XY použij blok Vypiš dvojici pro plotter. Fungují i pojmenované hodnoty na samostatných řádcích přijaté do 250 ms.</p>
+      <p class="programming-plot-help" data-i18n="programming.plotHelp">Graf přijímá čísla, více hodnot na řádku (12 34) i pojmenované kanály (a:12, b:34 nebo 1:12, 2:34). Monitor zobrazuje původní přijatá data.</p>
     </details>
     </div>
     <aside class="creative-panel" id="creativePanel" aria-labelledby="creativePanelTitle" hidden></aside>
@@ -400,10 +400,10 @@
 <script src="../assets/js/guide-engine.js?v=20261204-focus"></script>
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261203-assembly"></script>
-<script src="../assets/js/shieldio-blocks.js?v=20261208-variable-polish"></script>
+<script src="../assets/js/shieldio-blocks.js?v=20261208-multichannel"></script>
 <script src="../assets/js/block-project-validation.js?v=20261113-friendly2"></script>
-<script src="../assets/js/blockly-editor.js?v=20261208-variable-polish"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-variable-polish"></script>
+<script src="../assets/js/blockly-editor.js?v=20261208-multichannel"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261208-multichannel"></script>
 <script type="module" src="../assets/js/creative-editor.mjs?v=20261203-assembly"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>

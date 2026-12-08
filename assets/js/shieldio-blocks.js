@@ -651,6 +651,7 @@
     {type:"arduino_analog_read",message0:L("analogová hodnota pinu %1","analog value of pin %1"),args0:[{type:"input_value",name:"PIN",check:"Number"}],output:"Number",style:"shieldio_pins"},
     {type:"arduino_pwm",message0:L("PWM na pinu %1 hodnota %2","PWM on pin %1 value %2"),args0:[{type:"input_value",name:"PIN",check:"Number"},{type:"input_value",name:"VALUE",check:"Number"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"shieldio_pins",tooltip:L("Na Nano / Uno použij pin 3, 5, 6, 9, 10 nebo 11; hodnota 0–255.","On Nano / Uno use pin 3, 5, 6, 9, 10 or 11; value 0–255.")},
     {type:"arduino_serial_begin",message0:L("spusť sériovou linku %1 baud","start serial at %1 baud"),args0:[{type:"input_value",name:"BAUD",check:"Number"}],previousStatement:null,nextStatement:null,style:"shieldio_serial"},
+    {type:"arduino_serial_pair",message0:L("vypiš dvojici pro plotter X %1 Y %2","print pair for plotter X %1 Y %2"),args0:[{type:"input_value",name:"X",check:"Number"},{type:"input_value",name:"Y",check:"Number"}],inputsInline:true,previousStatement:null,nextStatement:null,style:"shieldio_serial",tooltip:L("Odešle oba kanály na jednom řádku pro časový graf i XY.","Sends both channels on one line for time trace and XY.")},
     {type:"arduino_serial_print",message0:L("vypiš na sériovou linku %1","print to serial %1"),args0:[{type:"input_value",name:"TEXT"}],previousStatement:null,nextStatement:null,style:"shieldio_serial"},
     {type:"arduino_millis",message0:L("čas od startu (ms)","time since startup (ms)"),output:"Number",style:"shieldio_timer"},
   ]);
@@ -701,6 +702,7 @@
   arduino.forBlock.arduino_pwm = b => `analogWrite(${value(b,"PIN","5")}, constrain(${value(b,"VALUE","128")}, 0, 255));\n`;
   arduino.forBlock.arduino_pin = b => [b.getFieldValue("PIN"), arduino.ORDER_ATOMIC];
   arduino.forBlock.arduino_serial_begin = b => `Serial.begin(${value(b,"BAUD","9600")});\n`;
+  arduino.forBlock.arduino_serial_pair = b => `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${value(b,"X","0")}), shieldioValue);\n  Serial.print(F("X:"));\n  Serial.print(shieldioValue);\n  shieldioFormatNumber((float)(${value(b,"Y","0")}), shieldioValue);\n  Serial.print(F(" Y:"));\n  Serial.println(shieldioValue);\n}\n`;
   arduino.forBlock.arduino_serial_print = b => {
     const input = b.getInputTargetBlock("TEXT"), code = value(b,"TEXT",'""');
     const exactInteger = ["math_random_int","arduino_serial_read","arduino_serial_available","arduino_analog_read","arduino_millis","shieldio_text_length","shieldio_array_length"].includes(input?.type);
@@ -719,7 +721,12 @@
     const fn={ABS:"fabs",SQRT:"sqrt",SIN:"sin",COS:"cos",TAN:"tan",LN:"log",LOG:"log10",EXP:"exp",FLOOR:"floor",CEIL:"ceil"}[op] || "fabs";
     return [op==="POW10" ? `pow(10.0, ${n})` : `${fn}(${["SIN","COS","TAN"].includes(op) ? `(${n}) * DEG_TO_RAD` : n})`,arduino.ORDER_ATOMIC];
   };
-  const stringValue = (b,name) => `String(${value(b,name,'""')})`;
+  const stringValue = (b,name) => {
+    const input=b.getInputTargetBlock(name), code=value(b,name,'""');
+    const exactInteger=["math_random_int","arduino_serial_read","arduino_serial_available","arduino_analog_read","arduino_millis","shieldio_text_length","shieldio_array_length"].includes(input?.type);
+    if(input?.outputConnection?.getCheck()?.includes("Number") && !exactInteger) return `shieldioNumberText((float)(${code}))`;
+    return `String(${code})`;
+  };
   arduino.forBlock.shieldio_text_join = b => [`(${stringValue(b,"A")} + ${stringValue(b,"B")})`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_letter = b => [`shieldioLetter(${stringValue(b,"TEXT")}, ${value(b,"INDEX","1")})`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_length = b => [`(${stringValue(b,"TEXT")}.length())`,arduino.ORDER_ATOMIC];
@@ -909,7 +916,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     arduino_pin_mode:{PIN:number(13)}, arduino_digital_write:{PIN:number(13)},
     arduino_digital_read:{PIN:number(2)}, arduino_analog_read:{PIN:pinA0},
     arduino_pwm:{PIN:number(5),VALUE:number(128)}, arduino_serial_begin:{BAUD:number(9600)},
-    arduino_serial_print:{TEXT:text("Ahoj!")},
+    arduino_serial_print:{TEXT:text("Ahoj!")}, arduino_serial_pair:{X:number(0),Y:number(0)},
   };
   window.SHIELDIO_INPUT_DEFAULTS = defaults;
   const block = type => ({kind:"block",type,...(defaults[type] ? {inputs:Object.fromEntries(Object.entries(defaults[type]).map(([name,shadow])=>[name,{shadow}]))} : {})});
@@ -958,7 +965,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       "shieldio_array_define","shieldio_array_set","shieldio_array_get","shieldio_array_length","shieldio_array_fill","shieldio_array_summary",
     ]));
     if(pro || advanced) {
-      contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print","arduino_serial_available","arduino_serial_read"]));
+      contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print","arduino_serial_pair","arduino_serial_available","arduino_serial_read"]));
     }
     if (pro) {
       const order = [L("Události","Events"),L("Řízení","Control"),L("Proměnné","Variables"),L("Operátory","Operators"),
