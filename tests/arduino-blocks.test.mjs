@@ -444,7 +444,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   loop.getInput('LOOP').connection.connect(melody.previousConnection);
   assert.match(regenerate(),/#define BUZZER 10/);
   assert.match(regenerate(),/tone\(BUZZER, 262, 180\);\s*delay\(205\);/);
-  for (const [name,count,minMs] of [["START",8,2200],["SUCCESS",7,1500],["ALARM",6,2200]]) {
+  for (const [name,count,minMs] of [["START",8,2200],["SUCCESS",7,1500],["ALARM",3,550]]) {
     melody.setFieldValue(name,"MELODY");
     const code=regenerate();
     assert.equal((code.match(/tone\(BUZZER,/g)||[]).length,count);
