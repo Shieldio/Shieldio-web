@@ -53,6 +53,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_text'));
     assert.ok(items('Čas').some(b=>b.type==='shieldio_timer_reset'));
     assert.ok(items('Operátory').some(b=>b.type==='shieldio_text_join'));
+    assert.ok(!items('Operátory').some(b=>b.type==='math_number'||b.text==='Konstanty'),'Basic has no standalone constants');
     assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
     assert.ok(!items('Operátory').some(b=>b.type==='logic_boolean'));
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
@@ -60,6 +61,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
     assert.ok(pro.some(c=>c.name==='Pole'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='logic_boolean'));
+    assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='math_number'),'Pro retains standalone numeric constants');
     for (const btn of ['BUTTON1','BUTTON2']) {
       const b=workspace.newBlock('shieldio_button'); b.setFieldValue(btn,'BTN');
       assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(b)[0],new RegExp('digitalRead\\(' + btn + '\\) == LOW')); b.dispose();
@@ -485,7 +487,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.match(regenerate(),/millis\(\) - shieldioTimerStart/);
   const join=make('shieldio_text_join');
   timerDisplay.getInput('TEXT').connection.connect(join.outputConnection);
-  assert.match(regenerate(),/String\("Ahoj "\) \+ String\("svete"\)/);
+  assert.match(regenerate(),/String\("Ahoj "\) \+ String\("Shieldio"\)/);
   assert.match(regenerate(),/\.c_str\(\)/);
   const serialRead=make('arduino_serial_read'), printSerial=make('arduino_serial_print');
   timerDisplay.nextConnection.connect(printSerial.previousConnection);

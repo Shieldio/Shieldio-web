@@ -855,7 +855,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     shieldio_oled_text_at:{X:number(0),Y:number(0)}, shieldio_oled_value_at:{TEXT:text("Ahoj!"),X:number(0),Y:number(0)},
     shieldio_buzzer_note:{BEATS:number(0.25)}, arduino_pin_note:{PIN:number(9),BEATS:number(0.25)},
     shieldio_modulo:{A:number(10),B:number(3)}, shieldio_round:{VALUE:number(2.5)}, shieldio_math_function:{VALUE:number(0)},
-    shieldio_text_join:{A:text("Ahoj "),B:text("svete")}, shieldio_text_letter:{INDEX:number(1),TEXT:text("Shieldio")}, shieldio_text_length:{TEXT:text("Shieldio")}, shieldio_text_contains:{TEXT:text("Shieldio"),FIND:text("S")},
+    shieldio_text_join:{A:text("Ahoj "),B:text("Shieldio")}, shieldio_text_letter:{INDEX:number(1),TEXT:text("Shieldio")}, shieldio_text_length:{TEXT:text("Shieldio")}, shieldio_text_contains:{TEXT:text("Shieldio"),FIND:text("S")},
     shieldio_oled_pixel:{X:number(64),Y:number(32)},
     shieldio_oled_line:{X:number(0),Y:number(0),X2:number(127),Y2:number(63)},
     shieldio_oled_square:{X:number(8),Y:number(8),SIZE:number(20)},
@@ -909,7 +909,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       "math_random_int","shieldio_round",...(pro?[variant("math_arithmetic",{OP:"POWER"}),"shieldio_modulo","shieldio_math_function"]:[]),
       {kind:"label",text:L("Podmínky","Conditions")},...["GT","LT","EQ",...(pro?["GTE","LTE","NEQ"]:[])].map(OP=>variant("logic_compare",{OP},{B:50})),
       "logic_operation","logic_negate",...(pro?["logic_boolean"]:[]),
-      {kind:"label",text:L("Konstanty","Constants")},"math_number",
+      ...(pro?[{kind:"label",text:L("Konstanty","Constants")},"math_number"]:[]),
       {kind:"label",text:L("Text","Text")},"shieldio_text_join",...(pro?["shieldio_text_letter","shieldio_text_length","shieldio_text_contains","text"]:[])]));
     contents.push({kind:"category",name:L("Proměnné","Variables"),colour:palette.variables,custom:"VARIABLE"});
     if (pro) contents.push({kind:"category",name:L("Vlastní bloky","Custom blocks"),colour:palette.functions,toolboxitemid:"shieldio-custom-blocks",custom:"SHIELDIO_PROCEDURES"});
