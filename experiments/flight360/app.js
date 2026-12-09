@@ -45,7 +45,7 @@ function openPhoto(scene,generation){
     if(!panoramic||!gl||fallback)return;
     const source=new Image();source.crossOrigin="anonymous";
     source.onload=()=>{
-      if(generation!==sceneGeneration)return;
+      if(generation!==sceneGeneration||!gl||fallback)return;
       if(Math.abs(source.naturalWidth/source.naturalHeight-2)>.12)return;
       let image=source;
       const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -492,7 +492,7 @@ $("dialog-title").textContent="Prohlídka na vašem webu";
 $("dialog-copy").textContent="Vložte tento kód do HTML svého webu. Šířka se přizpůsobí prostoru, přehrávač zůstane pod značkou Flight360.";
 const url=new URL(shareURL());url.pathname="/embed/"+encodeURIComponent(active.id);
 $("output-label").textContent="HTML kód";
-$("share-output").value='<iframe src="'+url.href.replace(/&/g,"&amp;")+'" title="Flight360 — interaktivní prohlídka" width="100%" height="500" loading="lazy" allow="fullscreen" allowfullscreen style="display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:240px;border:0"></iframe>';
+$("share-output").value='<iframe src="'+url.href.replace(/&/g,"&amp;")+'" title="Flight360 — interaktivní prohlídka" width="100%" height="500" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:240px;border:0"></iframe>';
 $("copy").innerHTML='Kopírovat kód <svg><use href="#i-code"/></svg>';
 }else {
 $("dialog-title").textContent="Rozhlédněte se po svém";
