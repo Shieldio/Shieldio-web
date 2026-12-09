@@ -15,8 +15,8 @@
 <meta property="og:image" content="https://flight360.shieldio.cz/sunset-poster.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="/sunset-poster.jpg" fetchpriority="high">
-<link rel="stylesheet" href="/app.css?v=20261018-embed-1">
-<script src="/app.js?v=20261018-tracking-2" defer></script>
+<link rel="stylesheet" href="/app.css?v=20261209-media-1">
+<script src="/app.js?v=20261209-media-1" defer></script>
 </head>
 <body>
 <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -46,6 +46,8 @@
 <img class="stage-poster" id="scene-poster" src="/sunset-poster.jpg" alt="" fetchpriority="high" width="1440" height="810">
 <canvas id="view" tabindex="0" aria-label="360° prohlídka. Šipkami se rozhlížejte, klávesami plus a minus přibližujte, mezerníkem ovládejte přehrávání."></canvas>
 <video id="video" muted playsinline preload="metadata" crossorigin="anonymous" aria-label="Videozáznam prohlídky"></video>
+<div class="photo-view" id="photo-view" tabindex="0" aria-label="Fotografie" hidden><img id="photo" alt=""></div>
+<div class="live-view" id="live-view" hidden></div>
 <span class="sr-only" id="stage-label">360° prohlídka</span>
 <div class="stage-top">
 <a class="embed-brand" id="embed-brand" href="/" target="_blank" rel="noopener">Flight360 <span>by shieldio</span></a>
@@ -66,6 +68,8 @@
 <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="Pozice v záznamu">
 <span class="time duration" id="duration">1:24</span>
 <button class="control optional-control" id="mute" aria-label="Zapnout zvuk" title="Zapnout zvuk"><svg><use id="mute-icon" href="#i-muted"/></svg></button>
+<button class="control photo-zoom" id="zoom-out" aria-label="Oddálit" title="Oddálit">−</button>
+<button class="control photo-zoom" id="zoom-in" aria-label="Přiblížit" title="Přiblížit">+</button>
 <button class="control" id="reset" aria-label="Výchozí pohled" title="Výchozí pohled"><svg><use href="#i-reset"/></svg></button>
 <button class="control" id="fullscreen" aria-label="Celá obrazovka" title="Celá obrazovka"><svg><use href="#i-expand"/></svg></button>
 </div>
@@ -78,8 +82,8 @@
 <p class="sr-only" id="status" role="status" aria-live="polite">Načítám prohlídku…</p>
 </section>
 <section class="collection wrap" aria-labelledby="collection-title">
-<div class="collection-heading"><h2 id="collection-title">Vyberte si let</h2><span id="scene-count">3 záznamy</span></div>
-<div class="scene-list" id="scene-list" aria-label="Dostupné lety"></div>
+<div class="collection-heading"><h2 id="collection-title">Vyberte si prohlídku</h2><span id="scene-count">3 záznamy</span></div>
+<div class="scene-list" id="scene-list" aria-label="Dostupné prohlídky"></div>
 <div class="collection-options">
 <div class="playback-preferences"><label class="autoplay-option"><input type="checkbox" id="autoplay" checked><span>Přehrávat postupně</span></label></div>
 <details class="playback-settings"><summary>Nastavení přehrávání</summary><div class="view-options">
