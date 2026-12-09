@@ -2,6 +2,80 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const video = $("video"), canvas = $("view"), stage = $("stage");
+const photoView=$("photo-view"), photo=$("photo"), liveView=$("live-view");
+const mediaType=s=>{
+  if(!s)return "video";
+  if(["video","photo","restream"].includes(s.type))return s.type;
+  if(s.type)return null;
+  try{return /\.(jpe?g|png|webp|avif|gif)$/i.test(new URL(s.url,location.origin).pathname)?"photo":"video";}catch{return null;}
+};
+const isVideo=()=>mediaType(active)==="video";
+let photoSource=null,photoTextureDirty=false,photoZoom=1,sceneGeneration=0;
+function streamURL(raw){
+  try{const u=new URL(raw);return u.origin==="https://player.restream.io"&&!u.username&&!u.password?u.href:null;}catch{return null;}
+}
+function sceneURL(s){const type=mediaType(s);return type==="restream"?streamURL(s.url):type?availableURL(s.url):null;}
+function setPhotoZoom(value){
+  const old=photoZoom;
+  photoZoom=clamp(value,1,4);
+  const x=photoView.scrollLeft+photoView.clientWidth/2,y=photoView.scrollTop+photoView.clientHeight/2;
+  photoView.style.setProperty("--photo-zoom",String(photoZoom*100)+"%");
+  photoView.scrollLeft=x*photoZoom/old-photoView.clientWidth/2;
+  photoView.scrollTop=y*photoZoom/old-photoView.clientHeight/2;
+  $("zoom-in").disabled=photoZoom>=4;$("zoom-out").disabled=photoZoom<=1;
+}
+$("zoom-in").addEventListener("click",()=>setPhotoZoom(photoZoom*1.35));
+$("zoom-out").addEventListener("click",()=>setPhotoZoom(photoZoom/1.35));
+photoView.addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setPhotoZoom(photoZoom*(e.deltaY<0?1.15:1/1.15));}},{passive:false});
+function showFlatPhoto(){
+  photoSource=null;hasFrame=false;stage.classList.remove("has-frame","panorama-photo");
+  stage.classList.add("flat-photo");photoView.hidden=false;canvas.hidden=true;
+  $("reset").disabled=false;$("quality").textContent=photo.naturalWidth?photo.naturalWidth+" × "+photo.naturalHeight+" px":"Fotografie";
+  $("status").textContent="Fotografie je připravena. Použijte tlačítka plus a minus pro přiblížení.";
+}
+function openPhoto(scene,generation){
+  stage.classList.add("flat-photo");photoView.hidden=false;canvas.hidden=true;
+  $("start-cover").hidden=true;$("stage-label").textContent="Fotografie";
+  $("quality").textContent="Fotografie";$("reset").disabled=false;
+  $("status").textContent="Načítám fotografii…";photo.alt=scene.title;setPhotoZoom(1);
+  photo.onload=()=>{
+    if(generation!==sceneGeneration)return;
+    clearTimeout(loadTimer);busy(false);showFlatPhoto();
+    const panoramic=scene.projection==="equirectangular"||(!scene.projection&&Math.abs(photo.naturalWidth/photo.naturalHeight-2)<.05);
+    if(!panoramic||!gl||fallback)return;
+    const source=new Image();source.crossOrigin="anonymous";
+    source.onload=()=>{
+      if(generation!==sceneGeneration)return;
+      if(Math.abs(source.naturalWidth/source.naturalHeight-2)>.12)return;
+      let image=source;
+      const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      if(!max)return;
+      if(source.naturalWidth>max||source.naturalHeight>max){
+        const scale=Math.min(max/source.naturalWidth,max/source.naturalHeight);
+        const smaller=document.createElement("canvas");
+        smaller.width=Math.max(1,Math.floor(source.naturalWidth*scale));smaller.height=Math.max(1,Math.floor(source.naturalHeight*scale));
+        try{smaller.getContext("2d").drawImage(source,0,0,smaller.width,smaller.height);image=smaller;}catch{return;}
+      }
+      photoSource=image;photoTextureDirty=true;hasFrame=true;dirty=true;started=true;
+      stage.classList.remove("flat-photo");stage.classList.add("panorama-photo","has-frame");
+      photoView.hidden=true;canvas.hidden=false;
+      $("stage-label").textContent="360° fotografie";$("quality").textContent="360° · "+source.naturalWidth+" px";
+      $("status").textContent="360° fotografie: tažením se rozhlédnete, kolečkem přiblížíte.";
+    };
+    source.onerror=()=>{if(generation===sceneGeneration)$("status").textContent="Panoramatický režim není dostupný; fotografie je zobrazena v plochém režimu.";};
+    source.src=sceneURL(scene);
+  };
+  photo.onerror=()=>{if(generation===sceneGeneration)error("Fotografii se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.");};
+  loadTimer=setTimeout(()=>{if(generation===sceneGeneration)error("Načítání fotografie trvá příliš dlouho.");},30000);
+  photo.src=sceneURL(scene);
+}
+function openRestream(scene){
+  stage.classList.add("live-stream");canvas.hidden=true;liveView.hidden=false;
+  $("start-cover").hidden=true;$("stage-label").textContent="Živý přenos";
+  $("quality").textContent="Živý přenos";$("status").textContent="Živý přenos poskytuje Restream.";
+  const frame=document.createElement("iframe");frame.title=scene.title;frame.allow="autoplay; fullscreen; picture-in-picture";frame.allowFullscreen=true;
+  frame.referrerPolicy="strict-origin-when-cross-origin";frame.src=sceneURL(scene);liveView.replaceChildren(frame);
+}
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const finite = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
 const fmt = t => Number.isFinite(t) ? Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") : "0:00";
@@ -185,7 +259,7 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([23,39,31,255]));
 uniforms={};["image","aspect","viewFov","yaw","pitch"].forEach(n=>uniforms[n]=gl.getUniformLocation(program,n));gl.uniform1i(uniforms.image,0);
-dirty=true;frameTime=-1;
+dirty=true;photoTextureDirty=true;frameTime=-1;
 }
 function nativeFallback() {
 fallback=true;stage.classList.add("native-video");video.controls=true;
@@ -196,18 +270,18 @@ $("reset").disabled=true;
 try {initGL();} catch(e) {nativeFallback();}
 function render() {
 const mediaTime=presentedTime??video.currentTime;
-if(gl&&!fallback&&!document.hidden&&hasFrame&&!video.seeking&&video.readyState>=2&&(dirty||(!video.paused&&mediaTime!==frameTime))){
+if(gl&&!fallback&&!document.hidden&&hasFrame&&(photoSource?dirty:(isVideo()&&!video.seeking&&video.readyState>=2&&(dirty||(!video.paused&&mediaTime!==frameTime))))){
 try {
 const dpr=Math.min(devicePixelRatio||1,2), w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
 if(w&&h){
 if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
 gl.viewport(0,0,w,h);gl.useProgram(program);
-gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);
+gl.bindTexture(gl.TEXTURE_2D,texture);if(!photoSource||photoTextureDirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,photoSource||video);photoTextureDirty=false;}
 gl.uniform1f(uniforms.aspect,w/h);gl.uniform1f(uniforms.viewFov,Math.tan(fov*Math.PI/360));
 gl.uniform1f(uniforms.yaw,yaw*Math.PI/180);gl.uniform1f(uniforms.pitch,pitch*Math.PI/180);
 gl.drawArrays(gl.TRIANGLES,0,6);dirty=false;frameTime=mediaTime;
 }
-} catch(e){nativeFallback();}
+} catch(e){if(photoSource)showFlatPhoto();else nativeFallback();}
 }
 updateHotspots();
 requestAnimationFrame(render);
@@ -215,7 +289,7 @@ requestAnimationFrame(render);
 requestAnimationFrame(render);
 new ResizeObserver(()=>{dirty=true;}).observe(stage);
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();video.pause();$("status").textContent="Zobrazení bylo přerušeno. Obnovuji prohlídku…";});
-canvas.addEventListener("webglcontextrestored",()=>{try{initGL();hasFrame=video.readyState>=2;$("status").textContent="Zobrazení obnoveno. Pokračujte tlačítkem Přehrát.";}catch(e){nativeFallback();}});
+canvas.addEventListener("webglcontextrestored",()=>{try{initGL();hasFrame=!!photoSource||(isVideo()&&video.readyState>=2);$("status").textContent="Zobrazení obnoveno. Pokračujte tlačítkem Přehrát.";}catch(e){nativeFallback();}});
 function updateView() {
 yaw=((yaw%360)+360)%360;pitch=clamp(pitch,-80,80);fov=clamp(fov,40,95);
 dirty=true;
@@ -240,10 +314,10 @@ e.preventDefault();dismissHint();
 if(e.key==="ArrowRight")yaw+=5;if(e.key==="ArrowLeft")yaw-=5;
 if(e.key==="ArrowUp")pitch+=5;if(e.key==="ArrowDown")pitch-=5;
 if(e.key==="+"||e.key==="=")fov-=5;if(e.key==="-")fov+=5;
-if(e.key==="Home")reset();if(e.key===" ")togglePlay();updateView();
+if(e.key==="Home")reset();if(e.key===" "&&isVideo())togglePlay();updateView();
 }
 });
-function reset(){const v=active?.initialView||{};yaw=finite(v.yaw,0);pitch=finite(v.pitch,-8);fov=finite(v.fov,DEFAULT_FOV);updateView();}
+function reset(){if(stage.classList.contains("flat-photo"))setPhotoZoom(1);const v=active?.initialView||{};yaw=finite(v.yaw,0);pitch=finite(v.pitch,-8);fov=finite(v.fov,DEFAULT_FOV);updateView();}
 $("reset").addEventListener("click",reset);
 function updateSpeed() {
 const rate=clamp(finite($("speed").value,1),.5,1.5);
@@ -270,7 +344,7 @@ loadingScene=true;
 try{
 const response=await fetch("/videos.json",{cache:"no-cache"});if(!response.ok)throw new Error("Gallery unavailable");
 const data=await response.json();
-scenes=Array.isArray(data)?data.filter(s=>s&&s.published!==false&&typeof s.title==="string"&&typeof s.id==="string"&&availableURL(s.url)):[];
+scenes=Array.isArray(data)?data.filter(s=>s&&s.published!==false&&typeof s.title==="string"&&typeof s.id==="string"&&sceneURL(s)):[];
 if(!scenes.length)throw new Error("Empty gallery");
 if(embedMode){
 scenes=scenes.filter(s=>s.id===embedScene);
@@ -280,12 +354,13 @@ const list=$("scene-list");list.replaceChildren();
 if(!embedMode)scenes.forEach((s,i)=>{
 const b=document.createElement("button");b.type="button";b.className="scene-button";b.dataset.scene=s.id;
 const thumb=document.createElement("span");thumb.className="scene-thumb";thumb.setAttribute("aria-hidden","true");
-if(s.poster&&availableURL(s.poster)){const img=document.createElement("img");img.src=availableURL(s.poster);img.alt="";img.loading="lazy";img.width=640;img.height=360;thumb.append(img);}else{thumb.innerHTML='<svg><use href="#i-play"/></svg>';}
+const thumbURL=availableURL(s.poster)||(mediaType(s)==="photo"?sceneURL(s):null);
+if(thumbURL){const img=document.createElement("img");img.src=thumbURL;img.alt="";img.loading="lazy";img.width=640;img.height=360;thumb.append(img);}else{thumb.innerHTML='<svg><use href="#i-play"/></svg>';}
 const detail=document.createElement("span"),title=document.createElement("span"),meta=document.createElement("span");
-title.className="scene-title";title.textContent=s.title;meta.className="scene-meta";meta.textContent=fmt(finite(s.duration,0));
+title.className="scene-title";title.textContent=s.title;meta.className="scene-meta";meta.textContent=mediaType(s)==="photo"?(s.projection==="equirectangular"?"360° fotografie":"Fotografie"):mediaType(s)==="restream"?"Živý přenos":fmt(finite(s.duration,0));
 detail.append(title,meta);const arrow=document.createElementNS("http://www.w3.org/2000/svg","svg");arrow.classList.add("scene-arrow");
 const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href","#i-arrow");arrow.append(use);b.append(thumb,detail,arrow);
-b.addEventListener("click",()=>{if(active?.id===s.id){video.currentTime=0;start();}else selectScene(s,true);if(!embedMode)$("prohlidka").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});});
+b.addEventListener("click",()=>{if(active?.id===s.id&&isVideo()){video.currentTime=0;start();}else selectScene(s,true);if(!embedMode)$("prohlidka").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});});
 list.append(b);
 });
 $("scene-count").textContent=String(scenes.length)+(scenes.length===1?" záznam":scenes.length<5?" záznamy":" záznamů");
@@ -296,7 +371,15 @@ finally{loadingScene=false;}
 }
 function selectScene(scene,play,params=null) {
 if(embedMode&&scene.id!==embedScene)return;
-video.pause();active=scene;stage.classList.remove("has-frame");const poster=availableURL(scene.poster);$("scene-poster").hidden=!poster;if(poster)$("scene-poster").src=poster;started=false;hasFrame=false;frameTime=-1;presentedTime=null;dirty=true;
+video.pause();active=scene;const generation=++sceneGeneration;
+clearTimeout(loadTimer);busy(false);
+photoSource=null;photoTextureDirty=false;photo.onload=null;photo.onerror=null;photo.removeAttribute("src");photoView.hidden=true;liveView.hidden=true;liveView.replaceChildren();canvas.hidden=false;
+stage.classList.remove("has-frame","flat-photo","panorama-photo","live-stream","native-video");
+if(isVideo()&&fallback)stage.classList.add("native-video");
+$("reset").disabled=isVideo()&&fallback;
+$("stage-label").textContent=isVideo()?"360° prohlídka":"Prohlídka";
+if(!isVideo()){video.removeAttribute("src");video.load();}
+const poster=availableURL(scene.poster);$("scene-poster").hidden=!poster;if(poster)$("scene-poster").src=poster;started=false;hasFrame=false;frameTime=-1;presentedTime=null;dirty=true;
 prepareHotspots();
 $("player-error").hidden=true;$("start-cover").hidden=false;$("start").disabled=true;
 $("start-label").textContent="Načítám prohlídku";$("play").disabled=true;$("seek").disabled=true;
@@ -306,16 +389,19 @@ if(embedMode)document.title=scene.title+" | Flight360";
 $("tour-name").textContent=scene.title;$("scene-caption").textContent=scene.title;
 $("place-title").textContent=scene.subtitle||scene.title;
 $("scene-location").textContent=scene.location||"Štítná nad Vláří a okolí";
-$("place-description").textContent=scene.description||"Rozhlédněte se ve 360° záznamu. Let můžete kdykoli zastavit.";
+$("place-description").textContent=scene.description||(isVideo()?"Rozhlédněte se ve 360° záznamu. Let můžete kdykoli zastavit.":mediaType(scene)==="photo"?"Prohlédněte si fotografii.":"Sledujte živý přenos.");
 document.querySelectorAll(".scene-button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.scene===scene.id)));
 reset();requestedTime=Math.max(0,finite(scene.startTime,0));pendingSharedView=!!params?.has("scene");
 if(params){yaw=finite(params.get("yaw")??yaw,yaw);pitch=finite(params.get("pitch")??pitch,pitch);fov=finite(params.get("fov")??fov,fov);requestedTime=Math.max(0,finite(params.get("t")??requestedTime,requestedTime));updateView();}
-video.src=availableURL(scene.url);updateSpeed();video.load();
+if(mediaType(scene)==="photo"){openPhoto(scene,generation);return;}
+if(mediaType(scene)==="restream"){openRestream(scene);return;}
+video.src=sceneURL(scene);updateSpeed();video.load();
 clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(!hasFrame)error("Načítání trvá příliš dlouho. Zkontrolujte připojení a zkuste to znovu.");},30000);
 $("status").textContent="Načítám záznam…";if(play)start();
 }
 video.loop=false;
 video.addEventListener("ended",()=>{
+if(!isVideo())return;
 if(embedMode || !$("autoplay").checked || scenes.length<2){
 $("status").textContent="Záznam skončil. Spusťte ho znovu tlačítkem Přehrát.";
 return;
@@ -324,6 +410,7 @@ const next=(scenes.findIndex(scene=>scene.id===active?.id)+1)%scenes.length;
 selectScene(scenes[next],true);
 });
 video.addEventListener("loadedmetadata",()=>{
+if(!isVideo())return;
 if(Math.abs(video.videoWidth/video.videoHeight-2)>.12){error("Tento záznam nemá podporovaný panoramatický formát.");return;}
 const duration=video.duration;
 $("duration").textContent=fmt(duration);$("seek").disabled=false;$("play").disabled=false;$("start").disabled=false;
@@ -332,7 +419,7 @@ const target=clamp(requestedTime,0,Math.max(0,duration-.1));video.currentTime=ta
 if(!fallback)$("status").textContent=pendingSharedView?"Sdílený pohled je připravený.":"Táhněte obrazem a rozhlédněte se.";
 });
 function frameReady(){
-if(video.readyState<2)return;hasFrame=true;stage.classList.add("has-frame");dirty=true;clearTimeout(loadTimer);
+if(!isVideo()||video.readyState<2)return;hasFrame=true;stage.classList.add("has-frame");dirty=true;clearTimeout(loadTimer);
 if(!started)$("start").disabled=false;
 busy(false);
 if(!fallback) {
@@ -348,17 +435,18 @@ video.addEventListener("canplay",()=>busy(false));
 video.addEventListener("waiting",()=>busy(true));
 video.addEventListener("playing",()=>{busy(false);clearTimeout(loadTimer);});
 video.addEventListener("error",()=>{
+if(!isVideo())return;
 const code=video.error?.code;
 error(code===3||code===4?"Prohlížeč tento záznam nemůže přehrát. Zkuste aktuální Safari, Chrome, Firefox nebo Edge.":"Video se nepodařilo stáhnout. Zkontrolujte připojení a zkuste to znovu.");
 });
 async function start() {
-if(!active)return;
+if(!active||!isVideo())return;
 closePlace();
 started=true;$("start-cover").hidden=true;busy(true);
 try{await video.play();if(!fallback){$("status").textContent="Přehrává se. Táhněte obrazem a rozhlédněte se.";if(!reduced){$("view-hint").classList.add("visible");hintTimer=setTimeout(dismissHint,3500);}}}
 catch(e){busy(false);started=false;$("start-cover").hidden=false;$("start-label").textContent="Spustit prohlídku";$("status").textContent="Pro spuštění klepněte na Spustit prohlídku.";}
 }
-function togglePlay(){if(video.paused){if(video.ended)video.currentTime=0;start();}else{video.pause();$("status").textContent="Let je pozastavený. Můžete se dál rozhlížet.";}}
+function togglePlay(){if(!isVideo())return;if(video.paused){if(video.ended)video.currentTime=0;start();}else{video.pause();$("status").textContent="Let je pozastavený. Můžete se dál rozhlížet.";}}
 $("start").addEventListener("click",start);$("play").addEventListener("click",togglePlay);
 video.addEventListener("play",()=>{icon("play-icon","pause");$("play").setAttribute("aria-label","Pozastavit");});
 video.addEventListener("pause",()=>{icon("play-icon","play");$("play").setAttribute("aria-label","Přehrát");busy(false);dirty=true;});
@@ -387,7 +475,7 @@ document.addEventListener("fullscreenchange",()=>{
 const expanded=!!document.fullscreenElement;$("fullscreen").setAttribute("aria-label",expanded?"Zavřít celou obrazovku":"Celá obrazovka");dirty=true;
 });
 function shareURL() {
-const url=new URL("/",location.origin);url.hash=new URLSearchParams({scene:active?.id||"",t:video.currentTime.toFixed(1),yaw:yaw.toFixed(1),pitch:pitch.toFixed(1),fov:fov.toFixed(0)}).toString();return url.href;
+const url=new URL("/",location.origin);url.hash=new URLSearchParams({scene:active?.id||"",t:isVideo()?video.currentTime.toFixed(1):"0",yaw:yaw.toFixed(1),pitch:pitch.toFixed(1),fov:fov.toFixed(0)}).toString();return url.href;
 }
 $("embed-brand").addEventListener("click",()=>{$("embed-brand").href=shareURL();});
 function showDialog(kind) {
@@ -396,7 +484,7 @@ dialogKind=kind;lastFocus=document.activeElement;$("copy-status").textContent=""
 $("share-output").hidden=kind==="help";$("output-label").hidden=kind==="help";$("copy").hidden=kind==="help";
 if(kind==="share"){
 $("dialog-title").textContent="Sdílet tento pohled";
-$("dialog-copy").textContent="Odkaz otevře stejný záznam ve stejném čase a směru pohledu.";
+$("dialog-copy").textContent="Odkaz otevře stejnou prohlídku; u 360° obsahu zachová směr pohledu.";
 $("output-label").textContent="Odkaz na pohled";$("share-output").value=shareURL();
 $("copy").innerHTML='Kopírovat odkaz <svg><use href="#i-share"/></svg>';
 }else if(kind==="embed"){
@@ -408,7 +496,7 @@ $("share-output").value='<iframe src="'+url.href.replace(/&/g,"&amp;")+'" title=
 $("copy").innerHTML='Kopírovat kód <svg><use href="#i-code"/></svg>';
 }else {
 $("dialog-title").textContent="Rozhlédněte se po svém";
-$("dialog-copy").textContent="Myš nebo prst: táhněte obrazem. Přiblížení: kolečko myši nebo dva prsty. Klávesnice v obrazu: šipky mění směr, + a − přiblížení, mezerník zastaví nebo spustí let, Home vrátí výchozí pohled. Při zapnutém postupném přehrávání po konci záznamu pokračuje další video. Pohled se otáčí v natočeném záznamu; trasu letu nelze změnit.";
+$("dialog-copy").textContent="Myš nebo prst: táhněte obrazem. Přiblížení: kolečko myši nebo dva prsty. Klávesnice v obrazu: šipky mění směr, + a − přiblížení, mezerník zastaví nebo spustí let, Home vrátí výchozí pohled. Běžné fotografie přiblížíte tlačítky plus a minus. Živé vysílání ovládáte v přehrávači Restream. Při zapnutém postupném přehrávání pokračuje po skončení videa další položka. Pohled se otáčí v natočeném záznamu; trasu letu nelze změnit.";
 }
 $("dialog").showModal();
 if(kind!=="help"){$("share-output").focus();$("share-output").select();}
