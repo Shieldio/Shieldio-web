@@ -87,6 +87,28 @@ const embedScene = embedPath?.[1] || new URLSearchParams(location.hash.slice(1))
 document.body.classList.toggle("embed", embedMode);
 if(embedMode){$("autoplay").checked=false;$("autoplay").disabled=true;}
 let scenes = [], active = null, gl = null, program = null, texture = null, uniforms = null;
+let galleryFilter="all";
+const spaceType=s=>s?.space==="interior"?"interior":"exterior";
+function applyGalleryFilter(){
+ const visible=scenes.filter(s=>galleryFilter==="all"||spaceType(s)===galleryFilter);
+ document.querySelectorAll(".scene-button").forEach(b=>{b.hidden=!visible.some(s=>s.id===b.dataset.scene);});
+ $("scene-count").textContent=visible.length+(visible.length===1?" prohlídka":visible.length>=2&&visible.length<=4?" prohlídky":" prohlídek");
+ $("empty-filter").hidden=visible.length!==0;
+ document.querySelectorAll(".scene-filters button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filter===galleryFilter)));
+}
+document.querySelectorAll(".scene-filters button").forEach(b=>b.addEventListener("click",()=>{galleryFilter=b.dataset.filter;applyGalleryFilter();}));
+const inquiry=$("inquiry-form");
+inquiry.addEventListener("submit",async e=>{
+ e.preventDefault();const button=inquiry.querySelector("button[type=submit]"),status=inquiry.querySelector(".inquiry-status");
+ if(button.disabled)return;
+ button.disabled=true;status.textContent="Odesílám poptávku…";
+ try{
+  const response=await fetch(inquiry.action,{method:"POST",headers:{Accept:"application/json"},body:new FormData(inquiry)});
+  const data=await response.json();if(!response.ok||!data.success)throw Error("Submission failed");
+  inquiry.reset();status.textContent="Děkujeme. Poptávka byla odeslána.";
+ }catch{status.textContent="Poptávku se nepodařilo odeslat. Zadané údaje zůstaly zachovány, zkuste to znovu.";}
+ finally{button.disabled=false;}
+});
 const DEFAULT_FOV = 65;
 let yaw = 0, pitch = -8, fov = DEFAULT_FOV, dirty = true, hasFrame = false, started = false, seeking = false;
 let requestedTime = 0, pendingSharedView = false, fallback = false, waitingTimer, hintTimer, frameTime = -1;
@@ -352,18 +374,18 @@ if(!scenes.length){error("Tato prohlídka zatím není zveřejněná nebo neexis
 }
 const list=$("scene-list");list.replaceChildren();
 if(!embedMode)scenes.forEach((s,i)=>{
-const b=document.createElement("button");b.type="button";b.className="scene-button";b.dataset.scene=s.id;
+const b=document.createElement("button");b.type="button";b.className="scene-button";b.dataset.scene=s.id;b.dataset.space=spaceType(s);
 const thumb=document.createElement("span");thumb.className="scene-thumb";thumb.setAttribute("aria-hidden","true");
 const thumbURL=availableURL(s.poster)||(mediaType(s)==="photo"?sceneURL(s):null);
 if(thumbURL){const img=document.createElement("img");img.src=thumbURL;img.alt="";img.loading="lazy";img.width=640;img.height=360;thumb.append(img);}else{thumb.innerHTML='<svg><use href="#i-play"/></svg>';}
 const detail=document.createElement("span"),title=document.createElement("span"),meta=document.createElement("span");
-title.className="scene-title";title.textContent=s.title;meta.className="scene-meta";meta.textContent=mediaType(s)==="photo"?(s.projection==="equirectangular"?"360° fotografie":"Fotografie"):mediaType(s)==="restream"?"Živý přenos":fmt(finite(s.duration,0));
-detail.append(title,meta);const arrow=document.createElementNS("http://www.w3.org/2000/svg","svg");arrow.classList.add("scene-arrow");
+title.className="scene-title";title.textContent=s.title;meta.className="scene-meta";meta.textContent=mediaType(s)==="photo"?(s.projection==="equirectangular"?"360° fotografie":"Fotografie"):mediaType(s)==="restream"?"Živý přenos":(s.duration?"360° video · "+fmt(finite(s.duration,0)):"360° video");
+const kind=document.createElement("span");kind.className="scene-kind";kind.textContent=spaceType(s)==="interior"?"Interiér":"Exteriér";detail.prepend(kind);detail.append(title,meta);const arrow=document.createElementNS("http://www.w3.org/2000/svg","svg");arrow.classList.add("scene-arrow");
 const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href","#i-arrow");arrow.append(use);b.append(thumb,detail,arrow);
 b.addEventListener("click",()=>{if(active?.id===s.id&&isVideo()){video.currentTime=0;start();}else selectScene(s,true);if(!embedMode)$("prohlidka").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});});
 list.append(b);
 });
-$("scene-count").textContent=String(scenes.length)+(scenes.length===1?" záznam":scenes.length<5?" záznamy":" záznamů");
+applyGalleryFilter();
 const params=new URLSearchParams(location.hash.slice(1));
 selectScene(scenes.find(s=>s.id===params.get("scene"))||scenes[0],false,params);
 } catch(e){error("Seznam prohlídek se nepodařilo načíst. Zkuste to prosím znovu.");}
@@ -386,9 +408,9 @@ $("start-label").textContent="Načítám prohlídku";$("play").disabled=true;$("
 $("embed-brand").href=shareURL();
 $("embed-brand").setAttribute("aria-label", "Otevřít na Flight360: "+scene.title);
 if(embedMode)document.title=scene.title+" | Flight360";
-$("tour-name").textContent=scene.title;$("scene-caption").textContent=scene.title;
+$("scene-kind").textContent=(spaceType(scene)==="interior"?"Interiér":"Exteriér")+" / "+(mediaType(scene)==="restream"?"Živý přenos":mediaType(scene)==="photo"?"Fotografie":"360° video");$("tour-name").textContent=scene.title;$("scene-caption").textContent=scene.title;
 $("place-title").textContent=scene.subtitle||scene.title;
-$("scene-location").textContent=scene.location||"Štítná nad Vláří a okolí";
+$("scene-location").textContent=scene.location||(spaceType(scene)==="interior"?"Firemní prostory":"Štítná nad Vláří a okolí");
 $("place-description").textContent=scene.description||(isVideo()?"Rozhlédněte se ve 360° záznamu. Let můžete kdykoli zastavit.":mediaType(scene)==="photo"?"Prohlédněte si fotografii.":"Sledujte živý přenos.");
 document.querySelectorAll(".scene-button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.scene===scene.id)));
 reset();requestedTime=Math.max(0,finite(scene.startTime,0));pendingSharedView=!!params?.has("scene");
