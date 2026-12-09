@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<title>Flight360 | Štítná nad Vláří z ptačí perspektivy</title>
-<meta name="description" content="Prohlédněte si Štítnou nad Vláří a okolní krajinu ve 360° záznamech z dronu. Zastavte let a rozhlédněte se vlastním směrem.">
+<title>Flight360 | Interaktivní 360° prohlídky interiérů a exteriérů</title>
+<meta name="description" content="Interaktivní 360° prohlídky firemních interiérů, budov a krajiny. Objevte ukázky a nezávazně poptejte vlastní prohlídku.">
 <link rel="canonical" href="https://flight360.shieldio.cz/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="cs_CZ">
-<meta property="og:title" content="Flight360 | Štítná nad Vláří">
-<meta property="og:description" content="Lety nad Štítnou nad Vláří. Zastavte záznam a rozhlédněte se.">
+<meta property="og:title" content="Flight360 | Prostor z každého úhlu">
+<meta property="og:description" content="Interiéry, exteriéry a krajina v interaktivních 360° prohlídkách.">
 <meta property="og:url" content="https://flight360.shieldio.cz/">
 <meta property="og:image" content="https://flight360.shieldio.cz/sunset-poster.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="/sunset-poster.jpg" fetchpriority="high">
-<link rel="stylesheet" href="/app.css?v=20261209-media-1">
-<script src="/app.js?v=20261209-media-1" defer></script>
+<link rel="stylesheet" href="/app.css?v=20261209-showcase-2">
+<script src="/app.js?v=20261209-showcase-2" defer></script>
 </head>
 <body>
 <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -36,10 +36,10 @@
 <a class="skip" href="#prohlidka">Přejít na prohlídku</a>
 <header class="site-header wrap">
 <a class="wordmark" href="/" aria-label="Flight360 — úvod">flight<span>360</span></a>
-<p class="header-location">Štítná nad Vláří a okolí</p>
-<a class="header-contact" href="#kontakt">Vlastní prohlídka</a>
+<nav class="site-nav" aria-label="Hlavní navigace"><a href="#prohlidka">Ukázky</a><a href="#moznosti">Možnosti</a><a class="header-contact" href="#kontakt">Nezávazná poptávka <span aria-hidden="true">↗</span></a></nav>
 </header>
 <main>
+<section class="showcase-hero wrap" aria-labelledby="hero-title"><div><p class="section-kicker">INTERAKTIVNÍ PROHLÍDKY · 360°</p><h1 id="hero-title">Prostor z každého úhlu.</h1><p class="hero-lead">Nahlédněte dovnitř. Rozhlédněte se venku. Objevujte skutečná místa vlastním tempem.</p><div class="hero-actions"><a class="button dark" href="#prohlidka">Prozkoumat ukázky <svg aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="hero-secondary" href="#kontakt">Vlastní prohlídka</a></div></div><div class="hero-aside"><span>FLIGHT360 / SHOWCASE</span><p>Interiéry firem<br>Architektura a exteriéry<br>Letecké záběry</p><span>Video · fotografie · živý přenos</span></div></section>
 <section class="tour-section" id="prohlidka" aria-labelledby="tour-name">
 <div class="viewer-shell">
 <div class="stage" id="stage">
@@ -76,13 +76,14 @@
 </div>
 </div>
 <div class="scene-summary wrap">
-<div class="scene-heading"><p class="scene-location" id="scene-location">Štítná nad Vláří</p><h1 id="tour-name">Štítná při západu slunce</h1><h2 class="sr-only" id="place-title">Od kostela nad Záhumení</h2></div>
+<div class="scene-heading"><p class="section-kicker" id="scene-kind">INTERIÉR</p><p class="scene-location" id="scene-location">Štítná nad Vláří</p><h2 class="tour-title" id="tour-name">ERKO Elektro</h2><h2 class="sr-only" id="place-title">Od kostela nad Záhumení</h2></div>
 <div class="scene-information"><p class="place-description" id="place-description">Přelet od kostela přes školu a Záhumení při západu slunce.</p><div class="scene-actions"><button class="quiet-button" id="share"><svg aria-hidden="true"><use href="#i-share"/></svg>Sdílet pohled</button><button class="quiet-button" id="embed"><svg aria-hidden="true"><use href="#i-code"/></svg>Vložit na web</button><span class="quality-label" id="quality">Rozlišení 4K</span></div></div>
 </div>
 <p class="sr-only" id="status" role="status" aria-live="polite">Načítám prohlídku…</p>
 </section>
 <section class="collection wrap" aria-labelledby="collection-title">
-<div class="collection-heading"><h2 id="collection-title">Vyberte si prohlídku</h2><span id="scene-count">3 záznamy</span></div>
+<div class="collection-heading"><div><p class="section-kicker">PORTFOLIO</p><h2 id="collection-title">Objevte další místa</h2></div><span id="scene-count"></span></div>
+<div class="scene-filters" role="group" aria-label="Typ prostoru"><button type="button" data-filter="all" aria-pressed="true">Vše</button><button type="button" data-filter="interior" aria-pressed="false">Interiéry</button><button type="button" data-filter="exterior" aria-pressed="false">Exteriéry</button></div><p id="empty-filter" hidden>V této kategorii zatím není zveřejněna žádná prohlídka.</p>
 <div class="scene-list" id="scene-list" aria-label="Dostupné prohlídky"></div>
 <div class="collection-options">
 <div class="playback-preferences"><label class="autoplay-option"><input type="checkbox" id="autoplay" checked><span>Přehrávat postupně</span></label></div>
@@ -93,9 +94,16 @@
 </div></details>
 </div>
 </section>
+<section class="possibilities wrap" id="moznosti" aria-labelledby="possibilities-title"><p class="section-kicker">CO LZE PŘEDSTAVIT</p><h2 id="possibilities-title">Místo, které stojí za to vidět.</h2><div class="possibility-grid"><article><span class="possibility-number">01 / INTERIÉRY</span><h3>Prostory zevnitř</h3><p>Kanceláře, showroomy, provozovny nebo ubytování. Ukažte atmosféru a uspořádání prostoru.</p></article><article><span class="possibility-number">02 / EXTERIÉRY</span><h3>Architektura a okolí</h3><p>Budovy, areály, obce a krajina. Poznejte širší souvislosti z pozemní i letecké perspektivy.</p></article><article><span class="possibility-number">03 / ONLINE</span><h3>Prohlídka na vlastním webu</h3><p>Video, 360° fotografie nebo živé vysílání. Vybranou prohlídku lze vložit na vlastní web pomocí iframe.</p></article></div></section>
 <section class="contact-section wrap" id="kontakt" aria-labelledby="contact-title">
-<div><h2 id="contact-title">Prohlídka vašeho místa</h2><p>Obec, areál nebo ubytování. Napište nám, co chcete natočit.</p></div>
-<a class="contact-link" href="mailto:info@shieldio.cz?subject=Flight360%20%E2%80%94%20prohl%C3%ADdka%20m%C3%ADsta">info@shieldio.cz</a>
+<div class="contact-intro"><p class="section-kicker">NEZÁVAZNĚ</p><h2 id="contact-title">Máte místo, které chcete ukázat?</h2><p>Popište svůj prostor a představu. Formulář slouží k nezávaznému kontaktu, nikoli k objednávce.</p></div>
+<form id="inquiry-form" class="inquiry-form" action="https://api.web3forms.com/submit" method="POST">
+<input type="hidden" name="access_key" value="a13ed669-5fc4-4329-bf27-a4e40dd0b1e7"><input type="hidden" name="subject" value="Flight360 – nezávazná poptávka"><input type="hidden" name="from_name" value="Flight360">
+<input type="checkbox" name="botcheck" hidden tabindex="-1" autocomplete="off">
+<div class="inquiry-fields"><label>Jméno <input name="jmeno" autocomplete="name" required></label><label>E-mail <input name="email" type="email" autocomplete="email" required></label><label>Firma / organizace <input name="organizace" autocomplete="organization"></label><label>Typ prostoru <select name="typ"><option>Interiér</option><option>Exteriér</option><option>Interiér i exteriér</option><option>Jiné / zatím nevím</option></select></label></div>
+<label>Co byste chtěli představit? <textarea name="zprava" rows="5" required placeholder="Místo, požadovaný typ prohlídky a další informace…"></textarea></label>
+<button class="button dark" type="submit">Odeslat nezávaznou poptávku <svg aria-hidden="true"><use href="#i-arrow"/></svg></button><p class="inquiry-privacy">Údaje slouží pouze k vyřízení zprávy. <a href="https://shieldio.cz/company/privacy.html">Ochrana osobních údajů</a>.</p><p class="inquiry-status" role="status" aria-live="polite"></p>
+</form>
 </section>
 </main>
 <footer class="wrap"><a href="https://shieldio.cz" class="footer-brand">Projekt shieldio</a><p>Flight360</p></footer>
