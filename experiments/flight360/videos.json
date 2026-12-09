@@ -1,5 +1,21 @@
 [
   {
+    "id": "erko",
+    "type": "video",
+    "title": "ERKO Elektro",
+    "subtitle": "360° prohlídka",
+    "description": "Prohlédněte si prostor ERKO Elektro v panoramatickém záznamu.",
+    "url": "https://flight360-media.shieldio.cz/erko.mov",
+    "category": "Prohlídka",
+    "startTime": 0,
+    "initialView": {
+      "yaw": 0,
+      "pitch": 0,
+      "fov": 65
+    },
+    "published": true
+  },
+  {
     "id": "snow-flight",
     "title": "Zimní let",
     "description": "Prohlédněte si zasněženou krajinu z ptačí perspektivy v novém 360° záznamu.",
