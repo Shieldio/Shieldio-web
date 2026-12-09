@@ -1,6 +1,6 @@
 // Only embed routes execute this Worker; all other requests remain static assets.
 export const securityHeaders = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' https://flight360-media.shieldio.cz; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://flight360-media.shieldio.cz; media-src 'self' https://flight360-media.shieldio.cz; connect-src 'self'; frame-src https://player.restream.io; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -36,7 +36,11 @@ export default {
       const scene = Array.isArray(scenes) && scenes.find(s => s && s.id === match[1] && typeof s.title === "string" && s.published !== false && typeof s.url === "string" && s.url);
       if (!scene) return failure("Tato prohlídka zatím není zveřejněná nebo neexistuje.", 404);
       const source = new URL(scene.url, url.origin + "/");
-      if (![url.origin, "https://flight360-media.shieldio.cz"].includes(source.origin) || !["https:", "http:"].includes(source.protocol) || source.username || source.password) {
+      const supportedType = !scene.type || ["video","photo","restream"].includes(scene.type);
+      const allowedSource = scene.type === "restream"
+        ? source.origin === "https://player.restream.io"
+        : [url.origin, "https://flight360-media.shieldio.cz"].includes(source.origin) && ["https:", "http:"].includes(source.protocol);
+      if (!supportedType || !allowedSource || source.username || source.password) {
         throw new Error("Invalid media source");
       }
       const page = await asset("/");
