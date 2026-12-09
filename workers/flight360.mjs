@@ -1,6 +1,6 @@
 // Only embed routes execute this Worker; all other requests remain static assets.
 export const securityHeaders = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://flight360-media.shieldio.cz; media-src 'self' https://flight360-media.shieldio.cz; connect-src 'self'; frame-src https://player.restream.io; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors *",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://flight360-media.shieldio.cz; media-src 'self' https://flight360-media.shieldio.cz; connect-src 'self' https://api.web3forms.com; frame-src https://player.restream.io; object-src 'none'; base-uri 'self'; form-action https://api.web3forms.com; frame-ancestors *",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
