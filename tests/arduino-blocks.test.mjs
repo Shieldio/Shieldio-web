@@ -44,9 +44,10 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const items=name=>categories.find(c=>c.name===name).contents;
     assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
     assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
-    assert.deepEqual(Array.from(items('Servo'),b=>b.type),['shieldio_servo','shieldio_servo_slow']);
-    assert.deepEqual(Array.from(items('Servo'),b=>b.inputs.ANGLE.shadow.fields.NUM),[90,90]);
-    assert.equal(items('Servo')[1].inputs.SECONDS.shadow.fields.NUM,1);
+    assert.deepEqual(Array.from(items('Servo'),b=>b.type),['shieldio_barrier_open','shieldio_barrier_close','shieldio_barrier_angle','shieldio_servo','shieldio_servo_slow']);
+    const angleCommands=items('Servo').filter(b=>b.inputs?.ANGLE);
+    assert.deepEqual(Array.from(angleCommands,b=>b.inputs.ANGLE.shadow.fields.NUM),[90,90]);
+    assert.equal(angleCommands[1].inputs.SECONDS.shadow.fields.NUM,1);
     assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds','shieldio_buzzer_melody','shieldio_buzzer_note']);
     assert.deepEqual(Array.from(items('Události'),b=>b.type),['shieldio_setup','shieldio_loop']);
     const valueBlock=items('Displej').find(b=>b.type==='shieldio_oled_print');
@@ -140,6 +141,27 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
   const fixtures={servoSlow:servoSlowFixture};
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
+    const {loop}=roots();
+    const open=make('shieldio_barrier_open'),close=make('shieldio_barrier_close');
+    const display=make('shieldio_oled_print'),angle=make('shieldio_barrier_angle');
+    assert.ok(angle.outputConnection.getCheck().includes('Number'));
+    loop.getInput('LOOP').connection.connect(open.previousConnection);
+    open.nextConnection.connect(display.previousConnection);
+    display.getInput('TEXT').connection.connect(angle.outputConnection);
+    display.nextConnection.connect(close.previousConnection);
+    const code=regenerate();fixtures.barrier=code;
+    assert.match(code,/#include <Servo.h>/);
+    assert.match(code,/shieldioServo\.write\(0\);\s+shieldioServo\.attach\(SERVO_PIN\);/);
+    assert.match(code,/void loop\(\) \{\s+shieldioServo\.write\(90\);[\s\S]*shieldioServo\.read\(\)[\s\S]*shieldioServo\.write\(0\);/);
+    const readerOnly=roots().loop;
+    const out=make('shieldio_oled_print'),reporter=make('shieldio_barrier_angle');
+    readerOnly.getInput('LOOP').connection.connect(out.previousConnection);
+    out.getInput('TEXT').connection.connect(reporter.outputConnection);
+    assert.match(regenerate(),/#include <Servo.h>/,'Angle reporter alone initializes the servo');
+    workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
+  }
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
     const {loop}=roots();

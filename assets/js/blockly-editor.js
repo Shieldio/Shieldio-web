@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
     trashcan: true,
     zoom: { controls: true, wheel: true, startScale: 0.95, minScale: 0.35, maxScale: 2, scaleSpeed: 1.1 },
     move: {scrollbars:true,drag:true,wheel:true},
-    grid: { spacing: 22, length: 2, colour: isDarkNow ? "#3a3a3c" : "#e5e5ea", snap: true },
+    grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
 
   // A real modal replaces Blockly's native prompt.
@@ -772,7 +772,8 @@ document.addEventListener("DOMContentLoaded", () => {
       leds,
       buttons,
       random: types.has("math_random_int"),
-      servo: types.has("shieldio_servo") || types.has("shieldio_servo_slow"),
+      servo: ["shieldio_servo","shieldio_servo_slow","shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle"].some(type => types.has(type)),
+      barrier: ["shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle"].some(type => types.has(type)),
       servoSlow: types.has("shieldio_servo_slow"),
       buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody") || types.has("shieldio_buzzer_note"),
       timer: types.has("shieldio_timer") || types.has("shieldio_timer_reset"),
@@ -811,6 +812,9 @@ document.addEventListener("DOMContentLoaded", () => {
       includes.push("#include <Servo.h>");
       defines.push("#define SERVO_PIN 9");
       globals.push("Servo shieldioServo;");
+      // Only programs using the barrier blocks start with a known closed command.
+      // Set the pulse before attaching to avoid briefly commanding the library default.
+      if (features.barrier) setup.push("shieldioServo.write(0);");
       setup.push("shieldioServo.attach(SERVO_PIN);");
     }
     if (features.servoSlow) {

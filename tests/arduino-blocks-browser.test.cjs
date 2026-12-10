@@ -337,6 +337,19 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await languagePage.locator('.lang-toggle:visible').first().click();
   await languagePage.waitForFunction(()=>document.documentElement.lang==='cs');
   assert.match(await languagePage.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).toString(),sample.led),/zelená.*vypnout/);
+  // The actual SVG grid pattern follows live theme changes, not initial injection only.
+  const gridColors=await languagePage.evaluate(()=>{
+    const root=document.documentElement;
+    const prior=root.dataset.theme;
+    const line=document.querySelector('#blocklyDiv pattern[id^="blocklyGridPattern"] > line');
+    if(!line) throw Error('Blockly grid line not found');
+    root.dataset.theme='light';const light=getComputedStyle(line).stroke;
+    root.dataset.theme='dark';const dark=getComputedStyle(line).stroke;
+    root.dataset.theme=prior;
+    return {light,dark};
+  });
+  assert.equal(gridColors.light,'rgb(229, 229, 234)');
+  assert.equal(gridColors.dark,'rgb(48, 52, 59)');
   assert.deepEqual(localeErrors,[],'language switch has no browser errors');
   await languagePage.close();
   assert.deepEqual(errors,[],'no browser errors');

@@ -81,6 +81,30 @@
     },
   };
 
+  // Classroom barrier: commands use the same physical servo as angle and slow-move blocks.
+  for (const [type, cs, en, angle] of [
+    ["shieldio_barrier_open", "otevři závoru", "open barrier", 90],
+    ["shieldio_barrier_close", "zavři závoru", "close barrier", 0],
+  ]) {
+    Blockly.Blocks[type] = {
+      init() {
+        this.appendDummyInput().appendField(L(cs, en));
+        this.setPreviousStatement(true); this.setNextStatement(true);
+        this.setStyle("shieldio_hardware");
+        this.setTooltip(L("Nastaví servo závory na " + angle + "°. Nečeká na dokončení pohybu.",
+          "Sets the barrier servo to " + angle + "°. Does not wait for physical movement."));
+      },
+    };
+  }
+  Blockly.Blocks.shieldio_barrier_angle = {
+    init() {
+      this.appendDummyInput().appendField(L("úhel závory (°)", "barrier angle (°)"));
+      this.setOutput(true, "Number"); this.setStyle("shieldio_hardware");
+      this.setTooltip(L("Poslední nastavený úhel serva v rozsahu 0–180°. Není to měření skutečné polohy.",
+        "Last commanded servo angle from 0 to 180°. This is not a measurement of the actual position."));
+    },
+  };
+
   Blockly.Blocks.shieldio_servo_slow = {
     init() {
       const en = document.documentElement.lang === "en";
@@ -348,6 +372,10 @@
     const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
     return `shieldioServo.write(${angle});\n`;
   };
+
+  arduino.forBlock.shieldio_barrier_open = () => "shieldioServo.write(90);\n";
+  arduino.forBlock.shieldio_barrier_close = () => "shieldioServo.write(0);\n";
+  arduino.forBlock.shieldio_barrier_angle = () => ["shieldioServo.read()", arduino.ORDER_UNARY_POSTFIX];
 
   arduino.forBlock.shieldio_servo_slow = block => {
     const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
@@ -967,8 +995,9 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_RED",STATE:"LOW"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"LOW"})],
       buttons:[variant("shieldio_button",{BTN:"BUTTON1"}),variant("shieldio_button",{BTN:"BUTTON2"})],
       distance:["shieldio_distance","shieldio_distance_valid"],
-      servo:pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
-        variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo","shieldio_servo_slow"],
+      servo:["shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle",
+        ...(pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
+          variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo","shieldio_servo_slow"])],
       buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),"shieldio_buzzer_melody",
         "shieldio_buzzer_note",
         ...(advanced ? ["shieldio_buzzer"] : [])]

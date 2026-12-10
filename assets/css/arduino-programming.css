@@ -735,3 +735,12 @@
 .programming-page .blocklyHtmlInput { color:#252932!important;background:#fff!important;caret-color:#252932!important; }
 .programming-page .blocklyHtmlInput::selection { background:#ff8c1a;color:#201000; }
 .programming-page .blocklyTooltipDiv { pointer-events:none; }
+
+/* Blockly SVG grid is an inline pattern, not a .blocklyGrid element.
+   Theme selectors keep the dots subtle even after a live light/dark toggle. */
+.programming-page #blocklyDiv pattern[id^="blocklyGridPattern"] > line {
+  stroke: #e5e5ea !important;
+}
+:root[data-theme="dark"] .programming-page #blocklyDiv pattern[id^="blocklyGridPattern"] > line {
+  stroke: #30343b !important;
+}
