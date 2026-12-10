@@ -62,7 +62,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(!items('Operátory').some(b=>b.type==='math_number'||b.text==='Konstanty'),'Basic has no standalone constants');
     assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
     assert.ok(!items('Operátory').some(b=>b.type==='logic_boolean'));
-    assert.ok(items('Displej').some(b=>b.type==='shieldio_oled_value_at'),'Basic supports text and values at a specified position');
+    const positions=items('Displej').filter(b=>b.type==='shieldio_oled_value_at');
+    assert.deepEqual(Array.from(positions,b=>b.inputs.Y.shadow.fields.NUM),[0,1],'Two visible presets for separate rows');
+    assert.deepEqual(Array.from(positions,b=>b.inputs.X.shadow.fields.NUM),[0,0]);
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
     const pro=api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents;
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
@@ -459,6 +461,24 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const positionGet=make('variables_get');positionGet.setFieldValue(positionVar.getId(),'VAR');
   positioned.getInput('X').connection.connect(positionGet.outputConnection);
   assert.ok(regenerate().includes('constrain((int)(v_0), 0, 15)'));
+  ({setup,loop}=roots());
+  const firstText=make('shieldio_oled_value_at'), secondText=make('shieldio_oled_value_at'), numberText=make('shieldio_oled_value_at');
+  firstText.getInputTargetBlock('TEXT').setFieldValue('Vzdalenost:','TEXT');
+  secondText.getInputTargetBlock('TEXT').setFieldValue('Zavora:','TEXT');
+  secondText.getInputTargetBlock('Y').setFieldValue(1,'NUM');
+  const angleValue=make('math_number');angleValue.setFieldValue(90,'NUM');
+  numberText.getInput('TEXT').connection.connect(angleValue.outputConnection);
+  numberText.getInputTargetBlock('X').setFieldValue(8,'NUM');
+  numberText.getInputTargetBlock('Y').setFieldValue(1,'NUM');
+  loop.getInput('LOOP').connection.connect(firstText.previousConnection);
+  firstText.nextConnection.connect(secondText.previousConnection);
+  secondText.nextConnection.connect(numberText.previousConnection);
+  const multi=regenerate();fixtures.multiText=multi;
+  assert.ok(multi.includes('shieldioDisplay.text(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), "Vzdalenost:");'));
+  assert.ok(multi.includes('shieldioDisplay.text(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), "Zavora:");'));
+  assert.ok(multi.includes('shieldioDisplay.text(constrain((int)(8), 0, 15), constrain((int)(1), 0, 7), shieldioValue);'));
+  assert.ok(!multi.includes('shieldioDisplay.clear()'),'Positioned blocks preserve all other text');
+
   ({setup,loop}=roots());
   const pixel=make('shieldio_oled_pixel'), greeting=make('shieldio_oled_text'), mixedServo=make('shieldio_servo'), mixedTone=make('shieldio_buzzer'), mixedPrint=make('shieldio_oled_print'), mixedFace=make('shieldio_oled_face');
   greeting.setFieldValue('Ahoj','TEXT');

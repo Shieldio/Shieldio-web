@@ -249,12 +249,12 @@
 
   Blockly.Blocks["shieldio_oled_print"] = {
     init: function () {
-      this.appendValueInput("TEXT").setCheck(null).appendField(document.documentElement.lang === "en" ? "show on display" : "zobraz na displeji");
+      this.appendValueInput("TEXT").setCheck(null).appendField(L("nahraď obsah displeje", "replace display contents"));
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
       this.setStyle("shieldio_hardware");
       this.setInputsInline(true);
-      this.setTooltip(document.documentElement.lang === "en" ? "Type text or insert a number, sensor, variable or expression. Clears the display." : "Napiš text nebo vlož číslo, senzor, proměnnou či výpočet. Vymaže displej.");
+      this.setTooltip(L("Vymaže celý displej a zobrazí text nebo hodnotu v levém horním rohu. Pro více textů použij blok přidej na displej.", "Clears the entire display and shows text or a value in the top-left corner. To show multiple texts, use add to display."));
     },
   };
 
@@ -289,12 +289,12 @@
   Blockly.Blocks.shieldio_oled_value_at = {
     init() {
       const en = document.documentElement.lang === "en";
-      this.appendValueInput("TEXT").appendField(en ? "show" : "zobraz");
+      this.appendValueInput("TEXT").appendField(en ? "add to display" : "přidej na displej");
       this.appendValueInput("X").setCheck("Number").appendField(en ? "column X" : "sloupec X");
       this.appendValueInput("Y").setCheck("Number").appendField(en ? "row Y" : "řádek Y");
       this.setPreviousStatement(true); this.setNextStatement(true);
       this.setStyle("shieldio_hardware"); this.setInputsInline(true);
-      this.setTooltip(en ? "Displays a value at X 0–15, Y 0–7 without clearing." : "Zobrazí text nebo hodnotu na X 0–15, Y 0–7 bez vymazání displeje.");
+      this.setTooltip(en ? "Writes text or a value at column X (0–15), row Y (0–7). Other positions remain unchanged. Use different positions for multiple texts; avoid overlapping." : "Zapíše text nebo hodnotu na sloupec X (0–15), řádek Y (0–7). Ostatní místa zůstanou beze změny. Pro více textů zvol různé pozice bez překrytí.");
     }
   };
 
@@ -1007,7 +1007,11 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     if(profile === "red") {
       for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
-        {kind:"label",text:L("Text a hodnoty","Text and values")},... ["shieldio_oled_print","shieldio_oled_value_at","shieldio_oled_clear"].map(block),
+        {kind:"label",text:L("Více textů a hodnot najednou","Multiple texts and values")},
+        variant("shieldio_oled_value_at",{}, {X:0,Y:0}),
+        variant("shieldio_oled_value_at",{}, {X:0,Y:1}),
+        {kind:"label",text:L("Celý displej","Entire display")},
+        ...["shieldio_oled_print","shieldio_oled_clear"].map(block),
         {kind:"label",text:L("Zvířátka","Animals")},block("shieldio_oled_face"),
         ...(pro ? [{kind:"label",text:L("Kreslení","Drawing")},
           ... ["shieldio_oled_pixel","shieldio_oled_line","shieldio_oled_square","shieldio_oled_rect","shieldio_oled_circle"].map(block)] : [])
