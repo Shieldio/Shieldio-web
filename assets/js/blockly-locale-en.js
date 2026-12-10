@@ -682,3 +682,6 @@ window.SHIELDIO_BLOCKLY_EN = Object.freeze({
   "TEXT_APPEND_VARIABLE": "item",
   "TEXT_CREATE_JOIN_ITEM_TITLE_ITEM": "item"
 });
+ 
+// Apply the saved language before Shieldio creates its block definitions.
+try { document.documentElement.lang = localStorage.getItem("shieldio-lang") === "en" ? "en" : "cs"; } catch(e) {}
