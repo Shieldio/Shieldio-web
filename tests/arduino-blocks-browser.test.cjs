@@ -307,6 +307,38 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('link',{name:'Otevřít hru v Arduino C++',exact:true}).first().click();
   await page.waitForFunction(() => document.getElementById('codeTab').getAttribute('aria-selected') === 'true'
     && document.getElementById('arduinoSource').value.includes('uint8_t pointsFor'));
+  // Language must affect both new definitions and blocks already in the workspace.
+  const languagePage = await browser.newPage();
+  const localeErrors=[];languagePage.on('pageerror',e=>localeErrors.push(e.message));
+  await languagePage.addInitScript(() => {localStorage.setItem('shieldio-analytics-choice-v1','off');localStorage.setItem('shieldio-lang','cs');});
+  await languagePage.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
+  await languagePage.goto(url+'?preset=blikani');
+  await languagePage.waitForFunction(()=>window.SHIELDIO_EDITOR && document.querySelector('.lang-toggle'));
+  const sample=await languagePage.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace();
+    const add=state=>Blockly.serialization.blocks.append(state,ws);
+    const led=add({type:'shieldio_led',fields:{COLOR:'LED_GREEN',STATE:'LOW'}});
+    const arr=add({type:'shieldio_array_summary',fields:{OP:'MEAN'}});
+    const native=add({type:'controls_whileUntil',fields:{MODE:'UNTIL'}});
+    const literal=add({type:'text',fields:{TEXT:'Můj vlastní text'}});
+    return {led:led.id,arr:arr.id,native:native.id,literal:literal.id};
+  });
+  await languagePage.locator('.lang-toggle:visible').first().click();
+  await languagePage.waitForFunction(()=>document.documentElement.lang==='en');
+  const translated=await languagePage.evaluate(ids=>{
+    const ws=Blockly.getMainWorkspace(), get=id=>ws.getBlockById(id);
+    return {led:get(ids.led).toString(),arr:get(ids.arr).toString(),native:get(ids.native).toString(),literal:get(ids.literal).getFieldValue('TEXT'),
+      fields:[get(ids.led).getFieldValue('COLOR'),get(ids.led).getFieldValue('STATE'),get(ids.arr).getFieldValue('OP')],
+      category:window.SHIELDIO_CREATE_TOOLBOX({advanced:true,pro:true}).contents.map(c=>c.name)};
+  },sample);
+  assert.match(translated.led,/green.*off/i);assert.match(translated.arr,/mean.*array/i);
+  assert.match(translated.native,/until/i);assert.equal(translated.literal,'Můj vlastní text');
+  assert.deepEqual(translated.fields,['LED_GREEN','LOW','MEAN']);assert.ok(translated.category.includes('Arrays'));
+  await languagePage.locator('.lang-toggle:visible').first().click();
+  await languagePage.waitForFunction(()=>document.documentElement.lang==='cs');
+  assert.match(await languagePage.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).toString(),sample.led),/zelená.*vypnout/);
+  assert.deepEqual(localeErrors,[],'language switch has no browser errors');
+  await languagePage.close();
   assert.deepEqual(errors,[],'no browser errors');
  } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

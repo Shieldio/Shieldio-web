@@ -61,6 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const isDarkNow = document.documentElement.dataset.theme === "dark";
+  let blockLanguage = document.documentElement.lang === "en" ? "en" : "cs";
 
   // Reserve the flyout in Blockly's own metrics. This changes the viewport origin,
   // never block coordinates, so hit testing, scrollbars, zoom and saved work agree.
@@ -645,7 +646,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateToolbox();
   }
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", updateToolbox);
-  document.addEventListener("shieldio-lang-change", updateToolbox);
+
   document.getElementById("fitBlocksBtn").addEventListener("click", () => workspace.zoomToFit());
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
     const generator = window.SHIELDIO_ARDUINO_GENERATOR;
@@ -733,7 +734,7 @@ document.addEventListener("DOMContentLoaded", () => {
       for (const block of workspace.getBlocksByType("arduino_pin",false)) {
         const field=block.getField("PIN");
         field.getOptions(false); // Refresh dynamic choices without changing the saved pin.
-        block.setWarningText?.(window.SHIELDIO_BOARD === "uno" && ["A6","A7"].includes(field.getValue()) ? "A6/A7 jsou pouze na Nano. Pro Uno použij A0–A5." : null);
+        block.setWarningText?.(window.SHIELDIO_BOARD === "uno" && ["A6","A7"].includes(field.getValue()) ? L("A6/A7 jsou pouze na Nano. Pro Uno použij A0–A5.", "A6/A7 are Nano-only. Use A0–A5 on Uno.") : null);
       }
       Blockly.svgResize(workspace);
     },
@@ -966,7 +967,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
       generationError = err;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) {
-        statusEl.textContent = "Chyba při generování kódu, zkus bloky poskládat jinak. (" + err.message + ")";
+        statusEl.textContent = L("Chyba při generování kódu, zkus bloky poskládat jinak.", "Code generation failed. Try rearranging the blocks.") + " (" + err.message + ")";
         statusEl.classList.add("error");
       }
     }
@@ -985,6 +986,34 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     }
     if (e.isUiEvent) return;
     regenerate();autosave();
+  });
+  // Blockly labels are created by init(), not translated by updating the toolbox.
+  // Rehydrate the same project in the same workspace to retain IDs, inputs, variables,
+  // user text, comments and positions. No page reload or source-editor reset is needed.
+  document.addEventListener("shieldio-lang-change", () => {
+    const next = document.documentElement.lang === "en" ? "en" : "cs";
+    if (next === blockLanguage) { updateToolbox(); return; }
+    const snapshot = Blockly.serialization.workspaces.save(workspace);
+    const previous = blockLanguage;
+    const project = projectState();
+    try { localStorage.setItem(workspaceStorageKey, JSON.stringify(project)); } catch {}
+    workspace.getToolbox()?.clearSelection();
+    Blockly.Events.disable();
+    try {
+      window.SHIELDIO_SET_BLOCK_LANGUAGE();
+      Blockly.serialization.workspaces.load(snapshot, workspace, {recordUndo:false});
+      blockLanguage = next;
+    } catch (error) {
+      // Recover the original project and definitions if a third-party block fails.
+      document.documentElement.lang = previous;
+      window.SHIELDIO_SET_BLOCK_LANGUAGE();
+      Blockly.serialization.workspaces.load(snapshot, workspace, {recordUndo:false});
+      console.error("Shieldio block localization failed", error);
+    } finally { Blockly.Events.enable(); }
+    updateToolbox();
+    window.SHIELDIO_EDITOR.setBoard(window.SHIELDIO_BOARD);
+    regenerate();
+    autosave();
   });
   fillDefaults(workspace.getAllBlocks(false));
   regenerate();
