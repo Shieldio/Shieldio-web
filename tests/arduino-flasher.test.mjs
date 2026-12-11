@@ -9,8 +9,8 @@ function record(address, type, data = []) {
 }
 const hex = data => record(0, 0, data) + '\n' + record(0, 1);
 
-function board({ badSignature = false, corrupt = false, writeError = false, silent = false } = {}) {
-  const state = { flash: new Uint8Array(32768).fill(255), writes: 0, closed: false, cancelled: false, baudRate: 0, commands: [] };
+function board({ badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, writeError = false, silent = false } = {}) {
+  const state = { flash: new Uint8Array(32768).fill(255), writes: 0, reads: 0, closed: false, cancelled: false, baudRate: 0, commands: [] };
   let receiver, address = 0;
   const port = {
     async open(options) {
@@ -25,7 +25,15 @@ function board({ badSignature = false, corrupt = false, writeError = false, sile
         if (bytes[0] === 0x75) data = badSignature ? [0x1e, 0x95, 0x16] : [0x1e, 0x95, 0x0f];
         if (bytes[0] === 0x55) address = (bytes[1] | bytes[2] << 8) * 2;
         if (bytes[0] === 0x64) { state.flash.set(bytes.slice(4, -1), address); state.writes++; }
-        if (bytes[0] === 0x74) { data = Array.from(state.flash.slice(address, address + 128)); if (corrupt) data[0] ^= 1; }
+        if (bytes[0] === 0x74) {
+          state.reads++;
+          data = Array.from(state.flash.slice(address, address + 128));
+          if (corrupt || (transientCorrupt && state.reads === 1)) data[0] ^= 1;
+          if (malformedRead) {
+            receiver.enqueue(new Uint8Array([0x15, ...data, 0x10]));
+            return;
+          }
+        }
         // Deliberately split replies to exercise streaming reads across chunks.
         receiver.enqueue(new Uint8Array([0x14]));
         receiver.enqueue(new Uint8Array([...data, 0x10]));
@@ -64,7 +72,8 @@ test('a different chip is refused before writing', async () => {
 });
 test('verification mismatch cannot report success',async()=>{
   const {port,state}=board({corrupt:true}); const progress=[];
-  await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),/VERIFY_FAILED/);
+  await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_FAILED' && /Flash 0x0000: expected 0x01, read 0x00/.test(e.details));
+  assert.equal(state.reads,2); assert.equal(state.writes,1);
   assert.ok(!progress.includes('done')); assert.ok(state.closed);
 });
 test('write errors release stream locks and close the USB port',async()=>{
@@ -139,4 +148,17 @@ test('USB recovery: a disconnected port whose close promise never resolves canno
   await assert.rejects(flashNano(port,hex([1,2])),/USB write failed/);
   assert.equal(port.readable.locked,false);
   assert.equal(port.writable.locked,false);
+});
+
+test('transient readback mismatch recovers without rewriting flash',async()=>{
+  const {port,state}=board({transientCorrupt:true}); const progress=[];
+  await flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)});
+  assert.equal(state.reads,2); assert.equal(state.writes,1);
+  assert.equal(progress.at(-1),'done'); assert.ok(state.closed);
+});
+test('malformed verification response is not a confirmed mismatch or success',async()=>{
+  const {port,state}=board({malformedRead:true}); const progress=[];
+  await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_UNCONFIRMED' && /STK_RESPONSE/.test(e.details));
+  assert.equal(state.writes,1); assert.equal(state.reads,1);
+  assert.ok(!progress.includes('done')); assert.ok(state.closed);
 });
