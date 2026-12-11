@@ -722,7 +722,6 @@
       {type:"shieldio_modulo",message0:"%1 mod %2",args0:[numInput("A"),numInput("B")],...reporter},
       {type:"shieldio_round",message0:L("zaokrouhli %1","round %1"),args0:[numInput("VALUE")],...reporter},
       {type:"shieldio_math_function",message0:"%1 %2",args0:[{type:"field_dropdown",name:"OP",options:mathOptions},numInput("VALUE")],...reporter,tooltip:L("Goniometrické funkce používají stupně.","Trigonometric functions use degrees.")},
-      {type:"shieldio_text_join",message0:L("spoj %1 a %2","join %1 and %2"),args0:[anyInput("A"),anyInput("B")],style:"text_blocks",inputsInline:true,output:"String"},
       {type:"shieldio_text_letter",message0:L("znak %1 z %2","letter %1 of %2"),args0:[numInput("INDEX"),anyInput("TEXT")],style:"text_blocks",inputsInline:true,output:"String",tooltip:L("První znak má index 1. Mimo rozsah vrátí prázdný text.","First letter is 1. Out of range returns empty text.")},
       {type:"shieldio_text_length",message0:L("délka textu %1","length of %1"),args0:[anyInput("TEXT")],style:"text_blocks",output:"Number"},
       {type:"shieldio_text_contains",message0:L("%1 obsahuje %2?","%1 contains %2?"),args0:[anyInput("TEXT"),anyInput("FIND")],style:"logic_blocks",inputsInline:true,output:"Boolean"},
@@ -730,6 +729,54 @@
       {type:"arduino_pin_note",message0:L("na pinu %1 zahraj %2 na %3 dob","play pin %1 note %2 for %3 beats"),args0:[numInput("PIN"),noteField,numInput("BEATS")],style:"shieldio_pins",inputsInline:true,previousStatement:null,nextStatement:null,tooltip:L("120 BPM. Použij volný pin; na RED je D9 servo a D10 bzučák.","120 BPM. Use a free pin; RED D9 is servo and D10 buzzer.")},
     ];
   });
+  // Keep the legacy A/B input names so existing projects load unchanged.
+  const joinInputName = i => i === 0 ? "A" : i === 1 ? "B" : "ITEM" + i;
+  const joinButton = (symbol, label, action) => new Blockly.FieldImage(
+    "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="white" fill-opacity=".24"/><path d="M5 10h10' + (symbol === "+" ? 'M10 5v10' : '') + '" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>'),
+    18,18,label,action);
+  Blockly.Blocks.shieldio_text_join = {
+    init() {
+      this.itemCount_ = 0;
+      this.appendDummyInput("JOIN_BUTTONS")
+        .appendField(joinButton("+", L("Přidat vstup","Add input"), () => this.resizeJoin_(1)), "JOIN_PLUS")
+        .appendField(joinButton("-", L("Odebrat poslední vstup","Remove last input"), () => this.resizeJoin_(-1)), "JOIN_MINUS");
+      this.updateJoinShape_(2);
+      this.setInputsInline(true);
+      this.setOutput(true,"String");
+      this.setStyle("text_blocks");
+      this.setTooltip(L("Spojí text, čísla a hodnoty proměnných. Tlačítkem + přidej další vstup.","Joins text, numbers and variable values. Use + to add another input."));
+    },
+    saveExtraState() { return {itemCount:this.itemCount_}; },
+    loadExtraState(state) { this.updateJoinShape_(Math.max(1,Math.min(16,Number.isInteger(state?.itemCount)?state.itemCount:2))); },
+    updateJoinShape_(count) {
+      while(this.itemCount_ > count) {
+        const name = joinInputName(--this.itemCount_);
+        const connection = this.getInput(name)?.connection;
+        const child = connection?.targetBlock();
+        if(child && !child.isShadow()) connection.disconnect();
+        this.removeInput(name);
+      }
+      while(this.itemCount_ < count) {
+        const i = this.itemCount_++;
+        const name = joinInputName(i);
+        this.appendValueInput(name).appendField(i === 0 ? L("spoj","join") : L("a","and"));
+        this.moveInputBefore(name,"JOIN_BUTTONS");
+      }
+    },
+    resizeJoin_(delta) {
+      if(this.isInFlyout || this.isDeadOrDying?.()) return;
+      const count = this.itemCount_ + delta;
+      if(count < 1 || count > 16) return;
+      const oldGroup = Blockly.Events.getGroup();
+      const oldState = JSON.stringify(this.saveExtraState());
+      if(!oldGroup) Blockly.Events.setGroup(true);
+      try {
+        this.updateJoinShape_(count);
+        Blockly.Events.fire(new Blockly.Events.BlockChange(this,"mutation",null,oldState,JSON.stringify(this.saveExtraState())));
+        if(delta > 0) this.getInput(joinInputName(count-1)).connection.setShadowState({type:"text",fields:{TEXT:""}});
+      } finally { Blockly.Events.setGroup(oldGroup || false); }
+    }
+  };
   window.SHIELDIO_BOARD = "nano";
   window.SHIELDIO_PIN_OPTIONS = () => [...Array.from({length:window.SHIELDIO_BOARD === "uno" ? 6 : 8},(_,i)=>["A"+i,"A"+i]),["LED_BUILTIN","LED_BUILTIN"]];
   Blockly.Blocks.arduino_pin = {
@@ -778,7 +825,7 @@
     if(input?.outputConnection?.getCheck()?.includes("Number") && !exactInteger) return `shieldioNumberText((float)(${code}))`;
     return `String(${code})`;
   };
-  arduino.forBlock.shieldio_text_join = b => [`(${stringValue(b,"A")} + ${stringValue(b,"B")})`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_text_join = b => [`(${Array.from({length:b.itemCount_ || 2},(_,i)=>stringValue(b,joinInputName(i))).join(" + ")})`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_letter = b => [`shieldioLetter(${stringValue(b,"TEXT")}, ${value(b,"INDEX","1")})`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_length = b => [`(${stringValue(b,"TEXT")}.length())`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_contains = b => [`(${stringValue(b,"TEXT")}.indexOf(${stringValue(b,"FIND")}) >= 0)`,arduino.ORDER_ATOMIC];
