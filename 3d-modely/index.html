@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem("shieldio-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D modely a náhradní díly | Shieldio</title>
+<meta name="description" content="Připravované 3D modely a mechanické díly Shieldio RED V4, vlastní tisk ve škole, kompatibilita a licence.">
+<link rel="canonical" href="https://shieldio.cz/3d-modely/">
+<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261125-flow">
+<link rel="stylesheet" href="/assets/css/creative.css">
+<style>
+.models-page .model-status{font-size:.875rem;color:var(--ink-soft);margin:0 0 .5rem}
+.models-page .creative-card h3{margin-top:0}
+.models-page .models-links{display:flex;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body data-i18n-title="models.title">
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+    <div class="nav-links">
+      <nav>
+        <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
+        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
+        <a href="/3d-modely/" aria-current="page" data-i18n="nav.models">3D modely</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<main class="creative-page models-page" id="hlavni-obsah">
+<header class="creative-hero">
+<p class="creative-eyebrow" data-i18n="models.eyebrow">Mechanické díly · 3D tisk</p>
+<h1 data-i18n="models.heading">3D modely Shieldio</h1>
+<p data-i18n="models.intro">Vytiskněte si vlastní držáky a náhradní díly. Připravujeme veřejné modely pro kutily a samostatný mechanický balíček pro uživatele desek Shieldio RED.</p>
+<div class="models-links">
+<a class="btn btn-ghost" href="#verejne" data-i18n="models.public">Veřejné modely</a>
+<a class="btn btn-primary" href="#red-v4" data-i18n="models.red">Mechanický balíček RED V4</a>
+</div>
+</header>
+<section class="creative-section" id="verejne">
+<h2 data-i18n="models.public">Veřejné modely</h2>
+<p data-i18n="models.publicIntro">Samostatné modely pro běžné Arduino projekty plánujeme zveřejnit na Printables. Odkazy doplníme po ověření kompatibility a zveřejnění souborů.</p>
+<div class="creative-grid">
+<article class="creative-card creative-card-body"><p class="model-status" data-i18n="models.pending">Připravujeme</p><h3 data-i18n="models.ultrasonic">Držák ultrazvukového senzoru HC-SR04</h3></article>
+<article class="creative-card creative-card-body"><p class="model-status" data-i18n="models.pending">Připravujeme</p><h3 data-i18n="models.servo">Držák serva SG90</h3></article>
+<article class="creative-card creative-card-body"><p class="model-status" data-i18n="models.pending">Připravujeme</p><h3 data-i18n="models.oled">Držák OLED displeje</h3></article>
+</div>
+<p data-i18n="models.publicLicense">Plánovaná licence veřejných modelů: CC BY-NC 4.0. Rozhodující bude licence uvedená u konkrétního zveřejněného modelu.</p>
+<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>
+</section>
+<section class="creative-section" id="red-v4">
+<h2 data-i18n="models.red">Mechanický balíček RED V4</h2>
+<p data-i18n="models.redIntro">Pro školy a kutily, kteří si chtějí mechanické části vytisknout sami. RED V4 je nyní v pilotním testování. Soubory zatím nejsou veřejně ke stažení.</p>
+<div class="creative-grid">
+<article class="creative-card creative-card-body"><p class="model-status" data-i18n="models.pending">Připravujeme</p><h3 data-i18n="models.frame">Rám · F4–M6–R3</h3><p data-i18n="models.revision">Připravovaná revize rámu; číslo vydání balíčku bude uvedeno až po kontrole všech souborů.</p></article>
+<article class="creative-card creative-card-body"><p class="model-status" data-i18n="models.pending">Připravujeme</p><h3 data-i18n="models.backplate">Zadní deska</h3></article>
+<article class="creative-card creative-card-body"><p class="model-status" data-i18n="models.pending">Připravujeme</p><h3 data-i18n="models.mounts">Držáky součástek</h3></article>
+</div>
+<h3 data-i18n="models.versioning">Kompatibilita a revize</h3>
+<p data-i18n="models.versioningText">Každý vydaný balíček bude uvádět kompatibilní revizi desky, verzi balíčku a revize jednotlivých dílů. Starší kompatibilní vydání plánujeme zachovat.</p>
+<h3 data-i18n="models.license">Přístup a licence</h3>
+<p data-i18n="models.licenseText">Pro mechanický balíček připravujeme samostatnou licenci: tisk a opravy vlastních desek, interní použití ve škole a zákaz veřejného šíření souborů. Přesné podmínky budou součástí vydaného balíčku.</p>
+<div class="models-links">
+<a class="btn btn-primary" href="/index.html#kontakt" data-i18n="models.contact">Zeptat se na DIY a přístup k modelům</a>
+<a class="btn btn-ghost" href="/instructions/baseline/red/sestaveni/" data-i18n="models.assembly">Návod k sestavení RED</a>
+<a class="btn btn-ghost" href="/products/RED.html" data-i18n="models.explore">Poznat Shieldio RED</a>
+</div>
+</section>
+</main>
+<footer class="shieldio-footer">
+  <div class="wrap">
+    <div class="shieldio-footer-main">
+      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+      <nav class="footer-nav" aria-label="Shieldio">
+        <div>
+          <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
+          <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
+          <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+          <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        </div>
+        <div>
+          <a href="/start/" data-i18n="welcome.headingPlain">První spuštění</a>
+          <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
+          <a href="/3d-modely/" data-i18n="nav.models">3D modely</a>
+          <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
+          <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        </div>
+      </nav>
+    </div>
+    <div class="shieldio-footer-end">
+      <span>© 2026 Shieldio</span>
+      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="/assets/js/navbar.js?v=20261125-flow"></script>
+<script src="/assets/js/theme.js"></script>
+<script src="/assets/js/lang.js"></script>
+</body>
+</html>
