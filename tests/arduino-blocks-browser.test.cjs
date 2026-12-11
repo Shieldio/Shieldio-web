@@ -60,6 +60,42 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
    }
   }
   console.log('Layout: Basic/Advanced at 390, 768, 1024, 1366, 1920 and 2560 px; toolbox, adaptive labels and coordinates passed.');
+  // Simulate the changing visibility of footer children without requiring USB.
+  for (const width of [390,768,1366]) {
+    await page.setViewportSize({width,height:900});
+    for (const mode of ['closed','open']) {
+      if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator('#toggleToolsBtn').click();
+      const result = await page.evaluate(()=>{
+        const studio=document.getElementById('programmingStudio');
+        const status=document.getElementById('uploadStatus'), memory=document.getElementById('memoryUsage');
+        const progress=document.getElementById('uploadProgress');
+        const saved={busy:studio.dataset.busy,status:studio.dataset.status,text:status.textContent,memory:memory.hidden,progress:progress.getAttribute('value')};
+        const results=[];
+        try {
+          for(const [phase,visible,value] of [['compiling',false,null],['write',true,'44'],['verify',true,'88']]) {
+            studio.dataset.busy='true';studio.dataset.status=phase;status.textContent=phase;
+            memory.hidden=!visible;
+            if(value===null) progress.removeAttribute('value');else progress.setAttribute('value',value);
+            const nodes=[document.querySelector('.programming-stages'),document.querySelector('.programming-status-line'),progress,memory,document.querySelector('.programming-aux-actions')].filter(n=>n.getClientRects().length);
+            const boxes=nodes.map(n=>n.getBoundingClientRect());
+            const overlaps=boxes.some((a,i)=>boxes.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
+            results.push({phase,overlaps,clipped:boxes.some(b=>b.left < -1 || b.right > innerWidth+1)});
+          }
+          return results;
+        } finally {
+          if(saved.busy===undefined)delete studio.dataset.busy;else studio.dataset.busy=saved.busy;
+          if(saved.status===undefined)delete studio.dataset.status;else studio.dataset.status=saved.status;
+          status.textContent=saved.text;memory.hidden=saved.memory;
+          if(saved.progress===null)progress.removeAttribute('value');else progress.setAttribute('value',saved.progress);
+        }
+      });
+      for(const row of result) {
+        assert.equal(row.overlaps,false,`${width}/${mode}/${row.phase}: footer controls must not overlap`);
+        assert.equal(row.clipped,false,`${width}/${mode}/${row.phase}: footer controls fit viewport`);
+      }
+    }
+  }
+
   await page.setViewportSize({width:1366,height:900});
   if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#toggleToolsBtn').click();
   await page.waitForTimeout(100);
