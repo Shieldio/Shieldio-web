@@ -107,10 +107,10 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const variable=ws.getVariableMap().createVariable('drag_test','');
     const change=Blockly.serialization.blocks.append({type:'math_change',fields:{VAR:{id:variable.getId()}}},ws);
     change.moveBy(90,80);
-    const join=Blockly.serialization.blocks.append({type:'text_join',extraState:{itemCount:2}},ws);
+    const join=Blockly.serialization.blocks.append({type:'shieldio_text_join',extraState:{itemCount:2}},ws);
     join.moveBy(390,190);
     const rect=change.getField('VAR').getSvgRoot().getBoundingClientRect();
-    const input=join.getInput('ADD0').connection;
+    const input=join.getInput('A').connection;
     const point=ws.getParentSvg().createSVGPoint();point.x=input.x;point.y=input.y;
     const target=point.matrixTransform(ws.getCanvas().getScreenCTM());
     return {id:change.id,joinId:join.id,variableId:variable.getId(),
@@ -125,12 +125,23 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.mouse.move(variableFixture.tx,variableFixture.ty,{steps:20});await page.mouse.up();
   const variableResult=await page.evaluate(f=>{
     const ws=Blockly.getMainWorkspace(),source=ws.getBlockById(f.id),join=ws.getBlockById(f.joinId);
-    const getter=join.getInputTargetBlock('ADD0');
+    const getter=join.getInputTargetBlock('A');
     return {type:getter?.type,variable:getter?.getFieldValue('VAR'),pos:source.getRelativeToSurfaceXY()};
   },variableFixture);
   assert.equal(variableResult.type,'variables_get','Dropdown drag creates and connects a variable getter');
   assert.equal(variableResult.variable,variableFixture.variableId);
   assert.deepEqual(variableResult.pos,variableFixture.pos,'Dragging the variable does not move the change block');
+  const joinButtonPoint = name => page.evaluate(({id,name})=>{
+    const b=Blockly.getMainWorkspace().getBlockById(id);
+    const rect=b.getField(name).getSvgRoot().getBoundingClientRect();
+    return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  },{id:variableFixture.joinId,name});
+  for (const [name,count] of [['JOIN_PLUS',3],['JOIN_PLUS',4],['JOIN_MINUS',3]]) {
+    const p=await joinButtonPoint(name);await page.mouse.click(p.x,p.y);
+    await page.waitForFunction(({id,count})=>Blockly.getMainWorkspace().getBlockById(id).itemCount_===count,{id:variableFixture.joinId,count});
+    assert.equal(await page.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).getInputTargetBlock('A').type,variableFixture.joinId),'variables_get');
+  }
+
   for (const nested of [false,true]) for (const index of [0,1,2]) for (const shift of [false,true]) {
    const ids=await page.evaluate(({nested,index})=>{
     const ws=Blockly.getMainWorkspace();ws.clear();
