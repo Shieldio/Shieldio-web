@@ -717,6 +717,7 @@
     const mathOptions = [[L("abs","abs"),"ABS"],[L("odmocnina","sqrt"),"SQRT"],["sin","SIN"],["cos","COS"],["tan","TAN"],["ln","LN"],["log","LOG"],["e^x","EXP"],["10^x","POW10"],[L("dolů","floor"),"FLOOR"],[L("nahoru","ceil"),"CEIL"]];
     return [
       {type:"shieldio_timer",message0:L("časovač (s)","timer (s)"),output:"Number",style:"shieldio_timer"},
+      {type:"shieldio_time_format",message0:L("čas HH:MM:SS z %1 s","time HH:MM:SS from %1 s"),args0:[numInput("SECONDS")],output:"String",inputsInline:true,style:"shieldio_timer",tooltip:L("Převede sekundy na text, např. 3661 → 01:01:01. Hodiny mohou přesáhnout 24. Neúplné sekundy se zaokrouhlí dolů.","Formats seconds as text, e.g. 3661 → 01:01:01. Hours can exceed 24. Fractional seconds are truncated.")},
       {type:"shieldio_timer_reset",message0:L("vynuluj časovač","reset timer"),previousStatement:null,nextStatement:null,style:"shieldio_timer"},
       {type:"arduino_serial_available",message0:L("dostupné bajty na sériové lince","available serial bytes"),output:"Number",style:"shieldio_serial"},
       {type:"arduino_serial_read",message0:L("přečti bajt ze sériové linky","read a serial byte"),output:"Number",style:"shieldio_serial",tooltip:L("Vrátí −1, pokud není nic k přečtení.","Returns −1 if no byte is available.")},
@@ -810,6 +811,12 @@
   };
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_timer = () => ["((unsigned long)(millis() - shieldioTimerStart) / 1000.0f)",arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_time_format = b => {
+    const input = b.getInputTargetBlock("SECONDS");
+    // Avoid fractional floating-point rounding when formatting the built-in timer.
+    const seconds = input?.type === "shieldio_timer" ? "((millis() - shieldioTimerStart) / 1000UL)" : value(b,"SECONDS","0");
+    return [`shieldioFormatTime(${seconds})`,arduino.ORDER_ATOMIC];
+  };
   arduino.forBlock.shieldio_timer_reset = () => "shieldioTimerStart = millis();\n";
   arduino.forBlock.arduino_serial_available = () => ["Serial.available()",arduino.ORDER_ATOMIC];
   arduino.forBlock.arduino_serial_read = () => ["Serial.read()",arduino.ORDER_ATOMIC];
@@ -997,6 +1004,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
   const text = value => ({type:"text",fields:{TEXT:value}});
   const pinA0 = {type:"arduino_pin",fields:{PIN:"A0"}};
   const defaults = {
+    shieldio_time_format:{SECONDS:number(0)},
     shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},
     shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:text(L("Ahoj!", "Hello!"))},
     shieldio_oled_text_at:{X:number(0),Y:number(0)}, shieldio_oled_value_at:{TEXT:text(L("Ahoj!", "Hello!")),X:number(0),Y:number(0)},
@@ -1069,7 +1077,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop","shieldio_wait_seconds","controls_repeat_ext",
       "shieldio_if","shieldio_if_else","controls_whileUntil",...(pro?["shieldio_for"]:[]),
       ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","shieldio_wait"]:[])]));
-    contents.push(category(L("Čas","Time"),palette.timer,["shieldio_timer","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
+    contents.push(category(L("Čas","Time"),palette.timer,["shieldio_timer","shieldio_time_format","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,[
       {kind:"label",text:L("Matematika","Math")},...["ADD","MINUS","MULTIPLY","DIVIDE"].map(OP=>variant("math_arithmetic",{OP})),
       "math_random_int","shieldio_round",...(pro?[variant("math_arithmetic",{OP:"POWER"}),"shieldio_modulo","shieldio_math_function"]:[]),
