@@ -832,6 +832,7 @@ document.addEventListener("DOMContentLoaded", () => {
       buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody") || types.has("shieldio_buzzer_note"),
       timer: types.has("shieldio_timer") || types.has("shieldio_timer_reset"),
       textLetter: types.has("shieldio_text_letter"),
+      timeFormat: types.has("shieldio_time_format"),
       serialAuto: !types.has("arduino_serial_begin") && ["arduino_serial_print","arduino_serial_pair","arduino_serial_available","arduino_serial_read"].some(type=>types.has(type)),
       distance: types.has("shieldio_distance") || types.has("shieldio_distance_valid"),
       display: [...types].some(type => type.startsWith("shieldio_oled_")),
@@ -848,6 +849,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (features.timer) { globals.push("unsigned long shieldioTimerStart = 0;"); setup.push("shieldioTimerStart = millis();"); }
     if (features.serialAuto) setup.push("Serial.begin(9600);");
+    if (features.timeFormat) {
+      includes.push("#include <stdlib.h>");
+      helpers.push(`String shieldioFormatTime(float seconds) {
+  // Reject invalid or out-of-range values before converting to uint32.
+  if (!(seconds >= 0.0f && seconds < 4294967296.0f)) return String("--:--:--");
+  const unsigned long total = (unsigned long)seconds;
+  const unsigned long hours = total / 3600UL;
+  const unsigned int minutes = (total / 60UL) % 60UL;
+  const unsigned int secs = total % 60UL;
+  char out[15];
+  char *p = out;
+  if (hours < 10UL) *p++ = '0';
+  ultoa(hours, p, 10);
+  while (*p) ++p;
+  *p++ = ':';
+  *p++ = '0' + minutes / 10;
+  *p++ = '0' + minutes % 10;
+  *p++ = ':';
+  *p++ = '0' + secs / 10;
+  *p++ = '0' + secs % 10;
+  *p = '\\0';
+  return String(out);
+}`);
+    }
     if (features.textLetter) helpers.push(`String shieldioLetter(const String &text, float index) {
   if (!isfinite(index) || index < 1 || index > text.length()) return String();
   unsigned int i = (unsigned int)index - 1;
