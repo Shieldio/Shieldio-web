@@ -55,7 +55,15 @@ const messages = {
   done: ["Nahráno", "Uploaded"],
   cancelled: ["Zastaveno. Pokud už probíhalo nahrávání, spusť program na desce znovu.", "Stopped. If upload had started, run the program on the board again."],
   noPort: ["Deska nebyla vybraná. Zkus Spustit na desce znovu a vyber její USB port.", "No board selected. Choose Run on board again and select its USB port."],
-  unsupported: ["Pro spuštění na RED otevři editor v Chrome nebo Edge na počítači.", "To run on RED, open the editor in desktop Chrome or Edge."],
+  unsupported: ["USB nahrávání není v tomto prohlížeči dostupné. Editor a kompilace fungují dál.", "USB upload is unavailable in this browser. Editing and compilation remain available."],
+  usbBrowserTitle: ["Tento prohlížeč nepodporuje USB nahrávání.", "This browser does not support USB upload."],
+  usbBrowserHelp: ["Program můžeš dál vytvářet a v pokročilém režimu zkompilovat nebo uložit. Pro nahrání otevři editor v aktuálním Chrome, Edge nebo jiném prohlížeči s Web Serial.", "Keep editing your program, or compile and save it in advanced mode. To upload, use a current Chrome, Edge or another browser with Web Serial."],
+  usbBlockedTitle: ["Přístup k USB portu nebyl povolen.", "Access to the USB port was not granted."],
+  usbBlockedHelp: ["Zkontroluj oprávnění webu k sériovým portům. Na školním počítači může přístup blokovat správce. Potom zkus připojení znovu.", "Check the site's serial port permissions. A school administrator may have blocked access. Then retry the connection."],
+  usbReadyHint: ["USB nahrávání je dostupné. Připoj desku datovým kabelem.", "USB upload is available. Connect the board with a data cable."],
+  usbInsecure: ["USB nahrávání vyžaduje zabezpečenou stránku HTTPS.", "USB upload requires a secure HTTPS page."],
+  usbPermission: ["Přístup k sériovému portu nebyl povolen. Zkontroluj oprávnění a zkus znovu.", "Serial port access was not granted. Check permissions and retry."],
+  usbPortBusy: ["USB port nelze otevřít. Zavři Arduino IDE a ostatní sériové monitory, ověř ovladač a kabel a zkus to znovu.", "Could not open the USB port. Close Arduino IDE and other serial monitors, check the driver and cable, then retry."],
   failure: ["Operace selhala", "Operation failed"],
   compileError: ["Chyba kompilace", "Compilation error"],
   errorsTitle: ["Chyba v programu", "Program error"],
@@ -86,7 +94,12 @@ const messages = {
 };
 const t = key => (messages[key] || messages.failure)[document.documentElement.lang === "en" ? 1 : 0];
 const $ = id => document.getElementById(id);
-const supported = "serial" in navigator && window.isSecureContext;
+const supported = window.isSecureContext && typeof navigator.serial?.requestPort === "function";
+function usbErrorKey(error) {
+  if (["SecurityError", "NotAllowedError"].includes(error?.name)) return "usbPermission";
+  if (["NetworkError", "InvalidStateError"].includes(error?.name)) return "usbPortBusy";
+  return null;
+}
 let selectedPort = null, busy = false, cached = null, worker = null, controller = null, disconnected = false;
 let libraries = [], expanded = false, toolsOpen = false, importedProject = false, uploadRequested = false;
 let statusKey = "ready", statusError = false, statusPercent = null;
@@ -532,8 +545,13 @@ function paint() {
   $("connectBoardBtn").textContent = t(selectedPort ? "disconnect" : "connect");
   $("boardConnection").textContent = t(selectedPort ? "usbSelected" : supported ? "usbIdle" : "usbUnavailable");
   $("boardConnection").dataset.connected = String(Boolean(selectedPort));
-  $("usbCompatibility").hidden = supported;
-  $("uploadBtn").setAttribute("aria-describedby",supported ? "uploadStatus" : "usbCompatibility uploadStatus");
+  const blocked = statusKey === "usbPermission";
+  const compatibility = $("usbCompatibility");
+  compatibility.hidden = supported && !blocked;
+  compatibility.querySelector("strong").textContent = t(blocked ? "usbBlockedTitle" : !window.isSecureContext ? "usbInsecure" : "usbBrowserTitle");
+  compatibility.querySelector("p").textContent = t(blocked ? "usbBlockedHelp" : "usbBrowserHelp");
+  $("uploadBtn").title = t(supported ? "usbReadyHint" : "unsupported");
+  $("uploadBtn").setAttribute("aria-describedby",compatibility.hidden ? "uploadStatus" : "usbCompatibility uploadStatus");
   $("focusEditorBtn").textContent = t(expanded ? "unfocus" : "focus");
   paintProject();
   renderCompilerErrors();
@@ -784,7 +802,7 @@ async function toggleBoardConnection() {
   try { await selectPort(); }
   catch (error) {
     if (error.name === "NotFoundError") status("noPort");
-    else { analytics?.diagnostic(error, "connect"); showError(error); }
+    else { try { analytics?.diagnostic(error, "connect"); } catch {} showError(error, "connect"); }
   }
   finally { setBusy(false); controller = null; }
 }
@@ -846,7 +864,7 @@ function showError(error, stage) {
   if (stage === "compile") clearMemory();
   const log=[error.message,error.details].filter(Boolean).join("\n");
   const diagnostics=parseCompilerDiagnostics(log,lastCompile?.source||source());
-  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : messages[error.message] ? error.message : diagnostics.length ? "compileError" : "failure";
+  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : diagnostics.length ? "compileError" : "failure");
   failedBuild=key==="cancelled" || stage!=="compile" ? null : {source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
   status(key, key !== "cancelled");
   const details = error.details || (messages[error.message] ? "" : (error.message || String(error)));
