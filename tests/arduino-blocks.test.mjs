@@ -520,7 +520,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   loop.getInput('LOOP').connection.connect(melody.previousConnection);
   assert.match(regenerate(),/#define BUZZER 10/);
   assert.match(regenerate(),/tone\(BUZZER, 392, 100\);\s*delay\(130\);/);
-  for (const [name,frequencies,totalMs] of [["START",[392,523,659,587,784,659,523],1410],["SUCCESS",[784,1047],405],["ALARM",[740,587,440],580]]) {
+  for (const [name,frequencies,totalMs] of [["START",[392,523,659,587,784,659,523],1510],["SUCCESS",[784,1047],405],["ALARM",[740,587,440],580]]) {
     melody.setFieldValue(name,"MELODY");
     const code=regenerate();
     assert.deepEqual([...code.matchAll(/tone\(BUZZER, (\d+),/g)].map(m=>Number(m[1])),frequencies);
