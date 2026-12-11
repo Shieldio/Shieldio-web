@@ -146,10 +146,11 @@
 
   // Preset melodies are fixed, short and safe to compile without extra libraries.
   const melodies = {
-    // Original monophonic motifs: a spacious boot arpeggio, a resolved success
-    // phrase, and a distinct two-part warning. Third entry is the optional rest.
-    START: [[262,180,25],[392,160,20],[523,180,20],[659,220,20],[784,260,50],[659,180,20],[880,220,20],[1047,700,120]],
-    SUCCESS: [[392,130,20],[523,150,20],[659,180,25],[784,220,40],[659,150,20],[880,200,20],[1047,480,100]],
+    // Original monophonic cues: a rhythmic call-and-answer brand motif,
+    // a brief high two-note confirmation, and a descending warning.
+    // Third entry is the optional rest in milliseconds.
+    START: [[392,100,30],[523,100,30],[659,240,100],[587,100,30],[784,160,40],[659,100,30],[523,380,70]],
+    SUCCESS: [[784,90,25],[1047,240,50]],
     ALARM: [[740,120,35],[587,130,35],[440,230,30]],
     ODE: [[330,220],[330,220],[349,220],[392,220],[392,220],[349,220],[330,220],[294,220],[262,220],[262,220],[294,220],[330,220],[330,330],[294,110],[294,440]],
   };
