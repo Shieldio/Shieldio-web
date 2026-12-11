@@ -744,3 +744,16 @@
 :root[data-theme="dark"] .programming-page #blocklyDiv pattern[id^="blocklyGridPattern"] > line {
   stroke: #30343b !important;
 }
+
+/* Keep editor gestures local; the top controls remain available if the
+   workspace's own content must scroll on short displays. */
+.programming-page #blocklyDiv,
+.programming-page #blocklyDiv :is(.blocklyToolboxDiv,.blocklyToolbox) {
+  overscroll-behavior: contain;
+}
+.programming-page .programming-studio .programming-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface);
+}
