@@ -738,8 +738,8 @@
     init() {
       this.itemCount_ = 0;
       this.appendDummyInput("JOIN_BUTTONS")
-        .appendField(joinButton("+", L("Přidat vstup","Add input"), () => this.resizeJoin_(1)), "JOIN_PLUS")
-        .appendField(joinButton("-", L("Odebrat poslední vstup","Remove last input"), () => this.resizeJoin_(-1)), "JOIN_MINUS");
+        .appendField(joinButton("-", L("Odebrat poslední vstup","Remove last input"), () => this.resizeJoin_(-1)), "JOIN_MINUS")
+        .appendField(joinButton("+", L("Přidat vstup","Add input"), () => this.resizeJoin_(1)), "JOIN_PLUS");
       this.updateJoinShape_(2);
       this.setInputsInline(true);
       this.setOutput(true,"String");
