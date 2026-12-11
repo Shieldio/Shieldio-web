@@ -58,6 +58,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     inlineLiteral.dispose();
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_text'));
     assert.ok(items('Čas').some(b=>b.type==='shieldio_timer_reset'));
+    assert.ok(items('Čas').some(b=>b.type==='shieldio_time_format'));
     assert.ok(items('Operátory').some(b=>b.type==='shieldio_text_join'));
     assert.ok(!items('Operátory').some(b=>b.type==='math_number'||b.text==='Konstanty'),'Basic has no standalone constants');
     assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
@@ -70,6 +71,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
     assert.deepEqual(Array.from(pro.slice(0,4),c=>c.name),['Události','Řízení','Proměnné','Operátory']);
     assert.ok(pro.some(c=>c.name==='Pole'));
+    assert.ok(pro.find(c=>c.name==='Čas').contents.some(b=>b.type==='shieldio_time_format'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='logic_boolean'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='math_number'),'Pro retains standalone numeric constants');
     for (const btn of ['BUTTON1','BUTTON2']) {
@@ -536,6 +538,17 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   timerDisplay.getInput('TEXT').connection.connect(timer.outputConnection);
   assert.match(regenerate(),/unsigned long shieldioTimerStart = 0;/);
   assert.match(regenerate(),/millis\(\) - shieldioTimerStart/);
+  const timeFormat=make('shieldio_time_format');
+  assert.deepEqual(Array.from(timeFormat.outputConnection.getCheck()),['String']);
+  assert.deepEqual(Array.from(timeFormat.getInput('SECONDS').connection.getCheck()),['Number']);
+  timeFormat.getInputTargetBlock('SECONDS').setFieldValue(3661,'NUM');
+  timerDisplay.getInput('TEXT').connection.connect(timeFormat.outputConnection);
+  assert.match(regenerate(),/shieldioFormatTime\(3661\)/);
+  assert.match(regenerate(),/const unsigned long hours = total \/ 3600UL;/);
+  assert.match(regenerate(),/const unsigned int minutes = \(total \/ 60UL\) % 60UL;/);
+  timeFormat.getInput('SECONDS').connection.connect(timer.outputConnection);
+  assert.match(regenerate(),/shieldioFormatTime\(\(\(millis\(\) - shieldioTimerStart\) \/ 1000UL\)\)/);
+  fixtures.formattedTime=regenerate();
   const join=make('shieldio_text_join');
   timerDisplay.getInput('TEXT').connection.connect(join.outputConnection);
   assert.match(regenerate(),/String\("Ahoj "\) \+ String\("Shieldio"\)/);
