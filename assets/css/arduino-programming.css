@@ -757,3 +757,87 @@
   z-index: 6;
   background: var(--surface);
 }
+
+
+/* Upload status: explicit grid positions avoid auto-placement collisions when
+   stages, memory and progress appear at different times during a build. */
+.programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-status {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 38%) minmax(0, max-content);
+  grid-template-rows: minmax(18px, auto) minmax(20px, auto) 8px auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
+}
+.programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-stages {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px 12px;
+}
+.programming-page .programming-studio:not([data-busy="true"]) .programming-stages {
+  visibility: hidden;
+}
+.programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-status-line {
+  grid-column: 1;
+  grid-row: 2;
+}
+.programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) #uploadProgress {
+  grid-column: 1;
+  grid-row: 3;
+}
+.programming-page .programming-studio:not([data-busy="true"]) #uploadProgress[value="0"],
+.programming-page #programmingStudio[data-status="error"]:not([data-busy="true"]) #uploadProgress {
+  display: block;
+  visibility: hidden;
+}
+.programming-page #programmingStudio:is([data-tools="closed"],[data-tools="open"]) .programming-memory {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  gap: 12px;
+}
+.programming-page .programming-memory-item { min-width: 0; }
+.programming-page .programming-memory-heading { flex-wrap: wrap; gap: 2px 6px; }
+.programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-aux-actions {
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  max-width: 240px;
+  align-self: center;
+}
+.programming-page .programming-status .programming-errors { grid-row: 4; min-width: 0; }
+.programming-page .programming-status .programming-aux-button { max-width: 100%; white-space: normal; }
+.programming-page .programming-studio .programming-toolbar,
+.programming-page .programming-studio .programming-workspace,
+.programming-page .programming-studio .programming-run { min-width: 0; }
+@media (max-width: 1000px) {
+  .programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-status {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+    grid-template-rows: minmax(18px, auto) minmax(20px, auto) 8px auto auto;
+  }
+  .programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-aux-actions {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    max-width: none;
+  }
+  .programming-page .programming-status .programming-errors { grid-row: 5; }
+}
+@media (max-width: 700px) {
+  .programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-status {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(18px, auto) minmax(20px, auto) 8px auto auto auto;
+  }
+  .programming-page #programmingStudio:is([data-tools="closed"],[data-tools="open"]) .programming-memory {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .programming-page .programming-studio:is([data-tools="closed"],[data-tools="open"]) .programming-aux-actions {
+    grid-row: 5;
+  }
+  .programming-page .programming-status .programming-errors { grid-row: 6; }
+}
