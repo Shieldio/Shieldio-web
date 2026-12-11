@@ -519,12 +519,12 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const melody=make('shieldio_buzzer_melody');
   loop.getInput('LOOP').connection.connect(melody.previousConnection);
   assert.match(regenerate(),/#define BUZZER 10/);
-  assert.match(regenerate(),/tone\(BUZZER, 262, 180\);\s*delay\(205\);/);
-  for (const [name,count,minMs] of [["START",8,2200],["SUCCESS",7,1500],["ALARM",3,550]]) {
+  assert.match(regenerate(),/tone\(BUZZER, 392, 100\);\s*delay\(130\);/);
+  for (const [name,frequencies,totalMs] of [["START",[392,523,659,587,784,659,523],1410],["SUCCESS",[784,1047],405],["ALARM",[740,587,440],580]]) {
     melody.setFieldValue(name,"MELODY");
     const code=regenerate();
-    assert.equal((code.match(/tone\(BUZZER,/g)||[]).length,count);
-    assert.ok([...code.matchAll(/delay\((\d+)\);/g)].reduce((sum,m)=>sum+Number(m[1]),0)>=minMs);
+    assert.deepEqual([...code.matchAll(/tone\(BUZZER, (\d+),/g)].map(m=>Number(m[1])),frequencies);
+    assert.equal([...code.matchAll(/delay\((\d+)\);/g)].reduce((sum,m)=>sum+Number(m[1]),0),totalMs);
   }
   assert.match(regenerate(),/noTone\(BUZZER\);/);
   melody.setFieldValue('ODE','MELODY');
