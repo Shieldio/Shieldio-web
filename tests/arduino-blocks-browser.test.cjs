@@ -100,6 +100,37 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
   await controlCategory.click();
   assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),false,'Clicking the same category closes it');
+  // Drag from the variable name (not only the adjacent handle), while a click
+  // still opens its native dropdown. The source change block must not move.
+  const variableFixture=await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace();ws.clear();
+    const variable=ws.getVariableMap().createVariable('drag_test','');
+    const change=Blockly.serialization.blocks.append({type:'math_change',fields:{VAR:{id:variable.getId()}}},ws);
+    change.moveBy(90,80);
+    const join=Blockly.serialization.blocks.append({type:'text_join',extraState:{itemCount:2}},ws);
+    join.moveBy(390,190);
+    const rect=change.getField('VAR').getSvgRoot().getBoundingClientRect();
+    const input=join.getInput('ADD0').connection;
+    const point=ws.getParentSvg().createSVGPoint();point.x=input.x;point.y=input.y;
+    const target=point.matrixTransform(ws.getCanvas().getScreenCTM());
+    return {id:change.id,joinId:join.id,variableId:variable.getId(),
+      x:rect.left+rect.width/2,y:rect.top+rect.height/2,
+      tx:target.x+12*ws.scale,ty:target.y+12*ws.scale,
+      pos:change.getRelativeToSurfaceXY()};
+  });
+  await page.mouse.click(variableFixture.x,variableFixture.y);
+  await page.waitForFunction(()=>Blockly.DropDownDiv.isVisible());
+  await page.keyboard.press('Escape');
+  await page.mouse.move(variableFixture.x,variableFixture.y);await page.mouse.down();
+  await page.mouse.move(variableFixture.tx,variableFixture.ty,{steps:20});await page.mouse.up();
+  const variableResult=await page.evaluate(f=>{
+    const ws=Blockly.getMainWorkspace(),source=ws.getBlockById(f.id),join=ws.getBlockById(f.joinId);
+    const getter=join.getInputTargetBlock('ADD0');
+    return {type:getter?.type,variable:getter?.getFieldValue('VAR'),pos:source.getRelativeToSurfaceXY()};
+  },variableFixture);
+  assert.equal(variableResult.type,'variables_get','Dropdown drag creates and connects a variable getter');
+  assert.equal(variableResult.variable,variableFixture.variableId);
+  assert.deepEqual(variableResult.pos,variableFixture.pos,'Dragging the variable does not move the change block');
   for (const nested of [false,true]) for (const index of [0,1,2]) for (const shift of [false,true]) {
    const ids=await page.evaluate(({nested,index})=>{
     const ws=Blockly.getMainWorkspace();ws.clear();
