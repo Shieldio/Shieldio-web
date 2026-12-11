@@ -123,12 +123,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // the toolbox's automatic dismissal; native click-to-insert, drag creation,
   // popup dismissal and the reserved workspace metrics still use autoClose.
   // Clicking the selected category again (or selecting another) remains native.
-  const categoryToolbox = workspace.getToolbox();
-  const nativeToolboxAutoHide = categoryToolbox.autoHide.bind(categoryToolbox);
-  categoryToolbox.autoHide = () => nativeToolboxAutoHide(true);
-  const categoryFlyout = workspace.getFlyout();
-  const nativeFlyoutAutoHide = categoryFlyout.autoHide.bind(categoryFlyout);
-  categoryFlyout.autoHide = () => nativeFlyoutAutoHide(true);
+  for (const component of [workspace.getToolbox?.(), workspace.getFlyout?.()]) {
+    if (!component?.autoHide) continue;
+    const nativeAutoHide = component.autoHide.bind(component);
+    component.autoHide = () => nativeAutoHide(true);
+  }
 
   // A real modal replaces Blockly's native prompt.
   const variableDialog = document.getElementById("variableDialog");
