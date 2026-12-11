@@ -126,6 +126,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const categoryToolbox = workspace.getToolbox();
   const nativeToolboxAutoHide = categoryToolbox.autoHide.bind(categoryToolbox);
   categoryToolbox.autoHide = () => nativeToolboxAutoHide(true);
+  const categoryFlyout = workspace.getFlyout();
+  const nativeFlyoutAutoHide = categoryFlyout.autoHide.bind(categoryFlyout);
+  categoryFlyout.autoHide = () => nativeFlyoutAutoHide(true);
 
   // A real modal replaces Blockly's native prompt.
   const variableDialog = document.getElementById("variableDialog");
@@ -151,7 +154,8 @@ document.addEventListener("DOMContentLoaded", () => {
     variableDialog.addEventListener("close",()=>{const cb=variableCallback;variableCallback=null;cb?.(null);});
   }
 
-  // Pull a getter from a dedicated handle without moving the original setter.
+  // Pull a getter from the variable dropdown or handle without moving the original setter.
+  // A short click on the dropdown still opens the native variable menu.
   let variableDrag = null;
   const workspacePoint = event => {
     const matrix = workspace.getCanvas().getScreenCTM();
@@ -163,10 +167,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if(event.button!==0 || !workspace.getCanvas || variableDrag) return;
     const root=event.target.closest?.("[data-id]");
     const owner=root && workspace.getBlockById(root.getAttribute("data-id"));
-    const handle=owner?.getField("SHIELDIO_VARIABLE_HANDLE")?.getSvgRoot?.();
-    if(!handle?.contains(event.target) || owner.isInFlyout) return;
+    if(!owner || owner.isInFlyout || !["variables_set","math_change"].includes(owner.type)) return;
+    const field=owner.getField("VAR");
+    const handle=owner.getField("SHIELDIO_VARIABLE_HANDLE")?.getSvgRoot?.();
+    const fromDropdown=field?.getSvgRoot?.()?.contains(event.target);
+    if(!fromDropdown && !handle?.contains(event.target)) return;
+    if(!field?.getValue()) return;
     event.preventDefault();event.stopImmediatePropagation();
-    variableDrag={id:event.pointerId,owner,startX:event.clientX,startY:event.clientY,block:null};
+    variableDrag={id:event.pointerId,owner,field,fromDropdown,startX:event.clientX,startY:event.clientY,block:null};
     Blockly.Tooltip.hide();
   },true);
   document.addEventListener("pointermove",event=>{
@@ -184,7 +192,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const d=variableDrag;if(!d || d.id!==event.pointerId)return;
     variableDrag=null;
     event.preventDefault();event.stopImmediatePropagation();
-    if(!d.block)return;
+    if(!d.block){
+      if(!cancel && d.fromDropdown && Math.hypot(event.clientX-d.startX,event.clientY-d.startY)<5 && !d.owner.isDisposed?.()) {
+        workspace.hideChaff(true);
+        d.field.showEditor(event);
+      }
+      return;
+    }
     try {
       if(cancel){d.block.dispose(false);return;}
       const connection=d.block.outputConnection;
