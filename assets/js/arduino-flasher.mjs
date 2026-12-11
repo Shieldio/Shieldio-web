@@ -142,9 +142,28 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
     }
     for (let offset = 0; offset < image.length; offset += PAGE) {
       const word = offset / 2;
-      await command([0x55, word & 255, word >> 8]);
-      const actual = await command([0x74, 0, PAGE, 0x46], PAGE);
-      if (actual.some((byte, index) => byte !== image[offset + index])) throw new Error("VERIFY_FAILED");
+      // Re-read a mismatching page once, in the same bootloader session.
+      // Never reflash or treat a failed comparison as successful.
+      let mismatch = -1, actual;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          await command([0x55, word & 255, word >> 8]);
+          actual = await command([0x74, 0, PAGE, 0x46], PAGE);
+        } catch (error) {
+          if (signal?.aborted || error.message === "SERIAL_DISCONNECTED" || error.message === "CANCELLED") throw error;
+          const unconfirmed = new Error("VERIFY_UNCONFIRMED");
+          unconfirmed.details = `Readback at 0x${offset.toString(16).padStart(4, "0")}: ${error.message}`;
+          throw unconfirmed;
+        }
+        mismatch = actual.findIndex((byte, index) => byte !== image[offset + index]);
+        if (mismatch === -1) break;
+      }
+      if (mismatch !== -1) {
+        const error = new Error("VERIFY_FAILED");
+        const hexByte = n => n.toString(16).padStart(2, "0");
+        error.details = `Flash 0x${(offset + mismatch).toString(16).padStart(4, "0")}: expected 0x${hexByte(image[offset + mismatch])}, read 0x${hexByte(actual[mismatch])}`;
+        throw error;
+      }
       onProgress("verify", Math.round((offset + PAGE) / image.length * 100));
     }
     await command([0x51]);
