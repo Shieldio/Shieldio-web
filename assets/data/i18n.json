@@ -7294,5 +7294,117 @@
   "programming.variableConfirm": {
     "cs": "Potvrdit",
     "en": "Confirm"
+  },
+  "nav.models": {
+    "cs": "3D modely",
+    "en": "3D models"
+  },
+  "models.title": {
+    "cs": "3D modely a náhradní díly | Shieldio",
+    "en": "3D models and spare parts | Shieldio"
+  },
+  "models.eyebrow": {
+    "cs": "Mechanické díly · 3D tisk",
+    "en": "Mechanical parts · 3D printing"
+  },
+  "models.heading": {
+    "cs": "3D modely Shieldio",
+    "en": "Shieldio 3D models"
+  },
+  "models.intro": {
+    "cs": "Vytiskněte si vlastní držáky a náhradní díly. Připravujeme veřejné modely pro kutily a samostatný mechanický balíček pro uživatele desek Shieldio RED.",
+    "en": "Print your own mounts and spare parts. We are preparing public models for makers and a separate mechanical package for Shieldio RED users."
+  },
+  "models.public": {
+    "cs": "Veřejné modely",
+    "en": "Public models"
+  },
+  "models.publicIntro": {
+    "cs": "Samostatné modely pro běžné Arduino projekty plánujeme zveřejnit na Printables. Odkazy doplníme po ověření kompatibility a zveřejnění souborů.",
+    "en": "We plan to publish standalone models for common Arduino projects on Printables. Links will be added after compatibility checks and publication."
+  },
+  "models.pending": {
+    "cs": "Připravujeme",
+    "en": "In preparation"
+  },
+  "models.ultrasonic": {
+    "cs": "Držák ultrazvukového senzoru HC-SR04",
+    "en": "HC-SR04 ultrasonic sensor mount"
+  },
+  "models.servo": {
+    "cs": "Držák serva SG90",
+    "en": "SG90 servo mount"
+  },
+  "models.oled": {
+    "cs": "Držák OLED displeje",
+    "en": "OLED display mount"
+  },
+  "models.publicLicense": {
+    "cs": "Plánovaná licence veřejných modelů: CC BY-NC 4.0. Rozhodující bude licence uvedená u konkrétního zveřejněného modelu.",
+    "en": "Planned public-model license: CC BY-NC 4.0. The license listed on each published model will govern its use."
+  },
+  "models.red": {
+    "cs": "Mechanický balíček RED V4",
+    "en": "RED V4 mechanical package"
+  },
+  "models.redIntro": {
+    "cs": "Pro školy a kutily, kteří si chtějí mechanické části vytisknout sami. RED V4 je nyní v pilotním testování. Soubory zatím nejsou veřejně ke stažení.",
+    "en": "For schools and makers who want to print the mechanical parts themselves. RED V4 is currently in pilot testing. Files are not yet publicly downloadable."
+  },
+  "models.frame": {
+    "cs": "Rám · F4–M6–R3",
+    "en": "Frame · F4–M6–R3"
+  },
+  "models.backplate": {
+    "cs": "Zadní deska",
+    "en": "Backplate"
+  },
+  "models.mounts": {
+    "cs": "Držáky součástek",
+    "en": "Component mounts"
+  },
+  "models.revision": {
+    "cs": "Připravovaná revize rámu; číslo vydání balíčku bude uvedeno až po kontrole všech souborů.",
+    "en": "Planned frame revision; the package release number will be assigned after all files have been checked."
+  },
+  "models.license": {
+    "cs": "Přístup a licence",
+    "en": "Access and license"
+  },
+  "models.licenseText": {
+    "cs": "Pro mechanický balíček připravujeme samostatnou licenci: tisk a opravy vlastních desek, interní použití ve škole a zákaz veřejného šíření souborů. Přesné podmínky budou součástí vydaného balíčku.",
+    "en": "We are preparing a separate license for the mechanical package: printing and repair of your own boards, internal school use, and no public redistribution of files. The exact terms will accompany the released package."
+  },
+  "models.contact": {
+    "cs": "Zeptat se na DIY a přístup k modelům",
+    "en": "Ask about DIY and model access"
+  },
+  "models.explore": {
+    "cs": "Poznat Shieldio RED",
+    "en": "Explore Shieldio RED"
+  },
+  "models.assembly": {
+    "cs": "Návod k sestavení RED",
+    "en": "RED assembly guide"
+  },
+  "models.versioning": {
+    "cs": "Kompatibilita a revize",
+    "en": "Compatibility and revisions"
+  },
+  "models.versioningText": {
+    "cs": "Každý vydaný balíček bude uvádět kompatibilní revizi desky, verzi balíčku a revize jednotlivých dílů. Starší kompatibilní vydání plánujeme zachovat.",
+    "en": "Each released package will list the compatible board revision, package version, and individual part revisions. We plan to retain older compatible releases."
+  },
+  "models.homeLink": {
+    "cs": "3D modely a vlastní tisk",
+    "en": "3D models and self-printing"
+  },
+  "models.teacherHeading": {
+    "cs": "Máte ve škole 3D tiskárnu?",
+    "en": "Does your school have a 3D printer?"
+  },
+  "models.teacherText": {
+    "cs": "Připravujeme možnost vlastního tisku mechanických dílů RED. Podívejte se na plánované modely a podmínky přístupu.",
+    "en": "We are preparing the option to print RED mechanical parts in-house. See the planned models and access information."
   }
 }
