@@ -63,6 +63,18 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.setViewportSize({width:1366,height:900});
   if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#toggleToolsBtn').click();
   await page.waitForTimeout(100);
+  // Wheel over the block workspace pans without moving the surrounding page.
+  const wheelStart=await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace(),rect=document.getElementById('blocklyDiv').getBoundingClientRect();
+    const toolbar=document.querySelector('.programming-toolbar').getBoundingClientRect();
+    return {x:rect.right-100,y:rect.top+rect.height*.5,scrollY:ws.scrollY,scale:ws.scale,pageY:window.scrollY,toolbarY:toolbar.top};
+  });
+  await page.mouse.move(wheelStart.x,wheelStart.y);
+  await page.mouse.wheel(0,180);
+  await page.waitForFunction(y=>Blockly.getMainWorkspace().scrollY!==y,wheelStart.scrollY);
+  const wheelEnd=await page.evaluate(()=>({pageY:window.scrollY,scale:Blockly.getMainWorkspace().scale,toolbarY:document.querySelector('.programming-toolbar').getBoundingClientRect().top}));
+  assert.deepEqual(wheelEnd,{pageY:wheelStart.pageY,scale:wheelStart.scale,toolbarY:wheelStart.toolbarY},'Wheel keeps page and toolbar still and pans without zoom');
+  await page.mouse.wheel(0,-180);
   // Editing a palette dropdown must not add a program block or close the category.
   await page.locator('.blocklyToolboxCategory').filter({hasText:/^Operátory$/}).click();
   const paletteDropdown=await page.evaluate(()=>{
