@@ -3,7 +3,7 @@ import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plo
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
-import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=20261206-usb-recovery";
+import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=20261211-verify-layout";
 
 const messages = {
   serialSimpleConnect: ["Připojit monitor", "Connect monitor"],
@@ -77,7 +77,8 @@ const messages = {
   SERIAL_TIMEOUT: ["Deska přestala odpovídat. Zkontroluj kabel a nastavení bootloaderu a nahraj program znovu.", "The board stopped responding. Check the cable and bootloader setting, then upload again."],
   SERIAL_DISCONNECTED: ["USB deska byla odpojena. Připoj ji a vyber znovu.", "The USB board was disconnected. Reconnect and select it again."],
   WRONG_CHIP: ["Vybraná deska nemá ATmega328P. Tento editor podporuje klasické Uno R3, Nano a Shieldio RED.", "The selected board is not an ATmega328P. This editor supports classic Uno R3, Nano and Shieldio RED."],
-  VERIFY_FAILED: ["Ověření zápisu selhalo. Program není potvrzený jako správně nahraný. Zkontroluj kabel a zkus nahrávání znovu.", "Flash verification failed. The upload is not confirmed. Check the cable and try uploading again."],
+  VERIFY_FAILED: ["Při opakovaném ověření se obsah paměti neshoduje s programem. Nahraj program znovu. Podrobnosti jsou v technickém logu.", "Repeated verification found a flash mismatch. Upload again. See the technical log."],
+  VERIFY_UNCONFIRMED: ["Zápis proběhl, ale obsah paměti se nepodařilo ověřit. Program může běžet. Zkus nahrávání znovu.", "Writing completed, but flash could not be verified. The program may run. Try uploading again."],
   STK_RESPONSE: ["Neočekávaná odpověď bootloaderu. Zkontroluj typ desky a bootloader.", "Unexpected bootloader response. Check your board and bootloader setting."],
   usbIdle: ["USB / deska není vybraná", "USB / no board selected"],
   usbSelected: ["USB / deska vybraná", "USB / board selected"],
@@ -840,17 +841,18 @@ async function compile(signal, { reuseCached, onBuild }) {
   status("compiled");
   return result;
 }
-function showError(error) {
-  clearMemory();
+function showError(error, stage) {
+  // Upload errors do not invalidate the successful compilation or its memory figures.
+  if (stage === "compile") clearMemory();
   const log=[error.message,error.details].filter(Boolean).join("\n");
   const diagnostics=parseCompilerDiagnostics(log,lastCompile?.source||source());
   const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : messages[error.message] ? error.message : diagnostics.length ? "compileError" : "failure";
-  failedBuild=key==="cancelled"?null:{source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
+  failedBuild=key==="cancelled" || stage!=="compile" ? null : {source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
   status(key, key !== "cancelled");
   const details = error.details || (messages[error.message] ? "" : (error.message || String(error)));
   $("compilerLog").textContent = details;
   $("compilerDetails").hidden = !details;
-  $("compilerDetails").open = Boolean(details) && !diagnostics.length;
+  $("compilerDetails").open = stage === "compile" && Boolean(details) && !diagnostics.length;
 }
 async function run(upload) {
   if (busy || (upload && (serialChanging || serialSending || !supported))) return;
@@ -935,10 +937,10 @@ async function run(upload) {
       } else attempt?.failed(failure, stage);
     } catch {}
     // A disconnected or stalled USB session is no longer safe to reuse.
-    if (upload && (disconnected || controller.signal.aborted || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED")) {
+    if (upload && (disconnected || controller.signal.aborted || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
       selectedPort = null;
     }
-    showError(controller.signal.aborted && !disconnected ? failure : error);
+    showError(controller.signal.aborted && !disconnected ? failure : error, stage);
   } finally {
     try {
       try { attempt?.finish(); } catch {}
