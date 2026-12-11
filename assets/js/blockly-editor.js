@@ -119,6 +119,39 @@ document.addEventListener("DOMContentLoaded", () => {
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
 
+  // Native Blockly handles wheel panning and Ctrl/Cmd+wheel zoom on its SVG.
+  // Catch wheel events on surrounding editor surfaces too, so the browser
+  // cannot scroll the page away from the editor's toolbar.
+  container.addEventListener("wheel", event => {
+    if (event.defaultPrevented) return;
+    if (event.target.closest?.("textarea, input, select, [contenteditable=true]")) return;
+    const toolbox = event.target.closest?.(".blocklyToolboxDiv, .blocklyToolbox");
+    if (toolbox) {
+      // Preserve the category list's own scroll and prevent scroll chaining.
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? toolbox.clientHeight : 1;
+      toolbox.scrollTop += event.deltaY * unit;
+      event.preventDefault();
+      return;
+    }
+    if (event.target.closest?.(".blocklyFlyout")) {
+      event.preventDefault();
+      return;
+    }
+    if (typeof workspace.scroll !== "function") return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? container.clientHeight : 1;
+    const dx = event.deltaX * unit, dy = event.deltaY * unit;
+    if (event.ctrlKey || event.metaKey) {
+      const point = workspace.getParentSvg().createSVGPoint();
+      point.x = event.clientX; point.y = event.clientY;
+      const local = point.matrixTransform(workspace.getParentSvg().getScreenCTM().inverse());
+      workspace.zoom(local.x, local.y, -dy / 50);
+    } else {
+      workspace.scroll(workspace.scrollX - (event.shiftKey && !dx ? dy : dx),
+        workspace.scrollY - (event.shiftKey && !dx ? 0 : dy));
+    }
+    event.preventDefault();
+  }, {passive:false});
+
   // Keep the selected category open while assembling a program. Suppress only
   // the toolbox's automatic dismissal; native click-to-insert, drag creation,
   // popup dismissal and the reserved workspace metrics still use autoClose.
