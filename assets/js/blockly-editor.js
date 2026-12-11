@@ -119,6 +119,14 @@ document.addEventListener("DOMContentLoaded", () => {
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
 
+  // Keep the selected category open while assembling a program. Suppress only
+  // the toolbox's automatic dismissal; native click-to-insert, drag creation,
+  // popup dismissal and the reserved workspace metrics still use autoClose.
+  // Clicking the selected category again (or selecting another) remains native.
+  const categoryToolbox = workspace.getToolbox();
+  const nativeToolboxAutoHide = categoryToolbox.autoHide.bind(categoryToolbox);
+  categoryToolbox.autoHide = () => nativeToolboxAutoHide(true);
+
   // A real modal replaces Blockly's native prompt.
   const variableDialog = document.getElementById("variableDialog");
   const variableForm = document.getElementById("variableForm");
