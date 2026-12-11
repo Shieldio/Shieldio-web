@@ -76,6 +76,30 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).length),paletteDropdown.count,'Dropdown does not insert a block');
   await page.keyboard.press('Escape');
   await page.evaluate(()=>Blockly.getMainWorkspace().getToolbox().clearSelection());
+  // Keep the same category open for repeated insertions by click and drag.
+  const controlCategory=page.locator('.blocklyToolboxCategory').filter({hasText:/^Řízení$/});
+  await controlCategory.click();
+  const paletteBlock=()=>page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace(),fly=ws.getFlyout();
+    const block=fly.getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0];
+    const rect=block.getSvgRoot().getBoundingClientRect();
+    const div=document.getElementById('blocklyDiv').getBoundingClientRect(),m=ws.getMetrics();
+    return {x:rect.left+10,y:rect.top+rect.height/2,
+      targetX:div.left+m.absoluteLeft+m.viewWidth*.65,targetY:div.top+m.absoluteTop+m.viewHeight*.65,
+      count:ws.getBlocksByType('shieldio_wait_seconds',false).length};
+  });
+  for (const method of ['click','drag','drag']) {
+    const p=await paletteBlock();
+    if(method==='click') await page.mouse.click(p.x,p.y);
+    else {
+      await page.mouse.move(p.x,p.y);await page.mouse.down();
+      await page.mouse.move(p.targetX,p.targetY,{steps:20});await page.mouse.up();
+    }
+    await page.waitForFunction(count=>Blockly.getMainWorkspace().getBlocksByType('shieldio_wait_seconds',false).length===count+1,p.count);
+    assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),true,'Repeated insertion keeps the category open');
+  }
+  await controlCategory.click();
+  assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),false,'Clicking the same category closes it');
   for (const nested of [false,true]) for (const index of [0,1,2]) for (const shift of [false,true]) {
    const ids=await page.evaluate(({nested,index})=>{
     const ws=Blockly.getMainWorkspace();ws.clear();
