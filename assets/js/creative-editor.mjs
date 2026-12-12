@@ -37,7 +37,7 @@ function start() {
   const checked = new Set(steps.filter(step => record?.checked?.includes(step.id)).map(step => step.id));
   const guidance = lesson && guidedLessons[context.lesson];
   let activeStep = nextLessonStep(steps, checked);
-  let quizPassed = Boolean(record?.lessonQuizPassed) || checked.size > 0;
+  let quizPassed = record?.lessonQuizPassed === true || (record?.lessonQuizPassed == null && checked.has("1"));
   let quizSelection = null;
   let quizMessage = "";
   const suggested = context.cap.length ? context.cap : project?.cap || idea?.[4] || [];
@@ -237,10 +237,11 @@ function start() {
           quizSelection = index;
           quizPassed = index === quiz.correct;
           quizMessage = quizPassed ? t("Správně. ", "Correct. ") + pick(quiz.feedback) : t("Zkus to znovu. ", "Try again. ") + pick(quiz.feedback);
-          if (!persist()) return;
+          persist();
           renderPanel(); panel.querySelector(".guided-quiz-feedback")?.focus();
         }, "guided-quiz-option");
-        answer.setAttribute("aria-pressed", String(quizSelection === index || (quizPassed && index === quiz.correct)));
+        answer.setAttribute("aria-pressed", String(quizPassed ? index === quiz.correct : quizSelection === index));
+        answer.disabled = quizPassed;
         options.append(answer);
       });
       message.setAttribute("tabindex", "-1");
@@ -263,7 +264,7 @@ function start() {
     mark.disabled = activeStep === 0 && !quizPassed && !checked.has(step.id);
     card.append(mark, el("p", { class: "creative-meta" }, t("Potvrď až po skutečném testu. Editor výsledek na desce automaticky neměří.", "Confirm only after testing. The editor does not measure board results automatically.")));
     panel.append(card);
-    const finish = button(t("Dokončit a odevzdat výstup", "Finish and save report"), () => showDialog(true), "btn btn-primary");
+    const finish = button(t("Dokončit a uložit výstup", "Finish and save report"), () => showDialog(true), "btn btn-primary");
     finish.disabled = !complete;
     panel.append(el("section", { class: "guided-lesson-end" }, el("h3", {}, t("Vlastní vylepšení", "Make it your own")),
       el("p", {}, pick(lesson.extra)), finish,
