@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { guidedLessons, nextLessonStep, lessonComplete } from "../assets/js/guided-lessons.mjs";
 import { capabilities, checkpoints, lessons, projects } from "../assets/js/creative-content.mjs";
 import { contextFrom, duplicateWork, listWorks, matches, readWork, saveWork, scope } from "../assets/js/creative-state.mjs";
 
@@ -51,3 +52,19 @@ assert.equal(copy.done, false);
 assert.deepEqual(copy.checked, []);
 assert.equal(storage.getItem(scope(copyId).source), "source");
 assert.equal(listWorks(storage).length, 2);
+
+assert.deepEqual(Object.keys(guidedLessons).sort(), Object.keys(lessons).sort());
+for (const [id, guide] of Object.entries(guidedLessons)) {
+  const steps = checkpoints(projects[lessons[id].project]);
+  assert.equal(guide.steps.length, steps.length);
+  assert.ok(guide.quiz.correct >= 0 && guide.quiz.correct < guide.quiz.options.length);
+  for (const step of guide.steps) for (const field of ["build", "test", "fix"]) {
+    assert.equal(step[field].length, 2);
+    assert.ok(step[field].every(value => value.length > 20));
+  }
+  assert.equal(nextLessonStep(steps, new Set()), 0);
+  assert.equal(nextLessonStep(steps, new Set(["1"])), 1);
+  assert.equal(lessonComplete(steps, new Set(["1", "2"])), false);
+  assert.equal(lessonComplete(steps, new Set(["1", "2", "3"])), true);
+}
+assert.equal(copy.lessonQuizPassed, false);
