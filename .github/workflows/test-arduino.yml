@@ -177,6 +177,7 @@ jobs:
       - run: node --test tests/auth-md-discovery.test.mjs
       - run: node --test tests/security-baseline.test.mjs
       - run: node --test tests/block-project-validation.test.mjs
+      - run: node --test tests/project-sharing.test.mjs
       - run: node --test tests/site-ai-discovery.test.mjs
       - run: python3 tests/site-content.test.py
       - run: python3 tests/zemepisny-kviz.test.py

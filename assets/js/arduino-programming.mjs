@@ -1149,18 +1149,20 @@ if (window.SHIELDIO_CREATIVE_ENTRY) {
   window.SHIELDIO_CREATION_EDITOR = {
     snapshot: () => ({
       source: sourceInput.value, preview: source(), mode: mode(), tools: toolsOpen,
-      board: $("boardSelect").value, libraries
+      board: $("boardSelect").value, bootloader: $("bootloaderSelect").value, libraries
     }),
     useWorkStorage: id => { sourceStorageKey = "shieldio-source-v1:work:" + id; },
     restore: saved => {
       if (Array.isArray(saved.libraries) && saved.libraries.length) {
         try { validateLibraries(saved.libraries); libraries = saved.libraries; paintLibraries(); } catch {}
       }
-      if (saved.tools || saved.mode === "code") setTools(true);
+      if (typeof saved.tools === "boolean") setTools(saved.tools || saved.mode === "code");
+      else if (saved.mode === "code") setTools(true);
       if (toolsOpen && ["red", "nano", "uno"].includes(saved.board)) {
         $("boardSelect").value = saved.board;
         boardTargetChanged(false);
       }
+      if (selectedBoard() !== "uno" && ["115200","57600"].includes(saved.bootloader)) $("bootloaderSelect").value=saved.bootloader;
       if (saved.mode === "code") switchMode("code");
     }
   };

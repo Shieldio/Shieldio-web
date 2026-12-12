@@ -975,3 +975,16 @@
 .shieldio-confirm-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:22px;}
 .shieldio-confirm-danger {background:#c33239;color:white;border:1px solid #c33239;}
 .shieldio-confirm-danger:hover {background:#ae292f;}
+
+/* Sharing: an opt-in immutable snapshot, independent from USB and compilation. */
+.shieldio-share-trigger{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none;}
+.shieldio-share-trigger::before{content:"";width:13px;height:13px;border:1.6px solid currentColor;border-radius:3px;box-shadow:3px -3px 0 -1px var(--surface),3px -3px 0 0 currentColor;margin-right:3px;}
+.shieldio-share-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px;box-shadow:0 12px 40px #0003;}
+.shieldio-share-dialog::backdrop{background:#0007;}
+.shieldio-share-dialog h2{margin-top:0;font-size:20px;}
+.shieldio-share-dialog p{font-size:13px;line-height:1.5;}
+.shieldio-share-dialog label{display:grid;gap:5px;font-size:13px;margin:10px 0;}
+.shieldio-share-dialog input{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--paper-2);color:var(--ink);}
+.shieldio-share-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.shieldio-share-dialog canvas{display:block;width:185px;height:185px;image-rendering:pixelated;margin:12px auto;}
+.shieldio-share-dialog [hidden]{display:none!important;}

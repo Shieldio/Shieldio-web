@@ -7,7 +7,7 @@
 
 <title>Arduino editor v prohlížeči: pracovní plocha | Shieldio</title>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-integrated-ui">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-share1">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -154,6 +154,7 @@
           </div>
 
           <div class="creative-editor-actions" id="creativeEditorActions"></div>
+          <button type="button" class="blockly-toggle-code shieldio-share-trigger" id="shareProjectBtn">Sdílet</button>
       <div class="programming-tabs" role="tablist" aria-label="Způsob programování" data-i18n-aria-label="programming.modes">
         <button type="button" role="tab" id="blocksTab" aria-selected="true" aria-controls="blocksPanel" data-i18n="programming.blocks">Bloky</button>
         <button type="button" role="tab" class="programming-expert" id="codeTab" aria-selected="false" aria-controls="arduinoCodePanel" tabindex="-1">Arduino C++</button>
@@ -359,6 +360,34 @@
 </footer>
 
 
+
+<dialog id="shareDialog" class="shieldio-share-dialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">Sdílet projekt</h2>
+  <label><span id="shareNameLabel">Název projektu</span><input id="shareName" maxlength="80"></label>
+  <p id="shareNotice">Vytvoříš neměnnou kopii. Každý s odkazem získá bloky, C++ i přidané knihovny. Nesdílej hesla ani osobní údaje.</p>
+  <button type="button" id="createShareBtn" class="btn btn-primary">Vytvořit nový odkaz</button>
+  <p id="shareStatus" role="status" aria-live="polite"></p>
+  <section id="shareResult" hidden>
+    <label><span id="shareUrlLabel">Odkaz na projekt</span><input id="shareUrl" type="url" readonly></label>
+    <div class="shieldio-share-actions">
+      <button type="button" id="shareCopy" class="btn btn-primary">Kopírovat odkaz</button>
+      <a id="shareMail" class="btn btn-ghost">E-mail</a>
+      <button type="button" id="shareNative" class="btn btn-ghost">Sdílet přes zařízení</button>
+      <a id="shareOpen" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Otevřít kopii</a>
+    </div>
+    <canvas id="shareQr" role="img" aria-label="QR kód odkazu"></canvas>
+    <div class="shieldio-share-actions">
+      <button type="button" id="shareQrSave" class="btn btn-ghost">Uložit QR</button>
+      <button type="button" id="shareRevoke" class="btn btn-ghost">Zrušit odkaz</button>
+    </div>
+  </section>
+  <button type="button" id="shareClose" class="btn btn-ghost">Zavřít</button>
+</dialog>
+<dialog id="shareLoadDialog" class="shieldio-share-dialog" aria-labelledby="shareLoadStatus">
+  <p id="shareLoadStatus" role="status" aria-live="polite">Načítám sdílený projekt…</p>
+  <a id="shareLoadExit" href="/instructions/blokovy-editor" class="btn btn-ghost" hidden>Zpět / Back</a>
+</dialog>
+
 <dialog id="editorConfirmDialog" class="shieldio-confirm-dialog" aria-labelledby="editorConfirmTitle" aria-describedby="editorConfirmMessage">
   <form method="dialog">
     <div class="shieldio-confirm-symbol" aria-hidden="true">!</div>
@@ -443,13 +472,14 @@
 <script src="../assets/js/guide-data-parkovaci-asistent.js?v=20261203"></script>
 <script src="../assets/js/guide-engine.js?v=20261204-focus"></script>
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
-<script src="../assets/js/creative-entry.js?v=20261212-first-lesson"></script>
+<script src="../assets/js/creative-entry.js?v=20261212-share1"></script>
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
 <script src="../assets/js/shieldio-blocks.js?v=20261211-time-format"></script>
 <script src="../assets/js/block-project-validation.js?v=20261212-large-import"></script>
 <script src="../assets/js/blockly-editor.js?v=20261212-integrated-ui"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261212-integrated-ui"></script>
-<script type="module" src="../assets/js/creative-editor.mjs?v=20261212-integrated-ui"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261212-share1"></script>
+<script type="module" src="../assets/js/creative-editor.mjs?v=20261212-share1"></script>
+<script type="module" src="../assets/js/project-sharing.mjs?v=20261212-share1"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
 <script src="../assets/js/theme.js?v=20261104-interactions1"></script>
