@@ -27,6 +27,13 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     dispatchEvent(event){return this.listeners[event.type]?.(event);}
     setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end;}
     focus(){}
+    querySelector(selector){
+      assert.equal(this.id,'usbCompatibility');
+      assert.ok(['strong','p'].includes(selector));
+      this.queryChildren ??= new Map();
+      if(!this.queryChildren.has(selector))this.queryChildren.set(selector,new Element(selector));
+      return this.queryChildren.get(selector);
+    }
     click(){return this.listeners.click?.();}
   }
   for(const match of html.matchAll(/id="([^"]+)"/g))elements.set(match[1],new Element(match[1]));
