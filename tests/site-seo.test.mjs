@@ -8,6 +8,8 @@ import { validateTraffic } from "../workers/editor-analytics.mjs";
 
 const site = "https://shieldio.cz";
 const live = process.env.SHIELDIO_SEO_ORIGIN;
+const cutover=live&&process.env.CODE_EDITOR_ENABLED==="true";
+const migrated=path=>["/instructions/blokovy-editor","/moje-vytvory/"].includes(path);
 const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const expected = read("sitemap.xml");
 const locations = xml => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
@@ -35,7 +37,7 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
     const sitemap = await get("/sitemap.xml");
     assert.equal(sitemap.status, 200);
     assert.match(sitemap.headers.get("Content-Type"), /xml/);
-    assert.deepEqual(locations(await sitemap.text()), locations(expected));
+    assert.deepEqual(locations(await sitemap.text()), locations(expected).filter(url=>!cutover||!migrated(new URL(url).pathname)));
     const robots = await get("/robots.txt");
     assert.equal(robots.status, 200);
     assert.match(await robots.text(), /Sitemap: https:\/\/shieldio\.cz\/sitemap\.xml/);
@@ -46,6 +48,7 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
       let html;
       if (live) {
         const response = await get(path);
+        if(cutover&&migrated(path)){assert.equal(response.status,302,path);assert.equal(new URL(response.headers.get("Location")).origin,"https://code.shieldio.cz");return;}
         assert.equal(response.status, 200, path);
         assert.doesNotMatch(response.headers.get("X-Robots-Tag") || "", /noindex/i, path);
         html = await response.text();

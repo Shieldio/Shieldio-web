@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const [origin, sha] = process.argv.slice(2);
-assert.equal(origin, "https://shieldio.cz");
+assert.ok(["https://shieldio.cz","https://code.shieldio.cz"].includes(origin));
 assert.match(sha, /^[a-f0-9]{40}$/);
 const hash = data => createHash("sha256").update(data).digest("hex");
 async function request(path, options = {}) {
@@ -16,6 +16,7 @@ async function verify() {
   assert.equal((await marker.json()).sha, sha, "Production build differs from current release");
   const html = await request("/instructions/blokovy-editor.html?build=" + sha, {headers:{Accept:"text/html"}});
   assert.equal(html.status, 200);
+  assert.equal(new URL(html.url).origin,origin,"Editor unexpectedly left the tested origin");
   const text = await html.text();
   for (const id of ["basicModeBtn","toggleToolsBtn","shareProjectBtn","shareDialog","shareQr","shareHistory","uploadProgress","memoryUsage","openSerialMonitor","openSerialPlotter"]) {
     assert.ok(text.includes('id="' + id + '"'), "Missing live editor element: " + id);

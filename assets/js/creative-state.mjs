@@ -1,8 +1,9 @@
 import { capabilities, inspirations, lessons, projects } from "./creative-content.mjs";
 
 export const editorPath = "/instructions/blokovy-editor.html";
-export const libraryPath = "/projekty/";
-export const teacherPath = "/pro-ucitele/";
+const website = globalThis.location?.hostname === "code.shieldio.cz" ? "https://shieldio.cz" : "";
+export const libraryPath = website + "/projekty/";
+export const teacherPath = website + "/pro-ucitele/";
 export const creationsPath = "/moje-vytvory/";
 export const workPrefix = "shieldio-creation:";
 
