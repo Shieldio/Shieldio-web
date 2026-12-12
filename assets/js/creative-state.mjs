@@ -99,7 +99,7 @@ export function saveWork(storage, work, blocks, source) {
 
 export function duplicateWork(storage, work, id, title) {
   const keys = scope(work.id);
-  const copy = { ...work, id, title, done: false, checked: [], report: null, updated: Date.now() };
+  const copy = { ...work, id, title, done: false, checked: [], lessonQuizPassed: false, report: null, updated: Date.now() };
   const blocks = JSON.parse(storage.getItem(keys.blocks));
   saveWork(storage, copy, blocks, storage.getItem(keys.source) || "");
   return copy;
