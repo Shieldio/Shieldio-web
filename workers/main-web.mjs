@@ -3,6 +3,8 @@ import scriptPolicy from "./script-policy.generated.mjs";
 import avrIntegrity from "./avr-toolchain.generated.mjs";
 import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
 export { EditorAnalyticsStore };
+import { handleProjectShares, ProjectShareStore } from "./project-shares.mjs";
+export { ProjectShareStore };
 import { handleMcpRequest } from "./mcp-server.mjs";
 import { accessConfigured, verifyAccessAssertion } from "./access-auth.mjs";
 // Serves Markdown to agents while keeping the original HTML for browsers.
@@ -239,6 +241,8 @@ function varyAccept(headers) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const share = await handleProjectShares(request, env, url);
+    if (share) return share;
     const analytics = await handleEditorAnalytics(request, env, url);
     if (analytics) return analytics;
     // Keep Learn beta, compiler sources and ESP32 Studio off this public deployment.
@@ -369,6 +373,9 @@ export default {
     const type = original.headers.get("content-type") || "";
     const policyPath = original.status === 404 ? "/404.html" : url.pathname;
     const headers = addSecurityHeaders(new Headers(original.headers), type, policyPath);
+    if (/^\/instructions\/blokovy-editor(?:\.html)?$/.test(url.pathname) && url.searchParams.has('share')) {
+      headers.set('X-Robots-Tag','noindex, nofollow');headers.set('Referrer-Policy','no-referrer');headers.set('Cache-Control','no-store');
+    }
     if ([200, 206, 304].includes(original.status) && url.pathname.startsWith(avrIntegrity.prefix)) {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }

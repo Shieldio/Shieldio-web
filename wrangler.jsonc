@@ -14,13 +14,19 @@
   },
   "preview_urls": false,
   "secrets": {
-    "required": ["EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST"]
+    "required": [
+      "EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST"
+    ]
   },
   "durable_objects": {
     "bindings": [
       {
         "name": "EDITOR_ANALYTICS",
         "class_name": "EditorAnalyticsStore"
+      },
+      {
+        "name": "PROJECT_SHARES",
+        "class_name": "ProjectShareStore"
       }
     ]
   },
@@ -29,6 +35,12 @@
       "tag": "editor-analytics-v1",
       "new_sqlite_classes": [
         "EditorAnalyticsStore"
+      ]
+    },
+    {
+      "tag": "project-shares-v1",
+      "new_sqlite_classes": [
+        "ProjectShareStore"
       ]
     }
   ],
@@ -62,6 +74,14 @@
       "namespace_id": "711253",
       "simple": {
         "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "PROJECT_SHARE_LIMIT",
+      "namespace_id": "711255",
+      "simple": {
+        "limit": 60,
         "period": 60
       }
     }
