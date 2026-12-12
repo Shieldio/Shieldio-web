@@ -174,7 +174,9 @@ function start() {
   }
 
   function renderActions(focus) {
-    const save = button(t("Uložit výtvor", "Save creation"), () => showDialog(false), "blockly-toggle-code");
+    const save = button(record?.title || t("Uložit výtvor", "Save creation"), () => showDialog(false), "blockly-toggle-code");
+    save.title = t("Uložit nebo přejmenovat výtvor", "Save or rename creation");
+    if (record?.title) save.setAttribute("aria-label", record.title + " — " + save.title);
     save.classList.add("creative-desktop-save");
     const mobileSave = button(t("Uložit výtvor", "Save creation"), () => {
       document.querySelector("#projectMenu").open = false;

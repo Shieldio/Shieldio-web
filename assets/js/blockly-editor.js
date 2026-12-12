@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
     plugins: {metricsManager: ShieldioMetrics, flyoutsVerticalToolbox: ShieldioFlyout},
     theme: buildShieldioTheme(isDarkNow),
     trashcan: true,
-    zoom: { controls: true, wheel: true, startScale: 0.95, minScale: 0.35, maxScale: 2, scaleSpeed: 1.1 },
+    zoom: { controls: true, wheel: true, startScale: 0.95, minScale: 0.005, maxScale: 2, scaleSpeed: 1.1 },
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
@@ -701,18 +701,33 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", updateToolbox);
 
-  document.getElementById("fitBlocksBtn").addEventListener("click", () => workspace.zoomToFit());
+  function fitWholeProgram() {
+    // Close the flyout before measuring the usable workspace. A large imported
+    // stack may require a scale far below the normal editing zoom.
+    workspace.getToolbox?.()?.clearSelection?.();
+    Blockly.svgResize(workspace);
+    workspace.zoomToFit();
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      Blockly.svgResize(workspace);
+      workspace.zoomToFit();
+    });
+  }
+  document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
     const generator = window.SHIELDIO_ARDUINO_GENERATOR;
     const loose = workspace.getTopBlocks(false).filter(b => !["shieldio_setup","shieldio_loop"].includes(b.type) && !generator.isProcedureDefinition(b) && b.isDeletable());
     const count = loose.reduce((sum,b)=>sum+b.getDescendants(false).filter(x=>!x.isShadow()).length,0);
-    if (!count) {workspace.cleanUp();workspace.zoomToFit();return;}
+    if (!count) {workspace.cleanUp();fitWholeProgram();return;}
     const message = L("Odstranit "+count+" nezařazených bloků? Připojený program a definice funkcí zůstanou. Změnu lze vrátit pomocí Ctrl/Cmd+Z.","Remove "+count+" disconnected blocks? Connected code and function definitions are kept. Undo with Ctrl/Cmd+Z.");
-    if (!window.confirm(message)) return;
-    Blockly.Events.setGroup(true);
-    try {loose.forEach(b=>b.dispose(false));workspace.cleanUp();}
-    finally {Blockly.Events.setGroup(false);}
-    workspace.zoomToFit();
+    const clean = () => {
+      Blockly.Events.setGroup(true);
+      try {loose.forEach(b=>b.dispose(false));workspace.cleanUp();}
+      finally {Blockly.Events.setGroup(false);}
+      fitWholeProgram();
+    };
+    if (window.SHIELDIO_CONFIRM_EDITOR) window.SHIELDIO_CONFIRM_EDITOR(message,L("Uklidit pracovní plochu","Clean up workspace"),L("Odstranit nezařazené bloky","Remove disconnected blocks"),clean);
+    else if (window.confirm(message)) clean();
   });
   new ResizeObserver(() => {
     Blockly.svgResize(workspace);
