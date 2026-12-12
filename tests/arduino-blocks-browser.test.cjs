@@ -409,7 +409,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == LOW'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
     await page.evaluate(preset=>localStorage.removeItem('shieldio-workspace-v1:lesson:first:'+preset),preset);
     await page.goto(url + '?preset=' + preset + '&lesson=first');
-    await page.waitForFunction(expected=>window.SHIELDIO_EDITOR?.getCode()?.includes(expected),expected);
+    await page.waitForFunction(() => !!window.SHIELDIO_EDITOR);
     assert.ok(await page.evaluate(expected=>window.SHIELDIO_EDITOR.getCode().includes(expected),expected),preset+': '+await page.evaluate(()=>String(window.SHIELDIO_EDITOR.getError()||window.SHIELDIO_EDITOR.getCode())));
     assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null,'Classroom preset generates without errors');
     assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode().includes('ShieldioDisplay.h')),false,'Classroom preset works without OLED');
