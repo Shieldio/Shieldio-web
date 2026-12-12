@@ -71,3 +71,20 @@ test("rejects malformed inputs and raw projects without both roots", () => {
   const noSetup=fresh();noSetup.blocks.blocks.shift();
   assert.throws(()=>validate(noSetup),/Při spuštění a jeden Opakuj stále/);
 });
+
+function largeProject() {
+  const project = {blocks:{languageVersion:0,blocks:[{type:"shieldio_setup"},{type:"shieldio_loop"}]}};
+  // 130 stacks of two statements plus three shadow blocks: 652 total.
+  for (let i=0;i<130;i++) {
+    const shadow = () => ({shadow:{type:"math_number",fields:{NUM:1}}});
+    project.blocks.blocks.push({type:"shieldio_wait",inputs:{A:shadow(),B:shadow()},next:{block:{type:"shieldio_wait",inputs:{MS:shadow()}}}});
+  }
+  return project;
+}
+test("accepts a 652-block project including shadows, while retaining safety limits", () => {
+  assert.ok(validate({format:"shieldio-blocks-v1",workspace:largeProject(),advanced:true}).workspace);
+  const oversized = largeProject();
+  const extra = oversized.blocks.blocks.slice(2);
+  for(let i=0;i<3;i++) oversized.blocks.blocks.push(...structuredClone(extra));
+  assert.throws(()=>validate(oversized),/příliš mnoho bloků/);
+});

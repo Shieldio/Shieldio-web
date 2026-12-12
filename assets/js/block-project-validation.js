@@ -6,7 +6,7 @@
 
   const LIMITS = Object.freeze({
     bytes: 400000,
-    blocks: 400,
+    blocks: 2000,
     nodes: 20000,
     depth: 180,
     keys: 250,
@@ -63,7 +63,7 @@
       const block = remaining.pop();
       if (!isObject(block) || typeof block.type !== "string" ||
           !isKnownBlockType(block.type)) invalid("neznámý nebo nepodporovaný blok.");
-      if (++blockCount > LIMITS.blocks) invalid("příliš mnoho bloků.");
+      if (++blockCount > LIMITS.blocks) invalid("příliš mnoho bloků (max. " + LIMITS.blocks + " včetně stínových bloků).");
       if (block.inputs !== undefined) {
         if (!isObject(block.inputs)) invalid("neplatné vstupy bloku.");
         for (const input of Object.values(block.inputs)) {

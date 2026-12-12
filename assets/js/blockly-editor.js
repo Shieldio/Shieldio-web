@@ -1139,7 +1139,9 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
   loadInput?.addEventListener("change", async () => {
     const file = loadInput.files?.[0];
     if (!file) return;
-    const backup = Blockly.serialization.workspaces.save(workspace);
+    const previousSettings = projectState();
+    const backup = previousSettings.workspace;
+    let replaced = false;
     try {
       if (typeof file.size === "number" && file.size > validator.LIMITS.bytes) {
         throw new Error("Soubor je příliš velký (max. 400 kB).");
@@ -1148,6 +1150,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
       if (text.length > validator.LIMITS.bytes) throw new Error("Soubor je příliš velký (max. 400 kB).");
       const checked = checkedProject(JSON.parse(text));
       // Commit only validated data. On any error, recover the previous blocks.
+      replaced = true;
       workspace.clear();
       Blockly.serialization.workspaces.load(checked.workspace, workspace);
       fillDefaults(workspace.getAllBlocks(false));
@@ -1163,9 +1166,19 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         statusEl.classList.remove("error");
       }
     } catch (error) {
-      workspace.clear();
-      Blockly.serialization.workspaces.load(backup, workspace);
-      if (statusEl) { statusEl.textContent = "Soubor se nepodařilo načíst: " + error.message; statusEl.classList.add("error"); }
+      // Do not touch the workspace if validation already rejected the file.
+      if (replaced) {
+        Blockly.Events.disable();
+        try {
+          workspace.clear();
+          Blockly.serialization.workspaces.load(backup, workspace);
+          restoreProjectSettings(previousSettings);
+        } finally { Blockly.Events.enable(); }
+        regenerate();autosave();
+      }
+      const message = L("Soubor se nepodařilo načíst: ", "Could not load project: ") + error.message;
+      if (statusEl) { statusEl.textContent = message; statusEl.classList.add("error"); }
+      window.alert(message);
     } finally {
       loadInput.value = "";
     }
