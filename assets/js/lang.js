@@ -4,6 +4,12 @@
 
 (function () {
   let dict = null;
+  // Establish the saved language synchronously before Blockly's DOM-ready callback.
+  function storedLang() {
+    try { const saved = localStorage.getItem("shieldio-lang"); if (saved === "en" || saved === "cs") return saved; } catch {}
+    return document.documentElement.lang === "en" ? "en" : "cs";
+  }
+  document.documentElement.lang = storedLang();
 
   function currentLang() {
     return document.documentElement.lang === "en" ? "en" : "cs";
@@ -132,13 +138,13 @@
 
     // Revalidate after every deployment. Otherwise a cached dictionary can
     // overwrite newer HTML fallback text with an older translation.
+    setLang(storedLang());
     fetch("/assets/data/i18n.json", { cache: "no-cache" })
       .then((r) => r.json())
       .then((data) => {
         dict = data;
-        let lang = "cs";
-        try { lang = localStorage.getItem("shieldio-lang") || "cs"; } catch (e) {}
-        setLang(lang);
+        // A user may have changed language while the dictionary was downloading.
+        setLang(currentLang());
       })
       .catch(() => {});
   });

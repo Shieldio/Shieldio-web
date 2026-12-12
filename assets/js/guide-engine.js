@@ -362,6 +362,17 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
           <details class="guide-teacher-summary">
             <summary>${ui("teacher_summary")}</summary>
             <p>${ui("teacher_summary_p")}</p>
+            ${m.lesson ? `
+              <h3>${state.uiLang === "en" ? "Classroom lesson" : "Metodika vyučovací hodiny"}</h3>
+              <p><strong>${state.uiLang === "en" ? "Preparation:" : "Příprava:"}</strong> ${t(m.lesson.preparation)}</p>
+              <h4>${state.uiLang === "en" ? "Learning outcomes" : "Výstupy žáka"}</h4>
+              <ul>${m.lesson.outcomes.map(item => `<li>${t(item)}</li>`).join("")}</ul>
+              <h4>${state.uiLang === "en" ? "Lesson schedule" : "Časový plán"}</h4>
+              <ol>${m.lesson.schedule.map(item => `<li>${t(item)}</li>`).join("")}</ol>
+              <h4>${state.uiLang === "en" ? "Assessment" : "Ověření výsledků"}</h4>
+              <ul>${m.lesson.assessment.map(item => `<li>${t(item)}</li>`).join("")}</ul>
+              <p><strong>${state.uiLang === "en" ? "Extension:" : "Rozšíření:"}</strong> ${t(m.lesson.extension)}</p>
+            ` : ""}
           </details>
           ${(supportsLang || supportsDepth || supportsKit || supportsSkill) ? renderModePicker() : ""}
           ${(supportsKit && state.mode.kit === "unassembled") ? renderSolderWarning() : ""}

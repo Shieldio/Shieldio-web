@@ -148,6 +148,15 @@ export function renderReadableGuide(guide) {
   if (guide.meta.learn?.length) {
     out += `<h2>Co se naučíš</h2>\n${list(guide.meta.learn)}`;
   }
+  if (guide.meta.lesson) {
+    const lesson = guide.meta.lesson;
+    out += "<section><h2>Metodika pro učitele</h2>\n";
+    out += paragraph(lesson.preparation, "Příprava:");
+    out += "<h3>Výstupy žáka</h3>\n" + list(lesson.outcomes);
+    out += "<h3>Časový plán</h3>\n" + list(lesson.schedule);
+    out += "<h3>Ověření výsledků</h3>\n" + list(lesson.assessment);
+    out += paragraph(lesson.extension, "Rozšíření:") + "</section>\n";
+  }
   out += partList(guide);
   out += '<section aria-label="Postup krok za krokem">\n';
   guide.steps.forEach((step, i) => { out += stepSection(step, i, guide.meta); });

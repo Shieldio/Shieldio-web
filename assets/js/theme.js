@@ -77,7 +77,12 @@
       const row = mobileUtilsRow(topbar);
       if (row) row.appendChild(buildToggleButton());
     });
-    setTheme(currentTheme());
+    let saved = currentTheme();
+    try {
+      const preference = localStorage.getItem("shieldio-theme");
+      if (preference === "light" || preference === "dark") saved = preference;
+    } catch {}
+    setTheme(saved);
   });
 
   // keep tabs in sync if the user flips the toggle in another tab

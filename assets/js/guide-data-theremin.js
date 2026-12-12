@@ -5,6 +5,54 @@
 window.SHIELDIO_GUIDE = {
   id: "theremin",
   meta: {
+    lesson: {
+      "preparation": {
+        "cs": "Sestavená RED, HC-SR04, USB datový kabel a pravítko na dvojici. Domluvte krátké střídavé zvukové testy.",
+        "en": "Assembled RED, HC-SR04, USB data cable and ruler per pair. Agree on brief alternating sound tests."
+      },
+      "outcomes": [
+        {
+          "cs": "Vysvětlí, jak vzdálenost ovlivňuje frekvenci tónu.",
+          "en": "Explain how distance affects pitch."
+        },
+        {
+          "cs": "Změní mez nebo výpočet a ověří předpověď.",
+          "en": "Change a limit or calculation and verify the prediction."
+        }
+      ],
+      "schedule": [
+        {
+          "cs": "0–5 min: Ukázka tónu ovládaného bez dotyku.",
+          "en": "0–5 min: Demonstrate touchless pitch control."
+        },
+        {
+          "cs": "5–15 min: Zapojení a nahrání programu.",
+          "en": "5–15 min: Wire and upload."
+        },
+        {
+          "cs": "15–30 min: Porovnejte tóny při 10 a 30 cm, ověřte ticho nad 40 cm.",
+          "en": "15–30 min: Compare tones at 10 and 30 cm; check silence beyond 40 cm."
+        },
+        {
+          "cs": "30–45 min: Změňte horní mez na 30 cm, testujte při 35 cm a vysvětlete výsledek.",
+          "en": "30–45 min: Change upper limit to 30 cm, test at 35 cm and explain."
+        }
+      ],
+      "assessment": [
+        {
+          "cs": "Tón je při 10 cm vyšší než při 30 cm a mimo rozsah ztichne.",
+          "en": "Pitch is higher at 10 cm than at 30 cm and stops outside the range."
+        },
+        {
+          "cs": "Žák doloží jednu změnu programu a její účinek.",
+          "en": "Demonstrate one program change and its effect."
+        }
+      ],
+      "extension": {
+        "cs": "Změň vztah mezi frekvencí a vzdáleností; porovnej původní a nový zvuk.",
+        "en": "Change the frequency-to-distance relationship; compare original and new sound."
+      }
+    },
     title: "Theremin",
     image: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
     tier: "red",
