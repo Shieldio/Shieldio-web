@@ -34,7 +34,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
    await page.setViewportSize({width,height});
    for (const mode of ['closed','open']) {
-    if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator('#toggleToolsBtn').click();
+    if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
     await page.waitForTimeout(150);
     const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
     for (const category of [0,6,7]) {
@@ -64,7 +64,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for (const width of [390,768,1366]) {
     await page.setViewportSize({width,height:900});
     for (const mode of ['closed','open']) {
-      if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator('#toggleToolsBtn').click();
+      if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
       const result = await page.evaluate(()=>{
         const studio=document.getElementById('programmingStudio');
         const status=document.getElementById('uploadStatus'), memory=document.getElementById('memoryUsage');
@@ -97,7 +97,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
 
   await page.setViewportSize({width:1366,height:900});
-  if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#toggleToolsBtn').click();
+  if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#basicModeBtn').click();
   await page.waitForTimeout(100);
   // Wheel over the block workspace pans without moving the surrounding page.
   const wheelStart=await page.evaluate(()=>{
@@ -316,7 +316,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(await page.evaluate(() => Blockly.getMainWorkspace().getBlocksByType('shieldio_led',false).length),1);
   assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'1');
   await page.goto(url);
-  await page.getByRole('button',{name:'Uložit výtvor',exact:true}).waitFor();
+  await page.locator('#creativeEditorActions .creative-desktop-save').waitFor();
   assert.ok(await page.locator('#creativePanel').isHidden());
   console.log('Creative journeys: project combiner, independent workspaces, personal save, classroom reflection, filters and duplication passed.');
   await page.goto(url + '?project=kviz&starter=kviz');
@@ -355,9 +355,10 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.locator('#codeTab').click();
   assert.equal(await page.locator('#arduinoSource').evaluate(source => getComputedStyle(source).scrollbarWidth),'thin');
   assert.equal(await page.evaluate(() => Blockly.Scrollbar.scrollbarThickness),11);
-  await page.locator('#projectFiles summary').click();
+  await page.locator('#projectMenu summary').click();
   const download = page.waitForEvent('download');
   await page.locator('#downloadSourceBtn').click();
+  assert.equal(await page.locator('#projectMenu').evaluate(menu=>menu.open),false,'File closes after a download');
   const savedCode = await fs.readFile(await (await download).path(),'utf8');
   assert.match(savedCode, /^\/\/ Vygenerováno v kompilátoru Shieldio\n\/\/ Editor: https:\/\/shieldio\.cz\//);
   await page.setViewportSize({width:520,height:700});
@@ -373,6 +374,12 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.ok(scroll.every(offset => offset > 0),'The compact code editor scrolls in both directions');
   await page.setViewportSize({width:1366,height:900});
   await page.locator('#blocksTab').click();
+  assert.ok(await page.locator('#openSerialMonitor').isVisible());
+  assert.ok(await page.locator('#focusEditorBtn').isVisible());
+  await page.locator('#basicModeBtn').click();
+  assert.ok(await page.locator('#libraryManager').isHidden());
+  await page.locator('#toggleToolsBtn').click();
+  assert.ok(await page.locator('#libraryManager').isVisible());
   const conditionShape = await page.evaluate(() => {
     const ws=Blockly.getMainWorkspace();
     const condition=ws.getBlocksByType('shieldio_if',false)[0];
@@ -402,7 +409,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == LOW'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
     await page.evaluate(preset=>localStorage.removeItem('shieldio-workspace-v1:lesson:first:'+preset),preset);
     await page.goto(url + '?preset=' + preset + '&lesson=first');
-    await page.waitForFunction(expected=>window.SHIELDIO_EDITOR?.getCode()?.includes(expected),expected);
+    await page.waitForFunction(() => !!window.SHIELDIO_EDITOR);
     assert.ok(await page.evaluate(expected=>window.SHIELDIO_EDITOR.getCode().includes(expected),expected),preset+': '+await page.evaluate(()=>String(window.SHIELDIO_EDITOR.getError()||window.SHIELDIO_EDITOR.getCode())));
     assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null,'Classroom preset generates without errors');
     assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode().includes('ShieldioDisplay.h')),false,'Classroom preset works without OLED');

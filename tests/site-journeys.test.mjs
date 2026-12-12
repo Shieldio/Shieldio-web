@@ -96,7 +96,8 @@ console.log('Site language: actual CS/EN switching translates the full teacher p
  assert.ok(w.document.querySelector('a[href="/instructions/blokovy-editor.html?example=seriova_linka"]'));
  w.localStorage.setItem('shieldio-lang','en');w.fetch=async()=>({json:async()=>dictionary});
  const ready=new Promise(resolve=>w.document.addEventListener('shieldio-lang-change',resolve,{once:true}));w.eval(languageScript);await ready;
- assert.match(w.document.getElementById('rezimy').textContent,/Simple mode/);
+ assert.match(w.document.querySelector('[data-i18n="start.modesText"]').textContent,/\bBasic\b/);
+ assert.match(w.document.querySelector('[data-i18n="start.modesText"]').textContent,/\bPro\b/);
  assert.match(w.document.getElementById('seriova-linka').textContent,/Serial plotter/);
  assert.match(w.document.getElementById('desky').textContent,/Uno R3/);
  dom.window.close();

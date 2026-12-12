@@ -16,7 +16,9 @@
       }
     } catch {}
   }
-  const contextual = ["project", "lesson", "idea", "caps", "blank"].some(key => params.has(key));
+  // First classroom preset URLs use their dedicated lesson/preset autosave.
+  const contextual = ["project", "idea", "caps", "blank"].some(key => params.has(key)) ||
+    (params.has("lesson") && !(params.get("lesson") === "first" && params.has("preset")));
   if (!id && contextual) {
     id = crypto.randomUUID ? crypto.randomUUID() :
       Array.from(crypto.getRandomValues(new Uint8Array(18)), byte => byte.toString(16).padStart(2, "0")).join("");

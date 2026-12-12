@@ -3652,8 +3652,8 @@
     "en": "USB connection"
   },
   "programming.helpUsb": {
-    "cs": "Použij datový USB kabel a Chrome nebo Edge na počítači. Po kliknutí na Spustit na desce vyber v okně připojenou RED. Pokud si nejsi jistý, porovnej seznam portů před připojením a po něm.",
-    "en": "Use a USB data cable and desktop Chrome or Edge. After choosing Run on board, select the connected RED in the dialog. If unsure, compare the port list before and after connecting it."
+    "cs": "Použij datový USB kabel a Chrome nebo Edge na počítači. V Pro vyber cílovou desku v nabídce Deska; po kliknutí na Spustit na desce vyber její USB port. Pokud si nejsi jistý, porovnej seznam portů před připojením a po něm.",
+    "en": "Use a USB data cable and desktop Chrome or Edge. In Pro choose the target in Board; then click Run on board and select its USB port. If unsure, compare ports before and after connecting."
   },
   "programming.helpBuildTitle": {
     "cs": "Co dělá kontrola programu",
@@ -3668,8 +3668,8 @@
     "en": "Blocks and your own code"
   },
   "programming.helpCode": {
-    "cs": "Pokročilý režim otevře Arduino C++, výběr Uno/Nano, ukládání a knihovny. Při prvním přepnutí do C++ se převezme kód z bloků; další úpravy obou verzí jsou oddělené. Vlastní funkce deklaruj před použitím a práci si ukládej do souboru.",
-    "en": "Advanced mode opens Arduino C++, Uno/Nano selection, files and libraries. The first switch to C++ copies the block code; later edits are separate. Declare your own functions before use and save your work to a file."
+    "cs": "Režim Pro přidává Arduino C++, výběr Uno/Nano a vlastní knihovny. Při prvním přepnutí do C++ se převezme kód z bloků; další úpravy jsou oddělené. Program si můžeš uložit přes Soubor v obou režimech.",
+    "en": "Pro adds Arduino C++, Uno/Nano targets and custom libraries. The first switch to C++ copies the block code; later edits are separate. Save your program from File in either mode."
   },
   "programming.hardwareTitle": {
     "cs": "Piny odpovídají desce RED",
@@ -5912,8 +5912,8 @@
     "en": "Finding your way around the editor"
   },
   "start.modesText": {
-    "cs": "<b>Jednoduchý režim</b> nabízí základní bloky pro Shieldio RED. Čekání i délku tónu zadáš v sekundách. <b>Pokročilý režim</b> přidá Arduino C++, vlastní bloky, pole a výběr desky. Volba <b>Rozšířená sada bloků</b> přidá například čas v milisekundách a opakování s vlastním krokem. Režimy můžeš přepínat během práce.",
-    "en": "<b>Simple mode</b> offers core blocks for Shieldio RED. Enter waits and tone duration in seconds. <b>Advanced mode</b> adds Arduino C++, custom blocks, arrays and board selection. <b>Extra blocks</b> adds tools such as millisecond timing and loops with a custom step. You can switch modes while working."
+    "cs": "<b>Basic</b> nabízí základní bloky pro Shieldio RED. Čekání i délku tónu zadáš v sekundách. <b>Pro</b> přidá Arduino C++, vlastní bloky, pole a výběr desky. Volba <b>Rozšířená sada bloků</b> přidá například čas v milisekundách a opakování s vlastním krokem. Režimy můžeš přepínat během práce.",
+    "en": "<b>Basic</b> offers core Shieldio RED blocks, with waits and tones in seconds. <b>Pro</b> adds Arduino C++, custom blocks, arrays and board selection. Extended blocks add millisecond timing and loops with a custom step. Switch modes while working."
   },
   "start.displayHeading": {
     "cs": "Displej: text, zvířátka a kreslení",
@@ -5928,8 +5928,8 @@
     "en": "Messages, plots and commands over USB"
   },
   "start.serialText": {
-    "cs": "V jednoduchém režimu klikni dole na <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z číselné hodnoty v Serial.begin(...), jinak je 9600 baud. Tlačítka <b>Přejít na plotter</b> a <b>Přejít na monitor</b> přepínají zobrazení na stejném spojení. V pokročilém režimu můžeš rychlost nastavit ručně a do monitoru napsat zprávu k odeslání. Zvol LF, CRLF nebo bez ukončení a klikni na <b>Odeslat</b>; zprávu musí zpracovat tvůj program. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
-    "en": "In simple mode, expand <b>Serial monitor</b>. Receiving starts if a port is selected; otherwise choose <b>Connect monitor</b>. Baud is inferred from a numeric Serial.begin(...) call, falling back to 9600. Use <b>Switch to plotter</b> and <b>Switch to monitor</b> to switch between the Serial monitor and Serial plotter. In advanced mode you can set the baud rate manually and send a message from the monitor. Choose LF, CRLF or no ending and press <b>Send</b>; your sketch must process the message. Monitor and plotter share one connection, released during upload."
+    "cs": "V Basic klikni nahoře na <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z Serial.begin(...), jinak je 9600 baud. V Pro lze rychlost nastavit ručně, odesílat zprávy a zobrazit plotter. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
+    "en": "In Basic, choose <b>Serial monitor</b> in the toolbar. If a port is selected, receiving starts; otherwise choose Connect monitor. Baud is inferred from Serial.begin(...), defaulting to 9600. Pro adds manual baud, sending and the Serial plotter. Both share the port and release it safely during upload."
   },
   "start.serialExample": {
     "cs": "Otevřít ukázku sériové linky",
