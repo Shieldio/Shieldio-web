@@ -28,8 +28,25 @@ jobs:
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
       - name: Kontrolovat historii a aktuální soubory bez vypsání tajemství
         run: |
-          /tmp/gitleaks git . --log-opts=--all --redact=100 --no-banner
-          /tmp/gitleaks dir . --redact=100 --no-banner
+          # Preserve the blocking exit status, but expose safe diagnostic metadata.
+          # The raw redacted report is never published or uploaded.
+          set +e
+          /tmp/gitleaks git . --log-opts=--all --redact=100 --no-banner --report-format json --report-path /tmp/gitleaks-history.json
+          history_status=$?
+          /tmp/gitleaks dir . --redact=100 --no-banner --report-format json --report-path /tmp/gitleaks-files.json
+          files_status=$?
+          set -e
+          python3 - <<'PY'
+          import json, pathlib
+          for scope in ("history", "files"):
+              report = pathlib.Path("/tmp/gitleaks-" + scope + ".json")
+              if not report.exists():
+                  continue
+              for finding in json.loads(report.read_text()) or []:
+                  print(json.dumps({"scope": scope, "rule": finding.get("RuleID"), "file": finding.get("File"), "line": finding.get("StartLine"), "commit": finding.get("Commit")}, ensure_ascii=True))
+              report.unlink()
+          PY
+          test "$history_status" = 0 && test "$files_status" = 0
       - name: Nainstalovat přesně zamčené testovací závislosti
         run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
       - name: Ověřit zranitelnosti včetně nepřímých závislostí
