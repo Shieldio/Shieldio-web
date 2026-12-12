@@ -14,6 +14,15 @@ Web je česky, s runtime přepínáním do angličtiny. Píše se česky, i comm
 - `assets/js/*.js` jsou samostatné skripty; editor navíc používá moduly `arduino-*.mjs`, `avr-compiler.mjs` a module Worker. Žádný bundler.
   Každá stránka si je linkuje ručně na konci `<body>`.
 
+
+## Ochrana produkce před regresí (12. 12. 2026)
+
+- Před zahájením změn vždy načti aktuální `origin/main`; samostatná větev musí vycházet z aktuálního main. Před sloučením zkontroluj nové commity a integruj je bez přepsání ostatních změn.
+- Produkční web `shieldio.cz` smí nasazovat pouze workflow `deploy-main-worker.yml` z aktuálního `main`. Nevydávej starší lokální pracovní kopii ani PR preview za produkci. Nepoužívej force push nebo plošný rollback jako opravu jediné funkce.
+- GitHub Actions musí před nasazením úspěšně dokončit bezpečnostní, Arduino a prohlížečové testy. Workflow před uploadem ověří aktuální SHA main; po uploadu ověří SHA, živé soubory editoru a vytvoření, načtení a zrušení syntetického sdíleného projektu.
+- V Cloudflare dashboardu musí být pro Worker `shieldio-web` vypnuté paralelní automatické produkční nasazování z Git integrace, pokud nasazuje GitHub Actions. Ostatní Workery neměň. Toto je samostatné nastavení mimo GitHub repozitář a musí se ověřit v dashboardu.
+- Před ohlášením hotového nasazení ověř konkrétní commit v CI a živou produkci, ne jen úspěšné vytvoření PR. Pokud něco selže, uveď to a neobcházej regresní testy.
+
 ## i18n — nejdůležitější kontrakt v repu
 
 `assets/js/lang.js` + `assets/data/i18n.json` (plochá mapa `klíč → {cs, en}`).

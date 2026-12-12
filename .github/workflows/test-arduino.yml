@@ -156,6 +156,10 @@ on:
       - 'tests/arduino-*.mjs'
       - 'tests/arduino-blocks-browser.test.cjs'
       - 'instructions/blokovy-editor.html'
+      - '.github/workflows/test-arduino.yml'
+      - '.github/workflows/deploy-main-worker.yml'
+      - 'scripts/verify-live-editor.mjs'
+  workflow_call:
 permissions:
   contents: read
 jobs:

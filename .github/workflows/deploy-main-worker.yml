@@ -18,6 +18,10 @@ on:
       - '3D-tisk/**'
       - 'wrangler.jsonc'
       - 'workers/main-web.mjs'
+      - 'workers/project-shares.mjs'
+      - 'scripts/verify-live-editor.mjs'
+      - 'tests/project-sharing.test.mjs'
+      - '.github/workflows/test-arduino.yml'
       - 'workers/editor-analytics.mjs'
       - 'workers/editor-control-center.mjs'
       - 'tests/editor-analytics.test.mjs'
@@ -64,10 +68,14 @@ concurrency:
 jobs:
   security:
     uses: ./.github/workflows/security.yml
+  editor_tests:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test-arduino.yml
   deploy:
-    needs: security
+    if: github.ref == 'refs/heads/main'
+    needs: [security, editor_tests]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -122,6 +130,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
         run: node scripts/migrate-control-center-secret.mjs
+      - name: Zabránit nasazení zastaralého commitu
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
+          node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -129,6 +145,8 @@ jobs:
           accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.jsonc
+      - name: Ověřit skutečnou verzi editoru a funkci sdílení na produkci
+        run: node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
       - name: Ověřit indexovatelnost na produkci
         env:
           SHIELDIO_SEO_ORIGIN: https://shieldio.cz
