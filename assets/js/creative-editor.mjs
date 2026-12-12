@@ -58,7 +58,7 @@ function start() {
       const next = {
         id, title, ...context, checked: [...checked],
         done: finish ?? Boolean(record?.done), report: reflection || record?.report || null,
-        mode: snapshot.mode, tools: snapshot.tools, board: snapshot.board, libraries: snapshot.libraries,
+        mode: snapshot.mode, tools: snapshot.tools, board: snapshot.board, bootloader: snapshot.bootloader, libraries: snapshot.libraries,
         preview: snapshot.preview, updated: Date.now()
       };
       if (reflection) next.report = { ...reflection, title, preview: snapshot.preview, checked: [...checked] };

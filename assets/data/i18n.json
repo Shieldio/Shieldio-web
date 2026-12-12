@@ -7294,5 +7294,9 @@
   "programming.variableConfirm": {
     "cs": "Potvrdit",
     "en": "Confirm"
+  },
+  "legal2026.privacy.projectSharing": {
+    "cs": "Pouze pokud výslovně vytvoříš odkaz přes Sdílet, uloží se na Cloudflare kopie názvu, bloků, C++, nastavení a přidaných knihoven. Kdokoli s odkazem může kopii načíst; nesdílej osobní údaje, hesla ani tajné klíče. Sdílená kopie zůstává uložena do zrušení odkazu, které lze provést z nabídky Sdílet pomocí místně uloženého autorizačního klíče. Již vytvořené kopie příjemců zrušení neodstraní. Pokud klíč ztratíš, kontaktuj správce.",
+    "en": "Only when you explicitly create a link using Share, a copy of the title, blocks, C++, settings and added libraries is stored on Cloudflare. Anyone with the link can open a copy; do not share personal data, passwords or secret keys. The shared copy remains stored until the link is revoked using the authorization key saved locally in the Share dialog. Revocation does not remove copies already made by recipients. Contact the controller if you lose the key."
   }
 }

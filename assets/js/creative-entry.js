@@ -2,6 +2,12 @@
 (() => {
   const url = new URL(location.href);
   const params = url.searchParams;
+  // Anonymous share links always open a fresh local copy.
+  if (params.has("share")) {
+    const id=crypto.randomUUID ? crypto.randomUUID() :
+      Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,"0")).join("");
+    window.SHIELDIO_CREATIVE_ENTRY={id};return;
+  }
   let id = params.get("work") || "";
   if (!/^[a-f0-9-]{36}$/.test(id)) id = "";
   // A repeat visit through the pilot guide resumes its last saved creation.
