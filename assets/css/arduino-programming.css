@@ -882,3 +882,16 @@
   .programming-page .shieldio-commandbar .shieldio-mode-switch button {padding-inline:8px;}
   .programming-page .shieldio-commandbar .shieldio-project-tools:not(:has(.programming-tabs button[aria-selected="true"],.creative-panel-toggle,.creative-edit-status:not(:empty),a)) {display:none;}
 }
+
+/* Anchor menus below their own labels on wide layouts; on narrow workspaces
+   use the full menu bar as the containing block to avoid clipped panels. */
+@media(min-width:1050px){
+  .programming-page .shieldio-commandbar .shieldio-menu-group > details {position:relative!important;}
+  .programming-page .shieldio-commandbar .shieldio-menu-group > #projectFiles {margin-left:auto;}
+  .programming-page .shieldio-commandbar .shieldio-menu-group > details > .programming-popover {left:0;right:auto;max-width:min(420px,calc(100vw - 24px));width:300px;}
+  .programming-page .shieldio-commandbar #libraryManager > .programming-popover {width:380px;}
+  .programming-page .shieldio-commandbar :is(#projectFiles,#helpMenu) > .programming-popover {left:auto;right:0;}
+}
+.programming-page .shieldio-commandbar .programming-popover .programming-analytics-panel {max-width:100%;}
+.programming-page .shieldio-commandbar .programming-analytics-settings > summary {width:100%;font-size:12px;}
+.programming-page .shieldio-commandbar .programming-connection[data-connected="false"] {color:var(--ink-soft);}
