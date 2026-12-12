@@ -5929,7 +5929,7 @@
   },
   "start.serialText": {
     "cs": "V Basic klikni nahoře na <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z Serial.begin(...), jinak je 9600 baud. V Pro lze rychlost nastavit ručně, odesílat zprávy a zobrazit plotter. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
-    "en": "In Basic, choose <b>Serial monitor</b> in the toolbar. If a port is selected, receiving starts; otherwise choose Connect monitor. Baud is inferred from Serial.begin(...), defaulting to 9600. Pro adds manual baud, sending and plotting. Both share the port and release it safely during upload."
+    "en": "In Basic, choose <b>Serial monitor</b> in the toolbar. If a port is selected, receiving starts; otherwise choose Connect monitor. Baud is inferred from Serial.begin(...), defaulting to 9600. Pro adds manual baud, sending and the Serial plotter. Both share the port and release it safely during upload."
   },
   "start.serialExample": {
     "cs": "Otevřít ukázku sériové linky",
