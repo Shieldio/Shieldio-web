@@ -12,7 +12,7 @@ const labels={
  shareNotice:["Vytvoříš neměnnou kopii. Každý s odkazem získá bloky, C++ i přidané knihovny. Nesdílej hesla ani osobní údaje.","Creates an immutable copy. Anyone with the link gets the blocks, C++ and added libraries. Do not share passwords or personal data."],
  createShareBtn:["Vytvořit nový odkaz","Create new link"],shareCopy:["Kopírovat odkaz","Copy link"],shareMail:["E-mail","Email"],
  shareNative:["Sdílet přes zařízení","Share on device"],shareQrSave:["Uložit QR","Save QR"],shareOpen:["Otevřít kopii","Open copy"],
- shareRevoke:["Zrušit odkaz","Revoke link"],shareClose:["Zavřít","Close"],shareUrlLabel:["Odkaz na projekt","Project link"]
+ shareHistoryLabel:["Vytvořené odkazy","Created links"],shareRevoke:["Zrušit odkaz","Revoke link"],shareClose:["Zavřít","Close"],shareUrlLabel:["Odkaz na projekt","Project link"]
 };
 let started=false,active=null;
 function translate(){for(const [id,pair] of Object.entries(labels)){const el=$(id);if(el)el.textContent=tr(...pair);}}
@@ -26,10 +26,17 @@ function boot(){
   if(started||document.readyState==="loading"||!window.SHIELDIO_EDITOR||!window.SHIELDIO_CREATION_EDITOR)return;
   started=true;const dialog=$("shareDialog"),status=$("shareStatus"),result=$("shareResult"),title=$("shareName");
   const adapter=window.SHIELDIO_CREATION_EDITOR,blocks=window.SHIELDIO_EDITOR;
-  const workId=window.SHIELDIO_CREATIVE_ENTRY?.id||"manual",key="shieldio-last-share:"+workId;
+  const workId=window.SHIELDIO_CREATIVE_ENTRY?.id||"manual",key="shieldio-shares:"+workId;
+  let history=[];
+  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(history));return true;}catch{return false;}};
+  const renderHistory=()=>{
+    const select=$("shareHistory");select.replaceChildren();
+    for(const entry of history){const option=document.createElement("option");option.value=entry.id;option.textContent=entry.title+" · "+entry.id.slice(-6);select.append(option);}
+    $("shareHistoryWrap").hidden=history.length===0;select.value=active?.id||"";
+  };
   const label=()=>{try{return readWork(localStorage,workId)?.title||tr("Můj projekt","My project");}catch{return tr("Můj projekt","My project");}};
   const render=()=>{
-    result.hidden=!active;if(!active)return;
+    renderHistory();result.hidden=!active;if(!active)return;
     const url="https://shieldio.cz/s/"+active.id;
     $("shareUrl").value=url;$("shareOpen").href=url;
     $("shareMail").href="mailto:?subject="+encodeURIComponent(active.title||"Shieldio")+"&body="+encodeURIComponent(url);
@@ -40,9 +47,11 @@ function boot(){
   $("shareProjectBtn").addEventListener("click",()=>{
     if($("programmingStudio").dataset.busy==="true")return;
     status.textContent="";title.value=label();
-    try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(SHARE_ID.test(saved?.id||"")&&SHARE_ID.test(saved?.deleteToken||""))active=saved;}catch{}
+    try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved)){const stored=saved.filter(e=>SHARE_ID.test(e?.id||"")&&SHARE_ID.test(e?.deleteToken||""));history=[...new Map([...stored,...history].map(e=>[e.id,e])).values()];}}catch{}
+    active=history[0]||null;
     render();dialog.showModal();
   });
+  $("shareHistory").addEventListener("change",()=>{active=history.find(e=>e.id===$("shareHistory").value)||null;render();status.textContent="";});
   $("shareClose").addEventListener("click",()=>dialog.close());
   $("createShareBtn").addEventListener("click",async()=>{
     $("createShareBtn").disabled=true;status.textContent=tr("Vytvářím odkaz…","Creating link…");
@@ -53,8 +62,8 @@ function boot(){
       const response=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(snapshot)});
       if(!response.ok)throw Error("share");
       const saved=await response.json();if(!SHARE_ID.test(saved.id)||!SHARE_ID.test(saved.deleteToken))throw Error("response");
-      active={...saved,title:snapshot.title};try{localStorage.setItem(key,JSON.stringify(active));}catch{}
-      render();status.textContent=tr("Odkaz je připravený. Další změny jej nepřepíšou.","Link ready. Later edits will not overwrite it.");
+      active={...saved,title:snapshot.title};history.unshift(active);const stored=persist();
+      render();status.textContent=stored?tr("Odkaz je připravený. Další změny jej nepřepíšou.","Link ready. Later edits will not overwrite it."):tr("Odkaz je připravený, ale prohlížeč neuložil klíč pro zrušení. Zruš jej před zavřením stránky, pokud jej nechceš ponechat.","Link ready, but the browser could not save the revocation key. Revoke before leaving if you do not want to keep it.");
     }catch{status.textContent=tr("Sdílení se nezdařilo. Zkontroluj připojení nebo velikost projektu.","Could not share. Check the connection or project size.");}
     finally{$("createShareBtn").disabled=false;}
   });
@@ -67,7 +76,7 @@ function boot(){
   $("shareRevoke").addEventListener("click",async()=>{
     if(!active||!window.confirm(tr("Zrušit tento odkaz pro všechny? Již vytvořené kopie zůstanou.","Revoke this link for everyone? Existing copies will remain.")))return;
     try{const response=await fetch(api+"/"+active.id,{method:"DELETE",headers:{"X-Delete-Token":active.deleteToken}});
-      if(!response.ok)throw Error("revoke");active=null;try{localStorage.removeItem(key);}catch{}render();status.textContent=tr("Odkaz byl zrušen.","Link revoked.");
+      if(!response.ok)throw Error("revoke");history=history.filter(e=>e.id!==active.id);active=history[0]||null;persist();render();status.textContent=tr("Odkaz byl zrušen.","Link revoked.");
     }catch{status.textContent=tr("Odkaz se nepodařilo zrušit.","Could not revoke link.");}
   });
   const params=new URLSearchParams(location.search);
