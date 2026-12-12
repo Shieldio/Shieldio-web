@@ -29,6 +29,72 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
   assert.equal(await page.locator('#moduleHelp').count(),0);
   assert.equal(await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).count(),0);
+  // UI contract: the share dialog must fit a real viewport before and after creating
+  // a link, regardless of site-wide CSS, language or theme. Use an isolated page.
+  {
+    const sharePage=await browser.newPage();
+    try {
+      await sharePage.addInitScript(()=>{localStorage.setItem('shieldio-analytics-choice-v1','off');localStorage.setItem('shieldio-lang','cs');});
+      await sharePage.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
+      let count=0;
+      const ids=['0123456789abcdefghijkL','0123456789abcdefghijkM'];
+      await sharePage.route('**/api/project-shares',async route=>{
+        assert.equal(route.request().method(),'POST');
+        const snapshot=route.request().postDataJSON();assert.equal(snapshot.version,1);assert.ok(snapshot.blocks.workspace);
+        await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({id:ids[count++],deleteToken:'0123456789abcdefghijkN'})});
+      });
+      await sharePage.goto(url);
+      await sharePage.waitForFunction(()=>window.SHIELDIO_EDITOR&&window.SHIELDIO_CREATION_EDITOR);
+      const dialog=sharePage.locator('#shareDialog');
+      const checkGeometry=async (state,requireNoScroll=true)=>{
+        const result=await dialog.evaluate(d=>{
+          const rect=d.getBoundingClientRect(), box=id=>document.getElementById(id).getBoundingClientRect();
+          const r=box('shareResult'), title=box('shareTitle'), close=box('shareClose');
+          const visible=[...d.querySelectorAll('button,a,input,summary,canvas')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().width>0&&(!e.closest('details:not([open])')||e.tagName==='SUMMARY'));
+          return {inside:rect.left>=-1&&rect.top>=-1&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1,
+            hScroll:d.scrollWidth>d.clientWidth+2,vScroll:d.scrollHeight>d.clientHeight+2,
+            head:title.top>=rect.top&&close.top>=rect.top&&close.bottom<=rect.bottom,
+            clipped:visible.filter(e=>{const b=e.getBoundingClientRect();return b.left<rect.left-1||b.right>rect.right+1;}).map(e=>e.id),
+            resultPad:r.height?parseFloat(getComputedStyle(document.getElementById('shareResult')).paddingTop):0};
+        });
+        assert.ok(result.inside,state+' dialog in viewport');
+        assert.equal(result.hScroll,false,state+' no horizontal scroll');
+        assert.ok(result.head,state+' heading and close accessible');
+        assert.deepEqual(result.clipped,[],state+' controls within dialog');
+        assert.ok(result.resultPad<=24,state+' no landing-page section padding');
+        if(requireNoScroll)assert.equal(result.vScroll,false,state+' fits without vertical scroll');
+      };
+      await sharePage.setViewportSize({width:390,height:844});
+      await sharePage.locator('#shareProjectBtn').click();
+      await dialog.waitFor({state:'visible'});
+      await checkGeometry('empty/mobile');
+      await sharePage.locator('#shareName').fill('První projekt');
+      await sharePage.locator('#createShareBtn').click();
+      await sharePage.waitForFunction(()=>document.getElementById('shareUrl').value.includes('abcdefghijkL'));
+      assert.equal(await sharePage.locator('#shareHistoryWrap').getAttribute('open'),null);
+      for(const [width,height] of [[390,844],[768,1024],[1024,600],[1440,900]]){
+        await sharePage.setViewportSize({width,height});
+        for(const theme of ['light','dark']){
+          for(const lang of ['cs','en']){
+            await sharePage.evaluate(({theme,lang})=>{document.documentElement.dataset.theme=theme;document.documentElement.lang=lang;document.dispatchEvent(new Event('shieldio-lang-change'));},{theme,lang});
+            await checkGeometry(width+'/'+theme+'/'+lang);
+          }
+        }
+      }
+      await sharePage.locator('#shareName').fill('Druhý projekt '.repeat(5));
+      await sharePage.locator('#createShareBtn').click();
+      await sharePage.waitForFunction(()=>document.getElementById('shareUrl').value.includes('abcdefghijkM'));
+      await sharePage.locator('#shareHistoryWrap summary').click();
+      await checkGeometry('history expanded',false);
+      await sharePage.locator('#shareHistory button').filter({hasText:'První projekt'}).click();
+      assert.equal(await sharePage.locator('#shareHistoryWrap').getAttribute('open'),null);
+      assert.ok((await sharePage.locator('#shareUrl').inputValue()).endsWith(ids[0]));
+      assert.equal(await sharePage.locator('#shareCurrentName').textContent(),'První projekt');
+      await sharePage.locator('#shareClose').click();
+      assert.equal(await dialog.isVisible(),false);
+      console.log('Share dialog: geometry in CS/EN, dark/light and four viewports; creation, history and close passed.');
+    } finally {await sharePage.close();}
+  }
   // Open/close categories and resize without changing a single saved block coordinate.
   let previousFont=0;
   for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
