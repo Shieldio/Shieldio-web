@@ -316,7 +316,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(await page.evaluate(() => Blockly.getMainWorkspace().getBlocksByType('shieldio_led',false).length),1);
   assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'1');
   await page.goto(url);
-  await page.getByRole('button',{name:'Uložit výtvor',exact:true}).waitFor();
+  await page.locator('#creativeEditorActions .creative-desktop-save').waitFor();
   assert.ok(await page.locator('#creativePanel').isHidden());
   console.log('Creative journeys: project combiner, independent workspaces, personal save, classroom reflection, filters and duplication passed.');
   await page.goto(url + '?project=kviz&starter=kviz');
@@ -358,6 +358,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.locator('#projectMenu summary').click();
   const download = page.waitForEvent('download');
   await page.locator('#downloadSourceBtn').click();
+  assert.equal(await page.locator('#projectMenu').evaluate(menu=>menu.open),false,'File closes after a download');
   const savedCode = await fs.readFile(await (await download).path(),'utf8');
   assert.match(savedCode, /^\/\/ Vygenerováno v kompilátoru Shieldio\n\/\/ Editor: https:\/\/shieldio\.cz\//);
   await page.setViewportSize({width:520,height:700});
@@ -373,6 +374,12 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.ok(scroll.every(offset => offset > 0),'The compact code editor scrolls in both directions');
   await page.setViewportSize({width:1366,height:900});
   await page.locator('#blocksTab').click();
+  assert.ok(await page.locator('#openSerialMonitor').isVisible());
+  assert.ok(await page.locator('#focusEditorBtn').isVisible());
+  await page.locator('#basicModeBtn').click();
+  assert.ok(await page.locator('#libraryManager').isHidden());
+  await page.locator('#toggleToolsBtn').click();
+  assert.ok(await page.locator('#libraryManager').isVisible());
   const conditionShape = await page.evaluate(() => {
     const ws=Blockly.getMainWorkspace();
     const condition=ws.getBlocksByType('shieldio_if',false)[0];

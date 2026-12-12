@@ -248,8 +248,8 @@
     ]
   },
   {
-    "title": "Programování RED",
-    "desc": "Jednoduché bloky RED podle modulů, pokročilé C++, Uno/Nano, OLED zvířátka, USB nahrávání a sériový monitor i plotter.",
+    "title": "Arduino online editor – bloky a C++",
+    "desc": "Programování bez Shieldia: Arduino Uno R3, Nano a RED, bloky Blockly, C++, lokální AVR kompilátor, USB nahrávání, sériový monitor a plotter.",
     "url": "/instructions/blokovy-editor.html",
     "keywords": [
       "programování",
@@ -262,7 +262,16 @@
       "knihovny",
       "compiler",
       "upload",
-      "editor"
+      "editor",
+      "Arduino",
+      "Arduino IDE online",
+      "Arduino Uno",
+      "Arduino Nano",
+      "block coding",
+      "Blockly",
+      "web serial",
+      "bez Shieldia",
+      "online Arduino editor"
     ]
   },
   {
@@ -339,5 +348,19 @@
     "title": "Produkty",
     "desc": "Přehled desek Shieldio podle stavu vývoje: RED V4 testujeme a připravujeme V5, ostatní jsou ve vývoji nebo konceptu.",
     "url": "/products/index.html"
+  },
+  {
+    "title": "Jak programovat Arduino online bez Shieldia",
+    "desc": "Návod na blokové programování, C++, kompilaci a USB nahrávání pro klasické Arduino Uno R3 a Nano.",
+    "url": "/instructions/arduino-editor/",
+    "keywords": [
+      "Arduino online",
+      "Arduino IDE",
+      "Arduino Uno R3",
+      "Nano",
+      "block programming",
+      "Arduino compiler",
+      "bez Shieldia"
+    ]
   }
 ]

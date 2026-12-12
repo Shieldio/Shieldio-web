@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="UTF-8">
+<script>(function(){try{var t=localStorage.getItem("shieldio-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arduino online editor: bloky, C++ a USB nahrávání | Shieldio</title>
+<meta name="description" content="Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.">
+<link rel="canonical" href="https://shieldio.cz/instructions/arduino-editor/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Arduino online editor: bloky, C++ a USB nahrávání | Shieldio">
+<meta property="og:description" content="Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.">
+<meta property="og:url" content="https://shieldio.cz/instructions/arduino-editor/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Arduino online editor: bloky, C++ a USB nahrávání | Shieldio">
+<meta name="twitter:description" content="Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.">
+<link rel="stylesheet" href="../../assets/css/style.css">
+<link rel="icon" href="../../assets/icons/favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Shieldio Arduino Online Editor","url":"https://shieldio.cz/instructions/blokovy-editor.html","description":"Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","browserRequirements":"Current desktop browser with Web Serial for USB upload","inLanguage":["cs","en"]}</script>
+</head><body data-i18n-title="arduinoSeo.title">
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+    <div class="nav-links">
+      <nav>
+        <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
+        <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
+        <a href="/company/pro-ucitele.html" data-i18n="nav.teachers">Pro učitele</a>
+        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        <a href="/instructions/blokovy-editor.html" class="nav-code-link" data-i18n="nav.code_editor">Programování</a>
+      </nav>
+      <a class="cta-small" href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
+      <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<main>
+<section class="hero" style="padding-bottom:32px;"><div class="wrap" style="max-width:900px;">
+<h1 data-i18n="arduinoSeo.heading">Programuj Arduino přímo v prohlížeči.</h1>
+<p class="lead" data-i18n="arduinoSeo.lead">Online editor Shieldio je dostupný i bez desky Shieldio. Vytvářej programy v blocích nebo v Arduino C++, zkompiluj je v prohlížeči a nahraj přes USB do kompatibilního Arduina.</p>
+<div class="hero-ctas"><a class="btn btn-primary" href="/instructions/blokovy-editor.html" data-i18n="arduinoSeo.open">Otevřít online editor</a><a class="btn btn-ghost" href="/instructions/blokovy-editor.html?blank=1&amp;board=uno" data-i18n="arduinoSeo.uno">Nový projekt pro Arduino Uno R3</a><a class="btn btn-ghost" href="/instructions/blokovy-editor.html?blank=1&amp;board=nano" data-i18n="arduinoSeo.nano">Nový projekt pro Arduino Nano</a></div>
+</div></section>
+<section class="wrap" style="max-width:900px;padding-bottom:56px;">
+<div style="margin:28px 0;"><h2 data-i18n="arduinoSeo.featuresHeading">Co online Arduino editor umí</h2><p data-i18n="arduinoSeo.features">Vizuální bloky Blockly, generování Arduino C++, vlastní kód, kompilace pro AVR, import a export bloků a .ino, sériový monitor a plotter. Editor zobrazuje využití Flash a RAM. V režimu Pro můžeš přidávat kompatibilní AVR C++ knihovny.</p></div>
+<div style="margin:28px 0;"><h2 data-i18n="arduinoSeo.boardsHeading">Jaké desky jsou podporované?</h2><p data-i18n="arduinoSeo.boards">Shieldio RED, klasické Arduino Nano a Arduino Uno R3 s procesorem ATmega328P na 16 MHz. Pro vlastní zapojení zvol Pro a v nabídce Deska vyber Uno nebo Nano. Univerzální bloky umožňují práci s piny. Uno R4, Nano Every, Nano 33 ani ESP32 nejsou cíle tohoto AVR editoru.</p></div>
+<div style="margin:28px 0;"><h2 data-i18n="arduinoSeo.stepsHeading">Jak nahrát program do Arduina bez Arduino IDE</h2><p data-i18n="arduinoSeo.steps">Otevři nový projekt pro svou desku, vytvoř bloky nebo vlož C++ kód, připoj desku datovým USB kabelem, klikni na Spustit na desce a vyber sériový port. Pro USB nahrávání používej aktuální desktopový Chrome nebo Edge s povoleným Web Serial. U staršího Nano může být nutné vybrat odpovídající bootloader.</p></div>
+<div style="margin:28px 0;"><h2 data-i18n="arduinoSeo.offlineHeading">Jde programovat bez fyzické desky?</h2><p data-i18n="arduinoSeo.offline">Ano. Bez připojeného hardwaru lze tvořit, číst vygenerovaný kód, ukládat a v Pro zkompilovat program. Nahrání a skutečné ověření chování vyžadují kompatibilní desku. Editor nesimuluje fyzický běh programu. Při prvním použití potřebuje internet pro načtení nástrojů; zdrojový kód se kompiluje v prohlížeči.</p></div>
+<div style="margin:28px 0;"><h2 data-i18n="arduinoSeo.learningHeading">Začínáš s Arduino programováním?</h2><p data-i18n="arduinoSeo.learning">Basic zjednodušuje práci s moduly Shieldio RED. Pro zpřístupňuje univerzální piny, Arduino C++, knihovny a pokročilé nástroje. Oba režimy používají stejný editor a můžeš mezi nimi přepínat.</p></div>
+<p><a href="/instructions/programovani/" data-i18n="arduinoSeo.guide">Návod k prvnímu nahrání programu</a> · <a href="/instructions/jak-to-funguje/" data-i18n="arduinoSeo.electronics">Vysvětlení elektroniky a součástek</a></p>
+</section>
+</main>
+<footer>
+  <div class="wrap footer-inner">
+    <div class="logo"><img class="logo-full logo-full-light" src="../../assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="../../assets/icons/logo-full-white.svg" alt="Shieldio"></div>
+    <nav class="footer-nav">
+      <a href="../../index.html#reseni" data-i18n="footer.solutions">Řešení</a>
+      <a href="../../instructions/index.html" data-i18n="nav.guides">Návody</a>
+      <a href="../../edu/index.html" data-i18n="nav.edu">Edu</a>
+      <a href="../../company/about.html" data-i18n="nav.about">O nás</a>
+      <a href="../../company/pro-ucitele.html" data-i18n="footer.teachers">Pro učitele</a>
+      <a href="../../faq.html" data-i18n="footer.faq">FAQ</a>
+      <a href="../../aktuality/index.html" data-i18n="footer.news">Aktuality</a>
+      <a href="../../company/privacy.html" data-i18n="footer.privacy">Ochrana údajů</a>
+      <a href="../../index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
+      <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
+    </nav>
+    <div class="footer-note" data-i18n="footer.tagline">ELEKTRONIKA A ROBOTIKA SROZUMITELNĚ PRO KAŽDÉHO</div>
+    <div>© 2026 Shieldio</div>
+  </div>
+  <div class="wrap"><p class="form-privacy-note" data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p><p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p></div>
+</footer>
+
+<script src="../../assets/js/animations.js"></script>
+<script src="../../assets/js/navbar.js"></script>
+<script src="../../assets/js/theme.js?v=20261104-interactions1"></script>
+<script src="../../assets/js/search.js?v=20261104-interactions1"></script>
+<script src="../../assets/js/lang.js"></script>
+<script src="../../assets/js/site-chrome.js?v=20261103-unified"></script>
+
+</body>
+</html>

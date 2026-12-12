@@ -3584,8 +3584,8 @@
     "en": "<b>Assembling the RED V3 prototype.</b> A public bill of materials (BOM) for RED V4 is not yet available here. Do not use this photo guide for V4 or another revision without its own documentation. Already know how to solder? Open the <a href=\"../prehled/index.html\">RED V3 parts, values and wiring reference</a>."
   },
   "programming.title": {
-    "cs": "Programování RED | Shieldio",
-    "en": "Program RED | Shieldio"
+    "cs": "Arduino online editor – blokové programování a C++ | Shieldio",
+    "en": "Arduino online editor – block coding and C++ | Shieldio"
   },
   "programming.heading": {
     "cs": "Naprogramuj svou desku.",
@@ -3652,8 +3652,8 @@
     "en": "USB connection"
   },
   "programming.helpUsb": {
-    "cs": "Použij datový USB kabel a Chrome nebo Edge na počítači. Po kliknutí na Spustit na desce vyber v okně připojenou RED. Pokud si nejsi jistý, porovnej seznam portů před připojením a po něm.",
-    "en": "Use a USB data cable and desktop Chrome or Edge. After choosing Run on board, select the connected RED in the dialog. If unsure, compare the port list before and after connecting it."
+    "cs": "Použij datový USB kabel a Chrome nebo Edge na počítači. V Pro vyber cílovou desku v nabídce Deska; po kliknutí na Spustit na desce vyber její USB port. Pokud si nejsi jistý, porovnej seznam portů před připojením a po něm.",
+    "en": "Use a USB data cable and desktop Chrome or Edge. In Pro choose the target in Board; then click Run on board and select its USB port. If unsure, compare ports before and after connecting."
   },
   "programming.helpBuildTitle": {
     "cs": "Co dělá kontrola programu",
@@ -3668,8 +3668,8 @@
     "en": "Blocks and your own code"
   },
   "programming.helpCode": {
-    "cs": "Pokročilý režim otevře Arduino C++, výběr Uno/Nano, ukládání a knihovny. Při prvním přepnutí do C++ se převezme kód z bloků; další úpravy obou verzí jsou oddělené. Vlastní funkce deklaruj před použitím a práci si ukládej do souboru.",
-    "en": "Advanced mode opens Arduino C++, Uno/Nano selection, files and libraries. The first switch to C++ copies the block code; later edits are separate. Declare your own functions before use and save your work to a file."
+    "cs": "Režim Pro přidává Arduino C++, výběr Uno/Nano a vlastní knihovny. Při prvním přepnutí do C++ se převezme kód z bloků; další úpravy jsou oddělené. Program si můžeš uložit přes Soubor v obou režimech.",
+    "en": "Pro adds Arduino C++, Uno/Nano targets and custom libraries. The first switch to C++ copies the block code; later edits are separate. Save your program from File in either mode."
   },
   "programming.hardwareTitle": {
     "cs": "Piny odpovídají desce RED",
@@ -5212,8 +5212,8 @@
     "en": "Prepare the program"
   },
   "home.simple.start.step2.p": {
-    "cs": "V <a href=\"/instructions/blokovy-editor.html\">editoru Shieldio</a> lze pracovat s bloky nebo C++. V projektech najdeš cíle a nápovědy.",
-    "en": "Use blocks or C++ in the <a href=\"/instructions/blokovy-editor.html\">Shieldio editor</a>. Projects give you goals and hints."
+    "cs": "V <a href=\"/instructions/blokovy-editor.html\">online editoru Shieldio</a> lze pracovat s bloky nebo C++. Funguje také pro <a href=\"/instructions/arduino-editor/\">Arduino Uno R3 a Nano bez Shieldia</a>. V projektech najdeš cíle a nápovědy.",
+    "en": "The <a href=\"/instructions/blokovy-editor.html\">Shieldio online editor</a> supports blocks and C++. It also works with <a href=\"/instructions/arduino-editor/\">Arduino Uno R3 and Nano without Shieldio</a>. Projects include goals and hints."
   },
   "home.simple.start.step3.h3": {
     "cs": "Nahrání a kontrola",
@@ -5912,8 +5912,8 @@
     "en": "Finding your way around the editor"
   },
   "start.modesText": {
-    "cs": "<b>Jednoduchý režim</b> nabízí základní bloky pro Shieldio RED. Čekání i délku tónu zadáš v sekundách. <b>Pokročilý režim</b> přidá Arduino C++, vlastní bloky, pole a výběr desky. Volba <b>Rozšířená sada bloků</b> přidá například čas v milisekundách a opakování s vlastním krokem. Režimy můžeš přepínat během práce.",
-    "en": "<b>Simple mode</b> offers core blocks for Shieldio RED. Enter waits and tone duration in seconds. <b>Advanced mode</b> adds Arduino C++, custom blocks, arrays and board selection. <b>Extra blocks</b> adds tools such as millisecond timing and loops with a custom step. You can switch modes while working."
+    "cs": "<b>Basic</b> nabízí základní bloky pro Shieldio RED. Čekání i délku tónu zadáš v sekundách. <b>Pro</b> přidá Arduino C++, vlastní bloky, pole a výběr desky. Volba <b>Rozšířená sada bloků</b> přidá například čas v milisekundách a opakování s vlastním krokem. Režimy můžeš přepínat během práce.",
+    "en": "<b>Basic</b> offers core Shieldio RED blocks, with waits and tones in seconds. <b>Pro</b> adds Arduino C++, custom blocks, arrays and board selection. Extended blocks add millisecond timing and loops with a custom step. Switch modes while working."
   },
   "start.displayHeading": {
     "cs": "Displej: text, zvířátka a kreslení",
@@ -5928,8 +5928,8 @@
     "en": "Messages, plots and commands over USB"
   },
   "start.serialText": {
-    "cs": "V jednoduchém režimu klikni dole na <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z číselné hodnoty v Serial.begin(...), jinak je 9600 baud. Tlačítka <b>Přejít na plotter</b> a <b>Přejít na monitor</b> přepínají zobrazení na stejném spojení. V pokročilém režimu můžeš rychlost nastavit ručně a do monitoru napsat zprávu k odeslání. Zvol LF, CRLF nebo bez ukončení a klikni na <b>Odeslat</b>; zprávu musí zpracovat tvůj program. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
-    "en": "In simple mode, expand <b>Serial monitor</b>. Receiving starts if a port is selected; otherwise choose <b>Connect monitor</b>. Baud is inferred from a numeric Serial.begin(...) call, falling back to 9600. Use <b>Switch to plotter</b> and <b>Switch to monitor</b> to switch between the Serial monitor and Serial plotter. In advanced mode you can set the baud rate manually and send a message from the monitor. Choose LF, CRLF or no ending and press <b>Send</b>; your sketch must process the message. Monitor and plotter share one connection, released during upload."
+    "cs": "V Basic klikni nahoře na <b>Sériový monitor</b>. Pokud je port vybraný, začne příjem; jinak zvol <b>Připojit monitor</b>. Rychlost se odvodí z Serial.begin(...), jinak je 9600 baud. V Pro lze rychlost nastavit ručně, odesílat zprávy a zobrazit plotter. Monitor i graf používají stejné spojení a při nahrávání se bezpečně odpojí.",
+    "en": "In Basic, choose <b>Serial monitor</b> in the toolbar. If a port is selected, receiving starts; otherwise choose Connect monitor. Baud is inferred from Serial.begin(...), defaulting to 9600. Pro adds manual baud, sending and plotting. Both share the port and release it safely during upload."
   },
   "start.serialExample": {
     "cs": "Otevřít ukázku sériové linky",
@@ -7294,5 +7294,89 @@
   "programming.variableConfirm": {
     "cs": "Potvrdit",
     "en": "Confirm"
+  },
+  "arduinoSeo.helpLink": {
+    "cs": "Jak programovat Arduino online",
+    "en": "How to program Arduino online"
+  },
+  "arduinoSeo.title": {
+    "cs": "Arduino online editor: bloky, C++ a USB nahrávání | Shieldio",
+    "en": "Arduino online editor: blocks, C++ and USB upload | Shieldio"
+  },
+  "arduinoSeo.heading": {
+    "cs": "Programuj Arduino přímo v prohlížeči.",
+    "en": "Program Arduino directly in your browser."
+  },
+  "arduinoSeo.lead": {
+    "cs": "Online editor Shieldio je dostupný i bez desky Shieldio. Vytvářej programy v blocích nebo v Arduino C++, zkompiluj je v prohlížeči a nahraj přes USB do kompatibilního Arduina.",
+    "en": "The Shieldio online editor is available without Shieldio hardware. Create programs with blocks or Arduino C++, compile in your browser and upload via USB to a compatible Arduino."
+  },
+  "arduinoSeo.open": {
+    "cs": "Otevřít online editor",
+    "en": "Open online editor"
+  },
+  "arduinoSeo.uno": {
+    "cs": "Nový projekt pro Arduino Uno R3",
+    "en": "New Arduino Uno R3 project"
+  },
+  "arduinoSeo.nano": {
+    "cs": "Nový projekt pro Arduino Nano",
+    "en": "New Arduino Nano project"
+  },
+  "arduinoSeo.featuresHeading": {
+    "cs": "Co online Arduino editor umí",
+    "en": "What the online Arduino editor can do"
+  },
+  "arduinoSeo.features": {
+    "cs": "Vizuální bloky Blockly, generování Arduino C++, vlastní kód, kompilace pro AVR, import a export bloků a .ino, sériový monitor a plotter. Editor zobrazuje využití Flash a RAM. V režimu Pro můžeš přidávat kompatibilní AVR C++ knihovny.",
+    "en": "Visual Blockly blocks, Arduino C++ generation, custom code, AVR compilation, block and .ino import/export, serial monitor and plotter. The editor shows Flash and RAM use. Pro supports compatible AVR C++ libraries."
+  },
+  "arduinoSeo.boardsHeading": {
+    "cs": "Jaké desky jsou podporované?",
+    "en": "Which boards are supported?"
+  },
+  "arduinoSeo.boards": {
+    "cs": "Shieldio RED, klasické Arduino Nano a Arduino Uno R3 s procesorem ATmega328P na 16 MHz. Pro vlastní zapojení zvol Pro a v nabídce Deska vyber Uno nebo Nano. Univerzální bloky umožňují práci s piny. Uno R4, Nano Every, Nano 33 ani ESP32 nejsou cíle tohoto AVR editoru.",
+    "en": "Shieldio RED, classic Arduino Nano and Arduino Uno R3 with an ATmega328P at 16 MHz. For custom circuits select Pro and choose Uno or Nano in Board. Universal blocks provide pin control. Uno R4, Nano Every, Nano 33 and ESP32 are not targets of this AVR editor."
+  },
+  "arduinoSeo.stepsHeading": {
+    "cs": "Jak nahrát program do Arduina bez Arduino IDE",
+    "en": "How to upload to Arduino without Arduino IDE"
+  },
+  "arduinoSeo.steps": {
+    "cs": "Otevři nový projekt pro svou desku, vytvoř bloky nebo vlož C++ kód, připoj desku datovým USB kabelem, klikni na Spustit na desce a vyber sériový port. Pro USB nahrávání používej aktuální desktopový Chrome nebo Edge s povoleným Web Serial. U staršího Nano může být nutné vybrat odpovídající bootloader.",
+    "en": "Open a new project for your board, create blocks or paste C++ code, connect the board with a USB data cable, click Run on board and select the serial port. Use a current desktop Chrome or Edge with Web Serial enabled. Older Nano boards may require the matching bootloader setting."
+  },
+  "arduinoSeo.offlineHeading": {
+    "cs": "Jde programovat bez fyzické desky?",
+    "en": "Can I code without a physical board?"
+  },
+  "arduinoSeo.offline": {
+    "cs": "Ano. Bez připojeného hardwaru lze tvořit, číst vygenerovaný kód, ukládat a v Pro zkompilovat program. Nahrání a skutečné ověření chování vyžadují kompatibilní desku. Editor nesimuluje fyzický běh programu. Při prvním použití potřebuje internet pro načtení nástrojů; zdrojový kód se kompiluje v prohlížeči.",
+    "en": "Yes. Without connected hardware you can build programs, read generated code, save work and compile in Pro. Uploading and verifying real behavior require a compatible board. This editor does not simulate physical execution. Initial loading requires internet access; source compilation runs in the browser."
+  },
+  "arduinoSeo.learningHeading": {
+    "cs": "Začínáš s Arduino programováním?",
+    "en": "Getting started with Arduino programming?"
+  },
+  "arduinoSeo.learning": {
+    "cs": "Basic zjednodušuje práci s moduly Shieldio RED. Pro zpřístupňuje univerzální piny, Arduino C++, knihovny a pokročilé nástroje. Oba režimy používají stejný editor a můžeš mezi nimi přepínat.",
+    "en": "Basic simplifies working with Shieldio RED modules. Pro unlocks universal pins, Arduino C++, libraries and advanced tools. Both modes use the same editor and you can switch between them."
+  },
+  "arduinoSeo.guide": {
+    "cs": "Návod k prvnímu nahrání programu",
+    "en": "First upload tutorial"
+  },
+  "arduinoSeo.electronics": {
+    "cs": "Vysvětlení elektroniky a součástek",
+    "en": "Electronics and components explained"
+  },
+  "arduinoSeo.homeLink": {
+    "cs": "Online Arduino editor funguje také bez Shieldia. Zjisti, jak programovat Uno nebo Nano.",
+    "en": "The online Arduino editor also works without Shieldio. Learn how to program Uno or Nano."
+  },
+  "arduinoSeo.homeLinkLabel": {
+    "cs": "Arduino editor pro vlastní desky",
+    "en": "Arduino editor for your own boards"
   }
 }

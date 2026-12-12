@@ -489,3 +489,16 @@ console.log('Automatic Nano bootloader: single compile, fallback on sync only, d
   assert.equal(m.get('uploadStatus').textContent,'Nahráno');
 }
 console.log('Compact status: reconnect action and language switching passed.');
+
+{
+  const m=model({search:'?blank=1&board=uno'});
+  assert.equal(m.get('programmingStudio').dataset.tools,'open');
+  assert.equal(m.get('boardSelect').value,'uno');
+  assert.equal(m.get('blockProfileSelect').value,'universal');
+}
+{
+  const m=model({search:'?blank=1&board=nano'});
+  assert.equal(m.get('programmingStudio').dataset.tools,'open');
+  assert.equal(m.get('boardSelect').value,'nano');
+  assert.equal(m.get('blockProfileSelect').value,'universal');
+}

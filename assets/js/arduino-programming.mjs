@@ -369,7 +369,12 @@ for (const id of menuIds) $(id).addEventListener("toggle", () => {
   if ($(id).open) for (const other of menuIds) if (other !== id) $(other).open = false;
 });
 document.addEventListener("click", event => {
-  for (const id of menuIds) if (!$(id).contains(event.target)) $(id).open = false;
+  const command = event.target.closest?.("button");
+  for (const id of menuIds) {
+    const menu = $(id);
+    if (!menu.contains(event.target) || (command && !command.disabled && id === "projectMenu") ||
+        (command && !command.disabled && ["reloadEditorBtn","feedbackOpen","connectBoardBtn"].includes(command.id))) menu.open = false;
+  }
 });
 
 const projectCopy = {
@@ -460,6 +465,7 @@ function paintToolsButton() {
 }
 function setTools(open) {
   if (!open && mode() === "code") switchMode("blocks");
+  if (!open) $("libraryManager").open = false;
   if (toolsOpen === open) { window.SHIELDIO_EDITOR?.setExperienceMode?.(open ? "pro" : "simple"); return; }
   if (!open) { proBoard = $("boardSelect").value || "red"; $("boardSelect").value = "red"; $("serialPlotterPanel").open = false; }
   else {
@@ -557,7 +563,7 @@ function paint() {
   compatibility.hidden = supported && !blocked;
   compatibility.querySelector("strong").textContent = t(blocked ? "usbBlockedTitle" : !window.isSecureContext ? "usbInsecure" : "usbBrowserTitle");
   compatibility.querySelector("p").textContent = t(blocked ? "usbBlockedHelp" : "usbBrowserHelp");
-  $("uploadBtn").title = t(supported ? "usbReadyHint" : "unsupported");
+  $("uploadBtn").title = supported ? "" : t("unsupported");
   $("uploadBtn").setAttribute("aria-describedby",compatibility.hidden ? "uploadStatus" : "usbCompatibility uploadStatus");
   $("focusEditorBtn").textContent = t(expanded ? "unfocus" : "focus");
   paintProject();
@@ -995,31 +1001,59 @@ function resetResults() {
 function hasProjectContent() {
   return Boolean(window.SHIELDIO_EDITOR?.hasContent?.() || (sourceInput.value.trim() && sourceInput.value!==emptySketch));
 }
+// A native modal keeps destructive actions separate from the command menu.
+const confirmDialog = $("editorConfirmDialog");
+let pendingConfirmation = null;
+confirmDialog.addEventListener("close", () => {
+  const action = confirmDialog.returnValue === "confirm" ? pendingConfirmation : null;
+  pendingConfirmation = null;
+  if (!busy) action?.();
+});
+function confirmEditorAction(message, heading, accept, action) {
+  if (typeof confirmDialog.showModal !== "function") {
+    if (window.confirm(message)) action();
+    return;
+  }
+  if (confirmDialog.open) return;
+  for (const id of menuIds) $(id).open = false;
+  $("editorConfirmTitle").textContent = heading;
+  $("editorConfirmMessage").textContent = message;
+  $("editorConfirmCancel").textContent = t("cancel");
+  $("editorConfirmAccept").textContent = accept;
+  pendingConfirmation = action;
+  confirmDialog.returnValue = "";
+  confirmDialog.showModal();
+}
+window.SHIELDIO_CONFIRM_EDITOR = confirmEditorAction;
 $("clearProjectBtn").addEventListener("click", () => {
-  if(busy) return;
-  const content=mode()==="blocks"?window.SHIELDIO_EDITOR?.hasContent?.():sourceInput.value.trim() && sourceInput.value!==emptySketch;
-  if(content && !window.confirm(t("confirmClear"))) return;
-  if(mode()==="blocks") window.SHIELDIO_EDITOR?.clear();
-  else {sourceInput.value=emptySketch;localStorage.setItem(sourceStorageKey,sourceInput.value);}
-  resetResults();
+  if (busy) return;
+  const content = mode() === "blocks" ? window.SHIELDIO_EDITOR?.hasContent?.() : sourceInput.value.trim() && sourceInput.value !== emptySketch;
+  const clear = () => {
+    if (mode() === "blocks") window.SHIELDIO_EDITOR?.clear();
+    else { sourceInput.value = emptySketch; localStorage.setItem(sourceStorageKey, sourceInput.value); }
+    resetResults();
+  };
+  if (content) confirmEditorAction(t("confirmClear"), t(mode() === "blocks" ? "clearBlocks" : "clearCode"), t(mode() === "blocks" ? "clearBlocks" : "clearCode"), clear);
+  else clear();
 });
 $("newProjectBtn").addEventListener("click", () => {
   if (busy) return;
+  const en = document.documentElement.lang === "en";
+  const startNew = () => {
+    if (window.SHIELDIO_CREATIVE_ENTRY?.id) { window.location.assign(window.location.pathname + "?blank=1"); return; }
+    window.SHIELDIO_EDITOR?.clear(true);
+    sourceStorageKey = "shieldio-source-v1"; sourceInput.value = emptySketch;
+    localStorage.setItem(sourceStorageKey, sourceInput.value);
+    libraries = []; paintLibraries(); importedProject = true;
+    window.history?.replaceState(null, "", window.location.pathname);
+    switchMode("blocks"); resetResults();
+  };
+  let listed = false;
   if (window.SHIELDIO_CREATIVE_ENTRY?.id) {
-    let listed = false;
     try { listed = Boolean(localStorage.getItem("shieldio-creation:" + window.SHIELDIO_CREATIVE_ENTRY.id)); } catch {}
-    if (listed || !hasProjectContent() || window.confirm(t("confirmNew"))) {
-      window.location.assign(window.location.pathname + "?blank=1");
-    }
-    return;
   }
-  if (hasProjectContent() && !window.confirm(t("confirmNew"))) return;
-  window.SHIELDIO_EDITOR?.clear(true);
-  sourceStorageKey="shieldio-source-v1";sourceInput.value=emptySketch;
-  localStorage.setItem(sourceStorageKey,sourceInput.value);
-  libraries=[];paintLibraries();importedProject=true;
-  window.history?.replaceState(null,"",window.location.pathname);
-  switchMode("blocks");resetResults();
+  if (listed || !hasProjectContent()) startNew();
+  else confirmEditorAction(t("confirmNew"), en ? "New project" : "Nový projekt", en ? "Start new project" : "Vytvořit nový projekt", startNew);
 });
 $("reloadEditorBtn").addEventListener("click", () => {
   if(busy) return;
@@ -1081,13 +1115,11 @@ $("focusEditorBtn").addEventListener("click", () => {
 });
 window.addEventListener("keydown", event => {
   if(event.key==="Escape") {
+    if (confirmDialog.open) return;
     const visibleAux = Object.keys(auxPanels).find(id => $(id).open && !$(id).hidden);
     if (visibleAux) { event.preventDefault(); closeAuxPanel(visibleAux, true); return; }
-    for (const id of menuIds) $(id).open = false;
-  }
-  if(event.key==="Escape") {
     const openMenu = menuIds.map(id => $(id)).find(menu => menu.open);
-    if(openMenu) { openMenu.open = false; openMenu.querySelector("summary").focus(); return; }
+    if(openMenu) { openMenu.open = false; openMenu.querySelector?.("summary")?.focus(); return; }
     if(expanded) $("focusEditorBtn").click();
   }
   if((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();run(event.shiftKey);}
@@ -1152,5 +1184,11 @@ if(exampleId) {
   else loadExample();
 }
 restoreReloadView();
-
+// Explicit fresh-project links from the public Arduino guide; never override saved work.
+const starterBoard = entryParams.get("board");
+if (!reloadView && entryParams.get("blank") === "1" && ["nano","uno"].includes(starterBoard)) {
+  let existing = false;
+  try { existing = Boolean(workId && localStorage.getItem("shieldio-creation:" + workId)); } catch {}
+  if (!existing) { proBoard = starterBoard; setTools(true); $("boardSelect").value = starterBoard; boardTargetChanged(); }
+}
 

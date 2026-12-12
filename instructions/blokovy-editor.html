@@ -5,12 +5,19 @@
 <script>(function(){try{var t=localStorage.getItem("shieldio-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=t;}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Programování RED | Shieldio</title>
-<meta name="description" content="Programuj Shieldio RED v blocích nebo Arduino C++, zkompiluj program a nahraj ho přes USB přímo z prohlížeče.">
+<title>Arduino online editor – blokové programování a C++ | Shieldio</title>
+<meta name="description" content="Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Arduino online editor – blokové programování a C++ | Shieldio">
+<meta property="og:description" content="Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.">
+<meta property="og:url" content="https://shieldio.cz/instructions/blokovy-editor.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Arduino online editor – blokové programování a C++ | Shieldio">
+<meta name="twitter:description" content="Programujte Arduino Uno R3, Nano a Shieldio RED online v blocích nebo C++. Kompilace v prohlížeči, USB nahrávání, sériový monitor. I bez desky Shieldio.">
 <link rel="canonical" href="https://shieldio.cz/instructions/blokovy-editor.html">
 
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-commandbar">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-commandbar2">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -44,8 +51,8 @@
 <div class="hero programming-hero">
   <div class="wrap">
     <div class="fade-up">
-      <h1 id="projectTitle">Rozblikej zelenou LED.</h1>
-      <p class="lead" id="projectExpected">Najdi zelenou LED na RED. Ve výchozím programu půl sekundy svítí a půl sekundy nesvítí.</p>
+      <h1 id="projectTitle">Arduino online editor – programování v blocích a C++</h1>
+      <p class="lead" id="projectExpected">Vytvářej programy pro Arduino Uno R3, Nano a Shieldio RED přímo v prohlížeči.</p>
     </div>
   </div>
 </div>
@@ -71,7 +78,7 @@
           <button type="button" id="downloadHexBtn" class="blockly-toggle-code programming-expert" disabled data-i18n="programming.saveHex">Stáhnout .hex</button>
 
               <hr>
-              <button type="button" id="clearProjectBtn" class="blockly-toggle-code">Vymazat bloky</button>
+              <button type="button" id="clearProjectBtn" class="blockly-toggle-code shieldio-danger">Vymazat bloky</button>
             </div>
           </details>
           <details id="connectionSettings" class="programming-settings">
@@ -96,7 +103,7 @@
               </div>
             </div>
           </details>
-      <details id="libraryManager" class="programming-libraries">
+      <details id="libraryManager" class="programming-libraries programming-expert">
         <summary data-i18n="programming.libraries">Knihovny</summary>
         <div class="programming-library-body programming-popover">
           <p data-i18n="programming.includedLibraries"><strong>Připravené:</strong> ShieldioDisplay 0.3.0, Servo, Wire, SPI, Adafruit GFX a SSD1306. Vloží se podle použití v programu.</p>
@@ -112,7 +119,6 @@
           <details id="projectFiles" class="programming-files">
             <summary id="editorSettingsLabel">Nastavení</summary>
             <div class="programming-file-actions programming-popover">
-              <button type="button" id="focusEditorBtn" class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.focus">Zvětšit editor</button>
               <button type="button" id="reloadEditorBtn" class="blockly-toggle-code" data-i18n="programming.reloadEditor">Obnovit editor</button>
           <details class="programming-analytics-settings">
             <summary id="analyticsSettings"><span data-i18n="analytics.settings">Statistiky editoru</span><span id="analyticsIndicator" class="programming-analytics-indicator"></span></summary>
@@ -132,12 +138,18 @@
             <div class="programming-popover shieldio-help-actions">
               <button type="button" disabled id="feedbackOpen" class="blockly-toggle-code" data-i18n="analytics.open">Nahlásit chybu</button>
               <p id="editorShortcutLabel">Ctrl / ⌘ + Enter: kontrola programu</p>
+              <a href="/instructions/arduino-editor/" data-i18n="arduinoSeo.helpLink">Jak programovat Arduino online</a>
             </div>
           </details>
         </div>
       </div>
       <div class="programming-toolbar">
         <div class="shieldio-project-tools">
+          <div class="shieldio-mode-switch" role="group" id="experienceModeGroup" aria-label="Režim editoru">
+            <button type="button" id="basicModeBtn" aria-pressed="true">Basic</button>
+            <button type="button" id="toggleToolsBtn" aria-pressed="false">Pro</button>
+          </div>
+
           <div class="creative-editor-actions" id="creativeEditorActions"></div>
       <div class="programming-tabs" role="tablist" aria-label="Způsob programování" data-i18n-aria-label="programming.modes">
         <button type="button" role="tab" id="blocksTab" aria-selected="true" aria-controls="blocksPanel" data-i18n="programming.blocks">Bloky</button>
@@ -145,11 +157,14 @@
       </div>
 
         </div>
+        <div class="shieldio-editor-tools">      <div class="programming-aux-actions" aria-label="Nástroje" data-i18n-aria-label="programming.tools">
+        <button type="button" id="openSerialMonitor" aria-controls="serialMonitorPanel" aria-expanded="false" class="programming-aux-button" data-i18n="programming.serialMonitor">Sériový monitor</button>
+        <button type="button" id="openSerialPlotter" aria-controls="serialPlotterPanel" aria-expanded="false" class="programming-aux-button programming-expert" data-i18n="programming.serialPlotter">Sériový plotter</button>
+        <button type="button" id="openCompilerDetails" aria-controls="compilerDetails" aria-expanded="false" class="programming-aux-button" data-i18n="programming.details">Technické podrobnosti</button>
+      </div>
+              <button type="button" id="focusEditorBtn" class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.focus">Zvětšit editor</button>
+        </div>
         <div class="programming-run">
-          <div class="shieldio-mode-switch" role="group" id="experienceModeGroup" aria-label="Režim editoru">
-            <button type="button" id="basicModeBtn" aria-pressed="true">Basic</button>
-            <button type="button" id="toggleToolsBtn" aria-pressed="false">Pro</button>
-          </div>
           <button type="button" id="compileBtn" class="btn btn-ghost programming-expert" data-i18n="programming.compile">Zkontrolovat program</button>
           <button type="button" id="uploadBtn" class="btn btn-primary" data-i18n="programming.upload" aria-describedby="usbCompatibility uploadStatus">Spustit na desce</button>
           <button type="button" id="cancelBuildBtn" class="btn btn-ghost" hidden data-i18n="programming.cancel">Zrušit</button>
@@ -238,11 +253,6 @@
         <p id="compilerErrorContext" hidden></p>
         <div id="compilerErrorList"></div>
         <p id="compilerErrorMore" hidden></p>
-      </div>
-      <div class="programming-aux-actions" aria-label="Nástroje" data-i18n-aria-label="programming.tools">
-        <button type="button" id="openSerialMonitor" aria-controls="serialMonitorPanel" aria-expanded="false" class="programming-aux-button" data-i18n="programming.serialMonitor">Sériový monitor</button>
-        <button type="button" id="openSerialPlotter" aria-controls="serialPlotterPanel" aria-expanded="false" class="programming-aux-button programming-expert" data-i18n="programming.serialPlotter">Sériový plotter</button>
-        <button type="button" id="openCompilerDetails" aria-controls="compilerDetails" aria-expanded="false" class="programming-aux-button" data-i18n="programming.details">Technické podrobnosti</button>
       </div>
       <details id="compilerDetails" class="programming-diagnostics programming-aux-window" hidden>
         <summary data-i18n="programming.details">Technické podrobnosti</summary>
@@ -345,6 +355,17 @@
 </footer>
 
 
+<dialog id="editorConfirmDialog" class="shieldio-confirm-dialog" aria-labelledby="editorConfirmTitle" aria-describedby="editorConfirmMessage">
+  <form method="dialog">
+    <div class="shieldio-confirm-symbol" aria-hidden="true">!</div>
+    <h2 id="editorConfirmTitle">Potvrdit akci</h2>
+    <p id="editorConfirmMessage"></p>
+    <div class="shieldio-confirm-actions">
+      <button type="submit" value="cancel" class="btn btn-ghost" id="editorConfirmCancel" autofocus>Zrušit</button>
+      <button type="submit" value="confirm" class="btn shieldio-confirm-danger" id="editorConfirmAccept">Potvrdit</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="analyticsPrompt" class="programming-analytics-prompt" aria-labelledby="analyticsPromptTitle" aria-describedby="analyticsPromptDescription">
   <img src="/assets/icons/favicon.svg" width="44" height="44" alt="">
   <h2 id="analyticsPromptTitle" tabindex="-1" autofocus data-i18n="analytics.bannerTitle">Jdeme na to</h2>
@@ -422,9 +443,9 @@
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
 <script src="../assets/js/shieldio-blocks.js?v=20261211-time-format"></script>
 <script src="../assets/js/block-project-validation.js?v=20261212-large-import"></script>
-<script src="../assets/js/blockly-editor.js?v=20261212-large-import"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=20261212-commandbar"></script>
-<script type="module" src="../assets/js/creative-editor.mjs?v=20261212-commandbar"></script>
+<script src="../assets/js/blockly-editor.js?v=20261212-fit"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=20261212-commandbar2"></script>
+<script type="module" src="../assets/js/creative-editor.mjs?v=20261212-commandbar2"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
 <script src="../assets/js/theme.js?v=20261104-interactions1"></script>
