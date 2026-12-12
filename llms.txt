@@ -2,9 +2,10 @@
 
 > Shieldio is a Czech student electronics project. RED V4 is being tested and V5 is in preparation; the board is not currently on sale. Green, Yellow and PRO are concepts. Public guides, the component reference and a local Arduino compiler/uploader are available on the website. Most pages support Czech and English.
 
-## Program RED
+## Online Arduino programming (Shieldio hardware not required)
 
-- [Shieldio editor](https://shieldio.cz/instructions/blokovy-editor.html): RED module blocks, universal Arduino pin blocks and manual C++; local AVR GCC WebAssembly compilation and direct Web Serial USB upload in desktop Chrome/Edge. Targets: Shieldio RED, classic Nano and Uno R3 / ATmega328P, 16 MHz. Simple mode uses RED module categories and seconds for waits/tones; Advanced mode exposes target selection, C++, files, libraries, serial plotter and serial sending. The single Display category contains Text, Animals and Drawing; ShieldioDisplay 0.3.0 is included. No mBlock or local helper is required.
+- [Arduino online editor guide](https://shieldio.cz/instructions/arduino-editor/): program classic Uno R3 and Nano without Shieldio hardware, use universal pin blocks or C++, compile locally and upload via USB. A physical board is required to run the firmware, not to create or compile it.
+- [Shieldio editor](https://shieldio.cz/instructions/blokovy-editor.html): RED module blocks, universal Arduino pin blocks and manual C++; local AVR GCC WebAssembly compilation and direct Web Serial USB upload in desktop Chrome/Edge. Targets: Shieldio RED, classic Nano and Uno R3 / ATmega328P, 16 MHz. Basic uses RED module categories and seconds for waits/tones; Pro exposes target selection, C++, libraries, serial plotter and serial sending. File actions and serial monitor are available in both modes. The Display category groups text/value, full-screen, animal and drawing blocks; ShieldioDisplay 0.3.0 is included. No mBlock or local helper is required.
 - [First upload](https://shieldio.cz/instructions/programovani/): LED blink starter, serial port selection, compilation, upload and troubleshooting.
 - Included libraries: ShieldioDisplay, Servo, Wire, SPI, Adafruit GFX and SSD1306. Imported AVR header/C++ libraries remain in the browser tab. C, assembly and precompiled library imports are not supported.
 - First use downloads compiler assets from jsDelivr and Blockly from unpkg. Source code is not sent to a remote compilation server. Offline availability is not guaranteed. Other boards are not upload targets.

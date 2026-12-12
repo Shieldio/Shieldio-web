@@ -27,6 +27,13 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     dispatchEvent(event){return this.listeners[event.type]?.(event);}
     setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end;}
     focus(){}
+    querySelector(selector){
+      assert.equal(this.id,'usbCompatibility');
+      assert.ok(['strong','p'].includes(selector));
+      this.queryChildren ??= new Map();
+      if(!this.queryChildren.has(selector))this.queryChildren.set(selector,new Element(selector));
+      return this.queryChildren.get(selector);
+    }
     click(){return this.listeners.click?.();}
   }
   for(const match of html.matchAll(/id="([^"]+)"/g))elements.set(match[1],new Element(match[1]));
@@ -58,17 +65,24 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   return {get,progressStates,downloads,buildMessages,windowEvents,storage,editorModes,editorBoards,setLanguage(lang){context.document.documentElement.lang=lang;documentEvents["shieldio-lang-change"]?.();},setBlockSource(value){blockSource=value;},actions:()=>({cleared,persisted,reloads,confirmations}),counts:()=>({portRequests,compilations,fetches,uploads})};
 }
 {
-  const m=model(),button=m.get('toggleToolsBtn');
-  assert.equal(button.textContent,dictionary['programming.tools'].cs);
-  button.click();assert.equal(button.textContent,dictionary['programming.simpleMode'].cs);
-  assert.equal(button.getAttribute('aria-expanded'),'true');
-  assert.equal(button.getAttribute('data-i18n'),'programming.simpleMode');
-  m.setLanguage('en');assert.equal(button.textContent,dictionary['programming.simpleMode'].en);
-  button.click();assert.equal(button.textContent,dictionary['programming.tools'].en);
-  assert.equal(button.getAttribute('aria-expanded'),'false');
-  m.get('codeTab').click();assert.equal(button.textContent,dictionary['programming.simpleMode'].en);
-  m.setLanguage('cs');assert.equal(button.textContent,dictionary['programming.simpleMode'].cs);
-  button.click();assert.equal(button.textContent,dictionary['programming.tools'].cs);
+  const m=model(),pro=m.get('toggleToolsBtn'),basic=m.get('basicModeBtn');
+  const assertMode = open => {
+    assert.equal(pro.getAttribute('aria-pressed'),String(open));
+    assert.equal(basic.getAttribute('aria-pressed'),String(!open));
+  };
+  assertMode(false);
+  pro.click();assertMode(true);
+  pro.click();assertMode(true);
+  m.setLanguage('en');assertMode(true);
+  assert.equal(m.get('editorSettingsLabel').textContent,'Settings');
+  assert.equal(m.get('editorHelpLabel').textContent,'Help');
+  basic.click();assertMode(false);
+  basic.click();assertMode(false);
+  m.get('codeTab').click();assertMode(true);
+  m.setLanguage('cs');assertMode(true);
+  assert.equal(m.get('editorSettingsLabel').textContent,'Nastavení');
+  assert.equal(m.get('editorHelpLabel').textContent,'Nápověda');
+  basic.click();assertMode(false);
   assert.equal(m.get('blocksTab').getAttribute('aria-selected'),'true');
 }
 
@@ -183,7 +197,7 @@ console.log('UI: direct USB default, unsupported-browser compilation/export, por
   m.setBlockSource('changed');m.get('arduinoSource').listeners.input();
   assert.equal(m.get('projectNext').hidden,true,'An old upload result is no longer guidance for changed code');
   m.get('codeTab').listeners.click();assert.equal(m.get('programmingStudio').dataset.tools,'open');
-  m.get('toggleToolsBtn').listeners.click();assert.equal(m.get('programmingStudio').dataset.tools,'closed');
+  m.get('basicModeBtn').listeners.click();assert.equal(m.get('programmingStudio').dataset.tools,'closed');
   assert.equal(m.get('blocksTab').getAttribute('aria-selected'),'true');
 }
 {
@@ -271,7 +285,7 @@ console.log('Result UI: continuous verified upload progress, persistent completi
  const m=model({search:'?example=digitalni_metr',reloadView:{tools:false,mode:'blocks',board:'red'}});
  await new Promise(r=>setTimeout(r,0));
  assert.equal(m.get('blocksTab').attributes['aria-selected'],'true');
- assert.equal(m.get('toggleToolsBtn').attributes['aria-expanded']||'false','false');
+ assert.equal(m.get('toggleToolsBtn').attributes['aria-pressed'],'false');
  assert.equal(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor?example=digitalni_metr'),'');
 }
 console.log('Project actions: guarded reset, source persistence and reload; persistent phase progress passed.');
@@ -335,7 +349,7 @@ console.log('Serial UI: bounded output, baud control, shared port, upload handof
   assert.equal(m.get('flashUsage').max,32256);
   assert.equal(m.get('downloadHexBtn').disabled,false);
   m.get('serialPlotterPanel').open=true;
-  m.get('toggleToolsBtn').click();
+  m.get('basicModeBtn').click();
   assert.equal(m.get('boardSelect').value,'red');
   assert.equal(m.get('serialPlotterPanel').hidden,true);
   assert.equal(m.get('serialPlotterPanel').open,false);
@@ -475,3 +489,16 @@ console.log('Automatic Nano bootloader: single compile, fallback on sync only, d
   assert.equal(m.get('uploadStatus').textContent,'Nahráno');
 }
 console.log('Compact status: reconnect action and language switching passed.');
+
+{
+  const m=model({search:'?blank=1&board=uno'});
+  assert.equal(m.get('programmingStudio').dataset.tools,'open');
+  assert.equal(m.get('boardSelect').value,'uno');
+  assert.equal(m.get('blockProfileSelect').value,'universal');
+}
+{
+  const m=model({search:'?blank=1&board=nano'});
+  assert.equal(m.get('programmingStudio').dataset.tools,'open');
+  assert.equal(m.get('boardSelect').value,'nano');
+  assert.equal(m.get('blockProfileSelect').value,'universal');
+}

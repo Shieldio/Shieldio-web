@@ -20,11 +20,11 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const get=id=>{assert.ok(els.has(id),'Missing element '+id);return els.get(id);};
   get('blockProfileSelect').value='red';get('moduleSelect').value='red';
   let ready,workspace,toolbox,theme;
-  const windowEvents = {},dispatchedEvents=[];
+  const windowEvents = {},dispatchedEvents=[],alerts=[];
   const storage=new Map(Object.entries(initialStore)),storageReads=[];
   const context=vm.createContext({console,setTimeout,clearTimeout,structuredClone,URLSearchParams,location:{search},
     Event:class{constructor(type){this.type=type;}},ResizeObserver:class{observe(){}},
-    localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{addEventListener(name,fn){windowEvents[name]=fn;},dispatchEvent(event){dispatchedEvents.push(event.type);}},
+    localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{addEventListener(name,fn){windowEvents[name]=fn;},dispatchEvent(event){dispatchedEvents.push(event.type);},alert(message){alerts.push(message);}},
     document:{documentElement:{lang:'cs',dataset:{}},getElementById:get,addEventListener(name,fn){if(name==='DOMContentLoaded')ready=fn;},createElement:()=>new Element('temp'),createElementNS:(ns,name)=>xml.createElementNS(ns,name)},DOMParser,XMLSerializer});
   for(const file of ['blockly_compressed.js','blocks_compressed.js','msg/cs.js'])vm.runInContext(await fs.readFile(blocklyDir+'/'+file,'utf8'),context);
   vm.runInContext(await fs.readFile(new URL('../assets/js/shieldio-blocks.js',import.meta.url),'utf8'),context);
@@ -502,7 +502,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.ok(fixtures.mixedDisplay.includes('char shieldioValue[48];'));
   const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled',pro:true});
   assert.deepEqual(Array.from(displayToolbox.contents.filter(c=>c.name.startsWith('Displej')).map(c=>c.name)),['Displej']);
-  assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Text a hodnoty','Zvířátka','Kreslení']);
+  assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Více textů a hodnot najednou','Celý displej','Zvířátka','Kreslení']);
   ({setup,loop}=roots());
   const seconds=make('shieldio_wait_seconds');loop.getInput('LOOP').connection.connect(seconds.previousConnection);
   assert.match(regenerate(),/delay\(500\)/);
