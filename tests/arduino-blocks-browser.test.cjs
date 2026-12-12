@@ -34,7 +34,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
    await page.setViewportSize({width,height});
    for (const mode of ['closed','open']) {
-    if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator('#toggleToolsBtn').click();
+    if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
     await page.waitForTimeout(150);
     const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
     for (const category of [0,6,7]) {
@@ -64,7 +64,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for (const width of [390,768,1366]) {
     await page.setViewportSize({width,height:900});
     for (const mode of ['closed','open']) {
-      if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator('#toggleToolsBtn').click();
+      if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
       const result = await page.evaluate(()=>{
         const studio=document.getElementById('programmingStudio');
         const status=document.getElementById('uploadStatus'), memory=document.getElementById('memoryUsage');
@@ -97,7 +97,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
 
   await page.setViewportSize({width:1366,height:900});
-  if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#toggleToolsBtn').click();
+  if (await page.locator('#programmingStudio').getAttribute('data-tools')!=='closed') await page.locator('#basicModeBtn').click();
   await page.waitForTimeout(100);
   // Wheel over the block workspace pans without moving the surrounding page.
   const wheelStart=await page.evaluate(()=>{
@@ -355,7 +355,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.locator('#codeTab').click();
   assert.equal(await page.locator('#arduinoSource').evaluate(source => getComputedStyle(source).scrollbarWidth),'thin');
   assert.equal(await page.evaluate(() => Blockly.Scrollbar.scrollbarThickness),11);
-  await page.locator('#projectFiles summary').click();
+  await page.locator('#projectMenu summary').click();
   const download = page.waitForEvent('download');
   await page.locator('#downloadSourceBtn').click();
   const savedCode = await fs.readFile(await (await download).path(),'utf8');
