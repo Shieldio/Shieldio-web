@@ -32,3 +32,4 @@ learn
 .env.*
 .dev.vars
 .dev.vars.*
+.code-dist
