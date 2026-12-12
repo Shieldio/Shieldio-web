@@ -12,7 +12,7 @@ const labels={
  shareNotice:["Vytvoříš neměnnou kopii. Každý s odkazem získá bloky, C++ i přidané knihovny. Nesdílej hesla ani osobní údaje.","Creates an immutable copy. Anyone with the link gets the blocks, C++ and added libraries. Do not share passwords or personal data."],
  createShareBtn:["Vytvořit nový odkaz","Create new link"],shareCopy:["Kopírovat odkaz","Copy link"],shareMail:["E-mail","Email"],
  shareNative:["Sdílet přes zařízení","Share on device"],shareQrSave:["Uložit QR","Save QR"],shareOpen:["Otevřít kopii","Open copy"],
- shareHistoryLabel:["Vytvořené odkazy","Created links"],shareRevoke:["Zrušit odkaz","Revoke link"],shareClose:["Zavřít","Close"],shareUrlLabel:["Odkaz na projekt","Project link"]
+ shareHistoryLabel:["Historie sdílení","Sharing history"],shareHistoryHint:["Odkazy vytvořené v tomto prohlížeči. Vyber odkaz, který chceš znovu sdílet nebo zrušit.","Links created in this browser. Choose one to share again or revoke."],shareRevoke:["Zrušit odkaz","Revoke link"],shareClose:["Zavřít","Close"],shareUrlLabel:["Odkaz na projekt","Project link"]
 };
 let started=false,active=null;
 function translate(){for(const [id,pair] of Object.entries(labels)){const el=$(id);if(el)el.textContent=tr(...pair);}}
@@ -30,15 +30,22 @@ function boot(){
   let history=[];
   const persist=()=>{try{localStorage.setItem(key,JSON.stringify(history));return true;}catch{return false;}};
   const renderHistory=()=>{
-    const select=$("shareHistory");select.replaceChildren();
-    for(const entry of history){const option=document.createElement("option");option.value=entry.id;option.textContent=entry.title+" · "+entry.id.slice(-6);select.append(option);}
-    $("shareHistoryWrap").hidden=history.length===0;select.value=active?.id||"";
+    const list=$("shareHistory");list.replaceChildren();
+    for(const entry of history){
+      const button=document.createElement("button");button.type="button";button.className="btn btn-ghost";
+      button.textContent=entry.title+" · "+entry.id.slice(-6);
+      button.setAttribute("aria-pressed",String(entry.id===active?.id));
+      button.addEventListener("click",()=>{active=entry;render();status.textContent="";$("shareHistoryWrap").open=false;$("shareCopy").focus();});
+      list.append(button);
+    }
+    $("shareHistoryCount").textContent="("+history.length+")";
+    $("shareHistoryWrap").hidden=history.length===0;
   };
   const label=()=>{try{return readWork(localStorage,workId)?.title||tr("Můj projekt","My project");}catch{return tr("Můj projekt","My project");}};
   const render=()=>{
     renderHistory();result.hidden=!active;if(!active)return;
     const url="https://shieldio.cz/s/"+active.id;
-    $("shareUrl").value=url;$("shareOpen").href=url;
+    $("shareCurrentName").textContent=active.title||"Shieldio";$("shareUrl").value=url;$("shareOpen").href=url;
     $("shareMail").href="mailto:?subject="+encodeURIComponent(active.title||"Shieldio")+"&body="+encodeURIComponent(url);
     $("shareNative").hidden=typeof navigator.share!=="function";
     drawQr(url);
@@ -49,9 +56,8 @@ function boot(){
     status.textContent="";title.value=label();
     try{const saved=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(saved)){const stored=saved.filter(e=>SHARE_ID.test(e?.id||"")&&SHARE_ID.test(e?.deleteToken||""));history=[...new Map([...stored,...history].map(e=>[e.id,e])).values()];}}catch{}
     active=history[0]||null;
-    render();dialog.showModal();
+    $("shareHistoryWrap").open=false;render();dialog.showModal();
   });
-  $("shareHistory").addEventListener("change",()=>{active=history.find(e=>e.id===$("shareHistory").value)||null;render();status.textContent="";});
   $("shareClose").addEventListener("click",()=>dialog.close());
   $("createShareBtn").addEventListener("click",async()=>{
     $("createShareBtn").disabled=true;status.textContent=tr("Vytvářím odkaz…","Creating link…");
