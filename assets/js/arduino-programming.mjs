@@ -364,7 +364,7 @@ $("serialPlotterPanel").addEventListener("toggle", () => {
   window.SHIELDIO_EDITOR?.resize();
 });
 window.addEventListener("resize", schedulePlot);
-const menuIds = ["projectMenu", "connectionSettings", "projectFiles", "libraryManager"];
+const menuIds = ["projectMenu", "connectionSettings", "projectFiles", "libraryManager", "helpMenu"];
 for (const id of menuIds) $(id).addEventListener("toggle", () => {
   if ($(id).open) for (const other of menuIds) if (other !== id) $(other).open = false;
 });
@@ -450,9 +450,13 @@ function paintProject() {
   $("projectNext").textContent = "";
 }
 function paintToolsButton() {
-  const key = toolsOpen ? "simpleMode" : "tools";
-  $("toggleToolsBtn").setAttribute("data-i18n", "programming." + key);
-  $("toggleToolsBtn").textContent = t(key);
+  const en = document.documentElement.lang === "en";
+  $("basicModeBtn").setAttribute("aria-pressed", String(!toolsOpen));
+  $("toggleToolsBtn").setAttribute("aria-pressed", String(toolsOpen));
+  $("experienceModeGroup").setAttribute("aria-label", en ? "Editor mode" : "Režim editoru");
+  $("editorSettingsLabel").textContent = en ? "Settings" : "Nastavení";
+  $("editorHelpLabel").textContent = en ? "Help" : "Nápověda";
+  $("editorShortcutLabel").textContent = en ? "Ctrl / ⌘ + Enter: check program" : "Ctrl / ⌘ + Enter: kontrola programu";
 }
 function setTools(open) {
   if (!open && mode() === "code") switchMode("blocks");
@@ -470,11 +474,11 @@ function setTools(open) {
   boardTargetChanged(false);
   paintSerial();
   $("programmingStudio").dataset.tools = open ? "open" : "closed";
-  $("toggleToolsBtn").setAttribute("aria-expanded",String(open));
   paintToolsButton();
   window.SHIELDIO_EDITOR?.resize();
 }
-$("toggleToolsBtn").addEventListener("click", () => setTools(!toolsOpen));
+$("toggleToolsBtn").addEventListener("click", () => setTools(true));
+$("basicModeBtn").addEventListener("click", () => setTools(false));
 window.addEventListener("shieldio:request-pro", () => setTools(true));
 window.addEventListener("shieldio:project-import", () => {importedProject=true;paintProject();});
 
@@ -543,7 +547,10 @@ function paint() {
   $("reconnectBoardBtn").hidden = !supported || statusKey !== "SERIAL_DISCONNECTED" || Boolean(selectedPort);
   $("programmingStudio").dataset.statusKey = statusKey;
   $("connectBoardBtn").textContent = t(selectedPort ? "disconnect" : "connect");
-  $("boardConnection").textContent = t(selectedPort ? "usbSelected" : supported ? "usbIdle" : "usbUnavailable");
+  const en = document.documentElement.lang === "en";
+  const boardLabel = {red:"RED",nano:"Nano",uno:"Uno"}[$("boardSelect").value] || "RED";
+  $("boardConnection").textContent = boardLabel + (selectedPort ? " · USB" : supported ? "" : " · " + (en ? "no USB" : "bez USB"));
+  $("boardConnection").title = t(selectedPort ? "usbSelected" : supported ? "usbIdle" : "usbUnavailable");
   $("boardConnection").dataset.connected = String(Boolean(selectedPort));
   const blocked = statusKey === "usbPermission";
   const compatibility = $("usbCompatibility");
@@ -563,6 +570,7 @@ function setBusy(value) {
   $("downloadHexBtn").disabled = value || !cached || (cached.source !== source() || cached.board !== selectedBoard());
   $("bootloaderSelect").disabled = value || selectedBoard() === "uno";
   $("toggleToolsBtn").disabled = value;
+  $("basicModeBtn").disabled = value;
   $("cancelBuildBtn").hidden = !value;
   $("customLibraryList").inert = value;
   blocksPanel.inert = value;
@@ -1077,7 +1085,11 @@ window.addEventListener("keydown", event => {
     if (visibleAux) { event.preventDefault(); closeAuxPanel(visibleAux, true); return; }
     for (const id of menuIds) $(id).open = false;
   }
-  if(event.key==="Escape" && expanded) $("focusEditorBtn").click();
+  if(event.key==="Escape") {
+    const openMenu = menuIds.map(id => $(id)).find(menu => menu.open);
+    if(openMenu) { openMenu.open = false; openMenu.querySelector("summary").focus(); return; }
+    if(expanded) $("focusEditorBtn").click();
+  }
   if((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();run(event.shiftKey);}
 });
 document.addEventListener("shieldio-lang-change", () => { paint(); renderPlot(); });
