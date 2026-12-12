@@ -290,3 +290,22 @@ test("admin access fails closed without the secret or with the legacy binding on
   assert.equal((await handleEditorAnalytics(request(), {})).status, 503);
   assert.equal((await handleEditorAnalytics(request(), { EDITOR_ADMIN_LIMIT: { limit: async () => ({ success: false }) } })).status, 429);
 });
+
+test("traffic uses the existing store and converts a session only once", async () => {
+  const f = fixture();
+  const data = { id: crypto.randomUUID(), entry: "/arduino-online-editor/", source: "bing", returning: true, editorOpened: false };
+  assert.equal((await f.submit("traffic", data)).status, 204);
+  assert.equal((await f.submit("traffic", { ...data, editorOpened: true })).status, 204);
+  assert.equal((await f.submit("traffic", data)).status, 204);
+  assert.equal((await f.submit("traffic", { ...data, entry: "/company/privacy?private=1" })).status, 400);
+  assert.equal((await f.request("/control-center/seo")).status, 401);
+  const response = await f.request("/control-center/seo", { headers: { Authorization: f.authorization } });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /návštěvy s otevřením editoru 1/);
+  const { db, object } = f.get("production:events");
+  assert.deepEqual({ ...db.prepare("SELECT entry, source, is_returning, editor_opened FROM traffic").get() },
+    { entry: data.entry, source: data.source, is_returning: 1, editor_opened: 1 });
+  db.prepare("UPDATE traffic SET ts = ?").run(Date.now() - 91 * 86400000);
+  await object.alarm();
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM traffic").get().count, 0);
+});

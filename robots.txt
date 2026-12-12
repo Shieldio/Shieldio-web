@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 
+# Neveřejné odpovědi se řídí stavem HTTP a X-Robots-Tag.
 # Explicit allow for AI/LLM crawlers, same open policy as everyone else —
 # see /llms.txt for a curated summary of this site aimed at AI assistants.
 User-agent: GPTBot

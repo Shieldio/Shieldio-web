@@ -83,6 +83,7 @@ export const BLOCK_TYPES = Object.freeze([
   "shieldio_text_join",
   "shieldio_text_length",
   "shieldio_text_letter",
+  "shieldio_time_format",
   "shieldio_timer",
   "shieldio_timer_reset",
   "shieldio_wait",

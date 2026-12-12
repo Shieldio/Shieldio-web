@@ -1,8 +1,11 @@
+import { projectPath as projectUrl, ideaPath as ideaUrl, lessonPath as lessonUrl } from "./seo-routes.mjs";
 import { capabilities, checkpoints, exercises, inspirations, lessons, levels, practicalResources, projects, references, statuses } from "./creative-content.mjs";
 import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, scope, teacherPath, workHref } from "./creative-state.mjs";
 import { button, details, el, fact, group, inspirationBrief, link, t } from "./creative-dom.mjs";
 
 const root = document.querySelector("#creativePage");
+const initialTitle = document.title;
+const initialHeading = root?.querySelector("h1")?.textContent;
 const params = new URLSearchParams(location.search);
 const selected = new Set((params.get("caps") || "").split(",").filter(id => Object.hasOwn(capabilities, id)));
 let duration = "";
@@ -16,9 +19,7 @@ const secondary = (label, url) => link(label, url, "btn btn-ghost");
 const start = (values, label = t("Začít programovat", "Start programming")) => primary(label, href(editorPath, values));
 const pills = (ids, active = []) => el("ul", { class: "creative-pills" }, ids.filter(id => Object.hasOwn(capabilities, id))
   .map(id => el("li", { class: active.includes(id) ? "creative-pill-active" : null }, pick(capabilities[id]))));
-const projectUrl = id => href(libraryPath, { project: id });
-const ideaUrl = id => href(libraryPath, { idea: id });
-const lessonUrl = id => href(teacherPath, { hodina: id });
+
 const minutes = value => (value === 90 ? "2 × 45" : value) + " min";
 const estimate = project => project.minutes.join("–") + " min";
 const meta = text => el("p", { class: "creative-meta" }, text);
@@ -54,7 +55,7 @@ function library() {
   if (idea) return inspirationPage(params.get("idea"), idea);
   const section = (id, title, ...body) => el("section", { id, class: "creative-section" }, el("h2", {}, title), body);
   return [
-    header(t("Co dnes vymyslíš?", "What will you make today?"), t(
+    header(t("Arduino projekty pro Shieldio RED", "Arduino projects for Shieldio RED"), t(
       "Vyber si projekt pro Shieldio RED, objev nápad nebo zkombinuj součástky po svém.",
       "Choose a Shieldio RED project, discover an idea or combine components your own way.")),
     el("nav", { class: "creative-anchors", "aria-label": t("Obsah projektů", "Project contents") },
@@ -124,7 +125,8 @@ function resources(id) {
 
 function projectPage(id, project) {
   const title = pick(project.title);
-  document.title = title + " | Shieldio";
+  if (!root.dataset.detail || document.documentElement.lang === "en") document.title = title + " | Shieldio";
+  else document.title = initialTitle;
   const projectStart = id === "parkovani"
     ? primary(t("Začít osazením desky", "Start with board assembly"), "/instructions/baseline/red/parkovaci-asistent/")
     : id === "morzeovka"
@@ -135,7 +137,7 @@ function projectPage(id, project) {
   return [
     link(t("← Všechny projekty", "← All projects"), libraryPath, "creative-back"),
     el("div", { class: "creative-project-hero" }, el("div", {},
-      header(title, pick(project.pitch), t("Projekt pro RED", "RED project")),
+      header(root.dataset.detail && document.documentElement.lang === "cs" ? initialHeading : title, pick(project.pitch), t("Projekt pro RED", "RED project")),
       meta(pick(levels[project.level]) + " · " + estimate(project) + " · " + pick(statuses[project.status])),
       pills(project.cap), group(projectStart,
         id === "kviz" ? secondary(t("Začít s jednou otázkou v blocích", "Start with one question in blocks"),
@@ -157,9 +159,10 @@ function projectPage(id, project) {
 }
 
 function inspirationPage(id, [title, pitch,, level, cap]) {
-  document.title = pick(title) + " | Shieldio";
+  if (!root.dataset.detail || document.documentElement.lang === "en") document.title = pick(title) + " | Shieldio";
+  else document.title = initialTitle;
   return [link(t("← Inspirace", "← Ideas"), libraryPath + "#inspirace", "creative-back"),
-    header(pick(title), pick(pitch), t("Inspirace pro RED", "Idea for RED")),
+    header(root.dataset.detail && document.documentElement.lang === "cs" ? initialHeading : pick(title), pick(pitch), t("Inspirace pro RED", "Idea for RED")),
     meta(pick(levels[level])), pills(cap),
     inspirationBrief(id),
     id === "mazlicek" ? el("p", {}, t(
@@ -191,7 +194,8 @@ function teacherLessons() {
 
 function lessonPage(id, lesson) {
   const title = pick(lesson.title);
-  document.title = title + " | Shieldio";
+  if (!root.dataset.detail || document.documentElement.lang === "en") document.title = title + " | Shieldio";
+  else document.title = initialTitle;
   const assignment = href(editorPath, { lesson: id });
   const address = el("input", { type: "url", readonly: "", "aria-label": t("Odkaz na školní zadání", "Assignment link") });
   address.value = new URL(assignment, location.origin).href;
@@ -332,13 +336,18 @@ function reportPage(id) {
 
 function render() {
   if (root.dataset.page === "teachers") {
-    const id = params.get("hodina");
+    const id = root.dataset.detail || params.get("hodina");
     const lesson = exact(lessons, id);
     if (lesson) root.replaceChildren(...lessonPage(id, lesson));
     else root.querySelector("#teacherLessonList").replaceChildren(...teacherLessons());
     return;
   }
-  const sections = { library, creations };
+  const { detail } = root.dataset;
+  const sections = {
+    library, creations,
+    project: () => projectPage(detail, projects[detail]),
+    idea: () => inspirationPage(detail, inspirations[detail]),
+  };
   root.replaceChildren(...sections[root.dataset.page]().filter(Boolean));
 }
 

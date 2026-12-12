@@ -245,7 +245,7 @@ export function renderControlCenter(stats, reports, filters, dataset) {
     <label>Verze editoru<select name="version">${option("", "Všechny", filters.version)}${versions.map(value => option(value, value, filters.version)).join("")}</select></label>
     <label>Stav hlášení<select name="state">${option("", "Všechny", filters.state)}${Object.entries(reportStates).map(([value, label]) => option(value, label, filters.state)).join("")}</select></label>
     ${filters.block ? `<input type="hidden" name="block" value="${esc(filters.block)}">` : ""}
-    <button type="submit">Použít filtry</button><a class="export" href="/control-center/statistics.csv?${query}">Export CSV</a>
+    <button type="submit">Použít filtry</button><a class="export" href="/control-center/seo?${query}">Vyhledávání a návštěvnost</a><a class="export" href="/control-center/statistics.csv?${query}">Export CSV</a>
   </form>
   <div class="overview-toolbar"><p id="analyticsUpdated">Aktualizováno <time datetime="${new Date().toISOString()}">${refreshTime.format(Date.now())}</time></p>
     <a id="refreshAnalytics" href="/control-center/?${query}">Aktualizovat metriky</a></div>
@@ -254,4 +254,34 @@ export function renderControlCenter(stats, reports, filters, dataset) {
     <div class="pagination">${filters.page > 1 ? `<a href="/control-center/?${esc(filterQuery(filters, { page: filters.page - 1 }))}#reports">Předchozí</a>` : ""}
     ${reports.more && filters.page < 500 ? `<a href="/control-center/?${esc(filterQuery(filters, { page: filters.page + 1 }))}#reports">Další</a>` : ""}</div></section>
   </main></html>`;
+}
+
+export function renderTraffic({ sources, entries }, filters) {
+  const labels = { direct: "Přímá / bez zdroje", google: "Google (organické)", bing: "Bing (organické)",
+    seznam: "Seznam (organické)", other_search: "Ostatní vyhledávače", paid: "Placená návštěvnost",
+    social: "Sociální sítě", email: "E-mail", referral: "Odkaz z jiného webu" };
+  const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
+  const organic = sources.filter(row => ["google", "bing", "seznam", "other_search"].includes(row.label));
+  const sessions = sum(sources, "sessions");
+  const opened = sum(sources, "opened");
+  const table = (title, rows, name) => `<section><h2>${title}</h2>
+    <table><thead><tr><th scope="col">${name}</th><th scope="col">Návštěvy</th><th scope="col">Otevření editoru</th>
+    <th scope="col">Konverze</th></tr></thead><tbody>${rows.map(row =>
+      `<tr><th scope="row">${esc(labels[row.label] || row.label)}</th><td>${integer.format(row.sessions)}</td>
+      <td>${integer.format(row.opened)}</td><td>${pct(row.opened, row.sessions)}</td></tr>`).join("")}</tbody></table></section>`;
+  return `<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vyhledávání a návštěvnost | Shieldio</title><style>${css}</style></head><body><main>
+    <header><div><h1>Vyhledávání a návštěvnost</h1><a href="/control-center/?${esc(filterQuery(filters))}">Kompilace a nahrávání v Control Center</a></div></header>
+    <form class="filters" action="/control-center/seo" method="get">
+      <label>Od<input type="date" name="from" value="${date(filters.from)}"></label>
+      <label>Do<input type="date" name="to" value="${date(filters.to - dayMs)}"></label>
+      <button type="submit">Použít období</button>
+    </form>
+    <p>Dobrovolné měření, období UTC. Návštěva končí po 30 minutách nečinnosti. Návrat vychází z předchozí návštěvy ve stejném prohlížeči.</p>
+    <p>Návštěvy ${integer.format(sessions)} · organické ${integer.format(sum(organic, "sessions"))} ·
+      návraty ${integer.format(sum(sources, "returning_count"))} · návštěvy s otevřením editoru ${integer.format(opened)} ·
+      konverze ${pct(opened, sessions)}</p>
+    ${table("Zdroje návštěvnosti", sources, "Zdroj")}
+    ${table("Vstupní stránky", entries, "Stránka")}
+    </main></body></html>`;
 }

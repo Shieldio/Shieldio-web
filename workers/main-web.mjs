@@ -1,3 +1,4 @@
+import { legacyContentPath } from "../assets/js/seo-routes.mjs";
 import scriptPolicy from "./script-policy.generated.mjs";
 import avrIntegrity from "./avr-toolchain.generated.mjs";
 import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
@@ -242,6 +243,22 @@ export default {
     if (analytics) return analytics;
     // Keep Learn beta, compiler sources and ESP32 Studio off this public deployment.
     if (NONPUBLIC_PATH.test(url.pathname) || INTERNAL_ASSET.test(url.pathname)) return deniedAsset();
+    if (["GET", "HEAD"].includes(request.method)) {
+      if (url.hostname === "www.shieldio.cz") {
+        return Response.redirect("https://shieldio.cz" + url.pathname + url.search, 301);
+      }
+      if (["/experiments/simulation", "/experiments/simulation/", "/experiments/simulation/index.html"].includes(url.pathname)) {
+        return Response.redirect("https://simulation.shieldio.cz/" + url.search, 301);
+      }
+      const legacy = legacyContentPath(url);
+      if (legacy) {
+        const [path, key] = legacy;
+        const target = new URL(url);
+        target.pathname = path;
+        target.searchParams.delete(key);
+        return new Response(null, { status: 301, headers: { Location: target.pathname + target.search } });
+      }
+    }
     // Auth.md discovery for public, anonymous agent access. Pin Markdown MIME
     // without inventing OAuth/registration endpoints that do not exist.
     if (url.pathname === "/auth.md") {

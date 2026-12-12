@@ -3584,7 +3584,7 @@
     "en": "<b>Assembling the RED V3 prototype.</b> A public bill of materials (BOM) for RED V4 is not yet available here. Do not use this photo guide for V4 or another revision without its own documentation. Already know how to solder? Open the <a href=\"../prehled/index.html\">RED V3 parts, values and wiring reference</a>."
   },
   "programming.title": {
-    "cs": "Programování RED | Shieldio",
+    "cs": "Arduino editor v prohlížeči: pracovní plocha | Shieldio",
     "en": "Program RED | Shieldio"
   },
   "programming.heading": {
@@ -6920,11 +6920,11 @@
     "en": "My creations"
   },
   "creative.title.library": {
-    "cs": "Projekty | Shieldio",
+    "cs": "Arduino projekty pro začátečníky a školy | Shieldio",
     "en": "Projects | Shieldio"
   },
   "creative.title.teachers": {
-    "cs": "Pro učitele | Shieldio",
+    "cs": "Výuka programování s Arduinem: přípravy hodin | Shieldio",
     "en": "For teachers | Shieldio"
   },
   "creative.title.creations": {

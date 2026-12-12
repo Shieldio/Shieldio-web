@@ -11,6 +11,9 @@ on:
       - 'company/**'
       - 'products/**'
       - 'edu/**'
+      - 'projekty/**'
+      - 'pro-ucitele/**'
+      - 'moje-vytvory/**'
       - 'aktuality/**'
       - '3D-tisk/**'
       - 'wrangler.jsonc'
@@ -42,6 +45,13 @@ on:
       - 'auth.md'
       - 'tests/auth-md-discovery.test.mjs'
       - 'sitemap.xml'
+      - 'robots.txt'
+      - 'arduino-online-editor/**'
+      - 'scripts/generate-seo.mjs'
+      - 'tests/site-seo.test.mjs'
+      - 'workers/seo-paths.generated.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'workers/editor-control-center.mjs'
       - '.assetsignore'
       - '_redirects'
       - '.github/workflows/deploy-main-worker.yml'
@@ -65,6 +75,12 @@ jobs:
           node-version: '22'
       - name: Připravit textové verze návodů bez JavaScriptu
         run: node scripts/generate-readable-guides.mjs
+      - name: Vygenerovat veřejné stránky a sitemap
+        run: |
+          node scripts/generate-seo.mjs
+          git diff --exit-code -- sitemap.xml workers/seo-paths.generated.mjs
+          node --test tests/site-seo.test.mjs
+          python3 tests/site-content.test.py
       - name: Ověřit úplnost textových návodů
         run: node --test tests/readable-guides.test.mjs
       - name: Ověřit Markdown pro AI agenty
@@ -113,6 +129,10 @@ jobs:
           accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.jsonc
+      - name: Ověřit indexovatelnost na produkci
+        env:
+          SHIELDIO_SEO_ORIGIN: https://shieldio.cz
+        run: node --test tests/site-seo.test.mjs
       - name: Ověřit ochranu Control Centre na produkci
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

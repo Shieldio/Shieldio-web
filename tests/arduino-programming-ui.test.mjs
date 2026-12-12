@@ -18,6 +18,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   class Element{
     constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.attributes={};this.listeners={};this.options=[];this.children=[];this.style={};this.selectionStart=0;this.selectionEnd=0;this.classList={toggle(){}};}
     addEventListener(name,fn){this.listeners[name]=fn;}
+    querySelector(name){return this[name] ||= new Element(name);}
     getAttribute(name){return this.attributes[name]??null;}
     setAttribute(name,value){this.attributes[name]=value;}
     removeAttribute(name){delete this.attributes[name];}

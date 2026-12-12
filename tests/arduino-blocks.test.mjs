@@ -24,7 +24,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const storage=new Map(Object.entries(initialStore)),storageReads=[];
   const context=vm.createContext({console,setTimeout,clearTimeout,structuredClone,URLSearchParams,location:{search},
     Event:class{constructor(type){this.type=type;}},ResizeObserver:class{observe(){}},
-    localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{addEventListener(name,fn){windowEvents[name]=fn;},dispatchEvent(event){dispatchedEvents.push(event.type);}},
+    localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{alert(){},addEventListener(name,fn){windowEvents[name]=fn;},dispatchEvent(event){dispatchedEvents.push(event.type);}},
     document:{documentElement:{lang:'cs',dataset:{}},getElementById:get,addEventListener(name,fn){if(name==='DOMContentLoaded')ready=fn;},createElement:()=>new Element('temp'),createElementNS:(ns,name)=>xml.createElementNS(ns,name)},DOMParser,XMLSerializer});
   for(const file of ['blockly_compressed.js','blocks_compressed.js','msg/cs.js'])vm.runInContext(await fs.readFile(blocklyDir+'/'+file,'utf8'),context);
   vm.runInContext(await fs.readFile(new URL('../assets/js/shieldio-blocks.js',import.meta.url),'utf8'),context);
@@ -502,7 +502,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.ok(fixtures.mixedDisplay.includes('char shieldioValue[48];'));
   const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled',pro:true});
   assert.deepEqual(Array.from(displayToolbox.contents.filter(c=>c.name.startsWith('Displej')).map(c=>c.name)),['Displej']);
-  assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Text a hodnoty','Zvířátka','Kreslení']);
+  assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Více textů a hodnot najednou','Celý displej','Zvířátka','Kreslení']);
   ({setup,loop}=roots());
   const seconds=make('shieldio_wait_seconds');loop.getInput('LOOP').connection.connect(seconds.previousConnection);
   assert.match(regenerate(),/delay\(500\)/);
@@ -541,7 +541,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const timeFormat=make('shieldio_time_format');
   assert.deepEqual(Array.from(timeFormat.outputConnection.getCheck()),['String']);
   assert.deepEqual(Array.from(timeFormat.getInput('SECONDS').connection.getCheck()),['Number']);
-  timeFormat.getInputTargetBlock('SECONDS').setFieldValue(3661,'NUM');
+  const elapsedSeconds = make('math_number');
+  elapsedSeconds.setFieldValue(3661, 'NUM');
+  timeFormat.getInput('SECONDS').connection.connect(elapsedSeconds.outputConnection);
   timerDisplay.getInput('TEXT').connection.connect(timeFormat.outputConnection);
   assert.match(regenerate(),/shieldioFormatTime\(3661\)/);
   assert.match(regenerate(),/const unsigned long hours = total \/ 3600UL;/);

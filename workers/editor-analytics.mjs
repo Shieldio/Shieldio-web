@@ -1,5 +1,6 @@
+import seoPaths from "./seo-paths.generated.mjs";
 import { BLOCK_TYPES, BOARDS, EDITOR_VERSION, LEGACY_EDITOR_VERSION, ERRORS, REPORT_CATEGORIES, STAGES, TIME_BUCKETS } from "../assets/js/shieldio-analytics-schema.mjs";
-import { renderControlCenter, renderOverview, statsCsv } from "./editor-control-center.mjs";
+import { renderControlCenter, renderOverview, renderTraffic, statsCsv } from "./editor-control-center.mjs";
 
 const DAYS = 86400000;
 const MODES = ["basic", "advanced"];
@@ -14,6 +15,14 @@ const VERSION = /^20\d{2}\.\d{2}\.\d{2}\.\d{1,3}$/;
 const HOST = "shieldio.cz";
 const CONTROL = "/control-center/";
 const INGEST = "/api/editor-feedback/";
+const ENTRIES = new Set(seoPaths);
+const SOURCES = ["direct", "google", "bing", "seznam", "other_search", "paid", "social", "email", "referral"];
+export function validateTraffic(data) {
+  return shape(data, ["id", "entry", "source", "returning", "editorOpened"]) &&
+    isId(data.id) && ENTRIES.has(data.entry) && SOURCES.includes(data.source) &&
+    typeof data.returning === "boolean" && typeof data.editorOpened === "boolean";
+}
+
 
 function respond(body, status = 200, extra = {}) {
   return new Response(body, { status, headers: {
@@ -160,12 +169,12 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       });
     }
     if (!admin) {
-      if (![INGEST + "events", INGEST + "reports"].includes(pathname)) return respond(null, 404);
+      if (![INGEST + "events", INGEST + "reports", INGEST + "traffic"].includes(pathname)) return respond(null, 404);
       if (request.method !== "POST") return respond(null, 405, { Allow: "POST" });
       if (!sameOrigin(request, url)) return respond(null, 403);
       if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") return respond(null, 415);
-      const isEvent = pathname.endsWith("/events");
-      const limiter = isEvent ? env.EDITOR_EVENT_LIMIT : env.EDITOR_REPORT_LIMIT;
+      const kind = pathname.slice(INGEST.length);
+      const limiter = kind === "reports" ? env.EDITOR_REPORT_LIMIT : env.EDITOR_EVENT_LIMIT;
       if (!limiter || !env.EDITOR_ANALYTICS) return respond(null, 503);
       // The transient platform rate-limit key never reaches SQLite, logs or exports.
       const key = request.headers.get("CF-Connecting-IP") || "local";
@@ -174,11 +183,12 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       if (!raw) return respond(null, 400);
       let data;
       try { data = JSON.parse(raw); } catch { return respond(null, 400); }
-      const validity = isEvent ? (validateEventBatch(data) ? 200 : 400) : validateReport(data);
+      const validity = kind === "reports" ? validateReport(data) :
+        (kind === "traffic" ? validateTraffic(data) : validateEventBatch(data)) ? 200 : 400;
       if (validity !== 200) return respond(null, validity);
-      const bucket = isEvent ? "events" : "reports";
+      const bucket = kind === "reports" ? "reports" : "events";
       const stored = await analyticsStore(env, dataset + ":" + bucket)
-        .fetch("https://storage.internal/" + bucket, { method: "POST", body: JSON.stringify(data) });
+        .fetch("https://storage.internal/" + kind, { method: "POST", body: JSON.stringify(data) });
       return respond(null, stored.status, stored.status === 429 ? { "Retry-After": "60" } : {});
     }
 
@@ -198,8 +208,15 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       });
       return result.ok ? respond(null, 303, { Location: CONTROL + url.search }) : respond(null, result.status);
     }
-    if (![CONTROL, CONTROL + "overview", CONTROL + "statistics.csv"].includes(pathname)) return respond(null, 404);
+    if (![CONTROL, CONTROL + "overview", CONTROL + "statistics.csv", CONTROL + "seo"].includes(pathname)) return respond(null, 404);
     if (!["GET", "HEAD"].includes(request.method)) return respond(null, 405, { Allow: "GET, HEAD" });
+    if (pathname === CONTROL + "seo") {
+      if (request.method === "HEAD") return respond(null, 200, { "Content-Type": "text/html; charset=utf-8" });
+      const result = await analyticsStore(env, dataset + ":events").fetch("https://storage.internal/traffic-summary", {
+        method: "POST", body: JSON.stringify(filters),
+      });
+      return respond(renderTraffic(await result.json(), filters), 200, { "Content-Type": "text/html; charset=utf-8" });
+    }
     const summaryRequest = analyticsStore(env, dataset + ":events").fetch("https://storage.internal/summary", {
       method: "POST", body: JSON.stringify(filters),
     });
@@ -253,6 +270,11 @@ export class EditorAnalyticsStore {
         description TEXT NOT NULL, diagnostic TEXT, mode TEXT NOT NULL, version TEXT NOT NULL, state TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS reports_ts ON reports(ts);
+      CREATE TABLE IF NOT EXISTS traffic (
+        id TEXT PRIMARY KEY, ts INTEGER NOT NULL, entry TEXT NOT NULL, source TEXT NOT NULL,
+        is_returning INTEGER NOT NULL, editor_opened INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS traffic_ts ON traffic(ts);
       CREATE TABLE IF NOT EXISTS budget (minute INTEGER PRIMARY KEY, writes INTEGER NOT NULL);
     `);
   }
@@ -282,6 +304,23 @@ export class EditorAnalyticsStore {
       }
       return 204;
     });
+  }
+
+  saveTraffic(data, now) {
+    return this.storage.transactionSync(() => {
+      if (!this.reserve(now, 480)) return 429;
+      this.sql.exec(`INSERT INTO traffic VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET editor_opened = MAX(traffic.editor_opened, excluded.editor_opened)`,
+        data.id, now, data.entry, data.source, Number(data.returning), Number(data.editorOpened));
+      return 204;
+    });
+  }
+
+  trafficSummary({ from, to }) {
+    const select = column => this.sql.exec(`SELECT ${column} AS label, COUNT(*) AS sessions,
+      SUM(is_returning) AS returning_count, SUM(editor_opened) AS opened FROM traffic
+      WHERE ts >= ? AND ts < ? GROUP BY ${column} ORDER BY sessions DESC, label`, from, to).toArray();
+    return { sources: select("source"), entries: select("entry") };
   }
 
   saveReport(data, now) {
@@ -342,9 +381,11 @@ export class EditorAnalyticsStore {
     const pathname = new URL(request.url).pathname;
     const data = await request.json();
     const now = Date.now();
-    if (pathname === "/events" || pathname === "/reports") {
+    if (pathname === "/traffic-summary") return Response.json(this.trafficSummary(data));
+    if (pathname === "/events" || pathname === "/reports" || pathname === "/traffic") {
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + 3600000);
-      const status = pathname === "/events" ? this.saveEvents(data, now) : this.saveReport(data, now);
+      const status = pathname === "/traffic" ? this.saveTraffic(data, now) :
+        pathname === "/events" ? this.saveEvents(data, now) : this.saveReport(data, now);
       return new Response(null, { status });
     }
     if (pathname === "/summary") return Response.json(this.summary(data));
@@ -361,13 +402,14 @@ export class EditorAnalyticsStore {
     const eventsBefore = now - 180 * DAYS + 3600000;
     const reportsBefore = now - 90 * DAYS + 3600000;
     this.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM traffic WHERE ts < ?", reportsBefore);
       this.sql.exec("DELETE FROM blocks WHERE id IN (SELECT id FROM events WHERE ts < ? AND kind = 'upload_ok')", eventsBefore);
       this.sql.exec("DELETE FROM event_metrics WHERE id IN (SELECT id FROM events WHERE ts < ?)", eventsBefore);
       this.sql.exec("DELETE FROM events WHERE ts < ?", eventsBefore);
       this.sql.exec("DELETE FROM reports WHERE ts < ?", reportsBefore);
       this.sql.exec("DELETE FROM budget WHERE minute < ?", Math.floor(now / 60000));
     });
-    if (this.sql.exec("SELECT 1 FROM events UNION ALL SELECT 1 FROM reports LIMIT 1").toArray().length) {
+    if (this.sql.exec("SELECT 1 FROM events UNION ALL SELECT 1 FROM reports UNION ALL SELECT 1 FROM traffic LIMIT 1").toArray().length) {
       await this.storage.setAlarm(now + 3600000);
     }
   }

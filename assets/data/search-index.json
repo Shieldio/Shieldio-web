@@ -1,18 +1,23 @@
 [
   {
+    "title": "Arduino online editor zdarma",
+    "desc": "Blokové programování a Arduino C++ v prohlížeči, kompilace, Uno R3, Nano a Shieldio RED.",
+    "url": "/arduino-online-editor/"
+  },
+  {
     "title": "Vlastní interaktivní kvíz v blocích",
     "desc": "Vytvoř A/B kvíz s tlačítky, displejem, otázkami a počítáním bodů.",
-    "url": "/projekty/?project=kviz"
+    "url": "/projekty/kviz/"
   },
   {
     "title": "Kostková výzva na RED",
     "desc": "Štěstí ve dvojici nebo trojici kostek na OLED, body za páry a trojice.",
-    "url": "/projekty/?project=kostkova-vyzva"
+    "url": "/projekty/kostkova-vyzva/"
   },
   {
     "title": "Morseovka na RED",
     "desc": "Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED.",
-    "url": "/projekty/?project=morzeovka"
+    "url": "/projekty/morzeovka/"
   },
   {
     "title": "Projekty Shieldio RED",

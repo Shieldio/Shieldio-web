@@ -33,6 +33,13 @@ on:
       - 'assets/js/resistor-calculator.js'
       - 'assets/js/contact-form.js'
       - 'sitemap.xml'
+      - 'robots.txt'
+      - 'arduino-online-editor/**'
+      - 'scripts/generate-seo.mjs'
+      - 'tests/site-seo.test.mjs'
+      - 'workers/seo-paths.generated.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'workers/editor-control-center.mjs'
       - '_redirects'
       - 'llms.txt'
       - 'auth.md'
@@ -102,6 +109,13 @@ on:
       - 'assets/js/resistor-calculator.js'
       - 'assets/js/contact-form.js'
       - 'sitemap.xml'
+      - 'robots.txt'
+      - 'arduino-online-editor/**'
+      - 'scripts/generate-seo.mjs'
+      - 'tests/site-seo.test.mjs'
+      - 'workers/seo-paths.generated.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'workers/editor-control-center.mjs'
       - '_redirects'
       - 'llms.txt'
       - 'auth.md'
@@ -155,6 +169,8 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/generate-readable-guides.mjs
+      - run: node scripts/generate-seo.mjs
+      - run: node --test tests/site-seo.test.mjs
       - run: node --test tests/readable-guides.test.mjs
       - run: node --test tests/subdomain-seo.test.mjs
       - run: node --test tests/main-web-markdown.test.mjs

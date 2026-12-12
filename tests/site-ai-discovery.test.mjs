@@ -36,8 +36,8 @@ test("úvod popisuje výukové využití RED věcně i bez JavaScriptu", () => {
 test("žádné falešné nabídky nebo recenze v produktových strukturovaných datech", () => {
   const product = jsonld(red).find(item => item["@type"] === "Product");
   assert.ok(product);
-  assert.equal(product["@id"], "https://shieldio.cz/products/RED.html#product");
-  assert.equal(product.url, "https://shieldio.cz/products/RED.html");
+  assert.equal(product["@id"], "https://shieldio.cz/products/RED#product");
+  assert.equal(product.url, "https://shieldio.cz/products/RED");
   assert.equal(product.name, "Shieldio RED");
   assert.equal(product.category, "Výuková elektronika");
   assert.equal(product.offers, undefined);
@@ -62,7 +62,7 @@ test("průvodce je veřejný, čitelný bez JavaScriptu a transparentní", () =>
   assert.ok(sitemap.includes("https://shieldio.cz/edu/pro-koho-je-shieldio/"));
   assert.ok(agents.includes("https://shieldio.cz/edu/pro-koho-je-shieldio/"));
   const page = jsonld(guide).find(item => item["@type"] === "WebPage");
-  assert.equal(page.about["@id"], "https://shieldio.cz/products/RED.html#product");
+  assert.equal(page.about["@id"], "https://shieldio.cz/products/RED#product");
   assert.equal(page.url, "https://shieldio.cz/edu/pro-koho-je-shieldio/");
 });
 
