@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspirations, inspirationDetails, lessons, practicalResources, projects } from "../assets/js/creative-content.mjs";
@@ -33,6 +33,7 @@ const heading = (title, content) => `<section class="creative-section"><h2>${esc
 const paramLink = (key, id, label, extra = {}) => link(editor + "?" + new URLSearchParams({ [key]: id, ...extra }), label);
 const resourceLinks = id => list((practicalResources[id] || []).map(([title, path]) => link(path, title[0])));
 const details = new Map();
+const generatedDetail = "<!-- Detail generuje scripts/generate-seo.mjs. -->";
 
 for (const [id, item] of Object.entries(projects)) {
   const content = `<p>${cs(item.context)}</p><p>${cs(item.goal)}</p>
@@ -76,7 +77,8 @@ for (const [path, { id, kind, title, description, content, parent }] of details)
   const pageType = kind === "lesson" ? "teachers" : kind;
   const pageHeading = kind === "project" ? title + " s Arduinem" : kind === "idea" ? title + " – zadání pro RED" : title;
   const pageTitle = title + (kind === "lesson" ? " – příprava hodiny" : kind === "idea" ? " – zadání pro RED" : " – Arduino projekt") + " | Shieldio";
-  const html = template.replace(/<title>[^<]+<\/title>/, `<title>${escaped(pageTitle)}</title>`)
+  const html = template.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n" + generatedDetail)
+    .replace(/<title>[^<]+<\/title>/, `<title>${escaped(pageTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escaped(description)}">`)
     .replace(/<body[^>]*>/, "<body>")
     .replace(/<main[\s\S]*?<\/main>/, () => `<main class="creative-page" id="creativePage" data-page="${pageType}" data-detail="${escaped(id)}">
@@ -121,6 +123,10 @@ const files = ["index.html", "faq.html", ...scopes.flatMap(directory =>
 for (const file of files) {
   const path = canonicalPath(file);
   const source = stripGenerated(read(file));
+  if (source.includes(generatedDetail) && !details.has(path)) {
+    unlinkSync(new URL(file, root));
+    continue;
+  }
   const [head, body] = source.split(/<\/head>/i);
   if (isPrivate(head)) continue;
   const title = plain(head.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "");

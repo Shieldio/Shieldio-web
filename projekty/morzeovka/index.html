@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Detail generuje scripts/generate-seo.mjs. -->
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morseovka na RED – Arduino projekt | Shieldio</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261125-flow">
+<link rel="stylesheet" href="/assets/css/creative.css">
+<meta name="description" content="Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED. Projekt pro Shieldio RED s postupem a úkoly.">
+<link rel="canonical" href="https://shieldio.cz/projekty/morzeovka/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shieldio.cz/projekty/morzeovka/">
+<meta property="og:title" content="Morseovka na RED – Arduino projekt | Shieldio">
+<meta property="og:description" content="Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED. Projekt pro Shieldio RED s postupem a úkoly.">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:site_name" content="Shieldio">
+<meta property="og:image" content="https://shieldio.cz/assets/images/og-image.png">
+<!-- seo-generated:start -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Arduino projekty pro Shieldio RED","item":"https://shieldio.cz/projekty/"},{"@type":"ListItem","position":3,"name":"Morseovka na RED s Arduinem","item":"https://shieldio.cz/projekty/morzeovka/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Morseovka na RED s Arduinem","description":"Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED. Projekt pro Shieldio RED s postupem a úkoly.","url":"https://shieldio.cz/projekty/morzeovka/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
+<script type="module" src="/assets/js/site-analytics.mjs"></script>
+<!-- seo-generated:end -->
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+    <div class="nav-links">
+      <nav>
+        <a href="/projekty/" data-i18n="nav.creativeProjects" aria-current="page">Projekty</a>
+        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</div>
+<main class="creative-page" id="creativePage" data-page="project" data-detail="morzeovka">
+  <p><a href="/projekty/">Všechny projekty</a></p>
+  <header class="creative-hero"><h1>Morseovka na RED s Arduinem</h1><p>Vyšli SOS světlem a zvukem nebo vyťukej tajnou zprávu na OLED. Projekt pro Shieldio RED s postupem a úkoly.</p></header>
+  <p>Jeden z dvojice vyšle signál, druhý ho rozluští podle bliknutí nebo podle zvuku. Pak si role vyměňte.</p><p>Rozliš krátký a dlouhý signál, sestav SOS a vyzkoušej převod vlastního signálu na písmeno.</p>
+    <section class="creative-section"><h2>Než začneš</h2><p>Otevři SOS v blocích. Na RED stiskni B1. Písmeno S tvoří tři tečky, O tři čárky.</p></section>
+    <section class="creative-section"><h2>Jak má projekt fungovat</h2><p>V SOS bliká zelená LED současně s tónem. V telegrafu drž B1 krátce pro tečku a alespoň 240 ms pro čárku. Klepnutí na B2 potvrdí znak. Klepnutí bez signálu přidá mezeru. Podržení B2 alespoň 0,7 s zprávu smaže.</p></section>
+    <section class="creative-section"><h2>Postup</h2><ol><li><h3>Tečka a čárka</h3><p>Najdi ve startovním programu krátký a dlouhý tón. Změň jejich délku a uprav stejně dlouhé čekání, po kterém LED zhasne.</p><details><summary>Nápověda</summary><p>Jaký poměr mají tečka a čárka?</p><p>Čárka trvá jako tři tečky. Tón a svícení mají stejnou délku.</p></details></li><li><h3>Pošli SOS</h3><p>Spusť tři krátké, tři dlouhé a tři krátké signály. Spolužák hledá hranice jednotlivých písmen jen podle světla nebo zvuku.</p><details><summary>Nápověda</summary><p>Proč nemají být všechny mezery stejně dlouhé?</p><p>Uvnitř písmene čekej jeden díl, mezi písmeny tři díly.</p></details></li><li><h3>Rozlušti vlastní znak</h3><p>Otevři telegraf v C++. Vyťukej krátký a dlouhý stisk, potvrď B2 a ověř, že se na OLED objeví A.</p><details><summary>Nápověda</summary><p>Co znamená otázník na displeji?</p><p>Kód nebyl v tabulce písmen A–Z a číslic 0–9. Podrž B2 a vyzkoušej znak znovu.</p></details></li></ol></section>
+    <section class="creative-section"><h2>Rozšíření projektu</h2><p>Vyšlete si tajné slovo. Jeden hráč použije jen LED, druhý jen zvuk. Prohoďte role a porovnejte, kde se čárka plete s tečkou.</p></section>
+    <p><a href="/instructions/blokovy-editor.html?project=morzeovka&amp;starter=morzeovka">Otevřít v editoru</a></p><ul class="creative-reference-links"><li><a href="/pro-ucitele/?hodina=morzeovka">Vyučovací hodina na 45 minut</a></li><li><a href="/assets/code/shieldio_morse/shieldio_morse.ino">Soubor telegrafu pro Arduino IDE</a></li></ul>
+</main>
+<footer class="shieldio-footer">
+  <div class="wrap">
+    <div class="shieldio-footer-main">
+      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+      <nav class="footer-nav" aria-label="Shieldio">
+        <div>
+          <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
+          <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
+          <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+          <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        </div>
+        <div>
+          <a href="/start/" data-i18n="welcome.headingPlain">První spuštění</a>
+          <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
+          <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
+          <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        </div>
+      </nav>
+    </div>
+    <div class="shieldio-footer-end">
+      <span>© 2026 Shieldio</span>
+      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
+    </div>
+  </div>
+</footer>
+<script src="/assets/js/navbar.js?v=20261125-flow"></script>
+<script src="/assets/js/theme.js"></script>
+<script src="/assets/js/lang.js"></script>
+<script type="module" src="/assets/js/creative-pages.mjs?v=20261212-seo"></script>
+</body>
+</html>

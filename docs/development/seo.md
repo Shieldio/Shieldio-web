@@ -4,7 +4,7 @@
 
 - Pro nové lekce, projekty nebo zadání doplň české a anglické texty do `assets/js/creative-content.mjs`. Generátor napíše české HTML s vlastní URL. Anglická verze se zatím přepíná v rozhraní.
 - Pro novou statickou výukovou stránku použij stávající sekci a přidej titulek, jeden H1 a popis nebo úvodní odstavec hned pod H1. Generátor doplní canonical, Open Graph, drobečkovou navigaci ve strukturovaných datech a adresu do sitemap. Návrh označený `noindex` zůstane dostupný přes odkaz a mimo sitemap.
-- Při změně veřejných URL ulož aktualizované `sitemap.xml` a `workers/seo-paths.generated.mjs`. Rozsah generování ověř přes `node --test tests/site-seo.test.mjs`. Publikace ověří všechny výsledné URL na produkci.
+- Po úpravě obsahu spusť generátor a ulož změněné HTML, `sitemap.xml` a `workers/seo-paths.generated.mjs` do repozitáře. Vygenerované detaily jsou veřejně dostupné i při přímém nasazení statických souborů. Rozsah generování ověř přes `node --test tests/site-seo.test.mjs`. Publikace ověří všechny výsledné URL na produkci.
 - Pro samostatné anglické URL připrav anglickou verzi obsahu, její vlastní canonical a vzájemné odkazy `hreflang` až ve chvíli, kdy bude stránka skutečně publikovaná.
 
 ## Měření

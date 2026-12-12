@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Detail generuje scripts/generate-seo.mjs. -->
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vlastní interaktivní kvíz – Arduino projekt | Shieldio</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+<link rel="stylesheet" href="/assets/css/style.css?v=20261125-flow">
+<link rel="stylesheet" href="/assets/css/creative.css">
+<meta name="description" content="Vymysli otázky a postav kapesní kvíz pro spolužáky. Projekt pro Shieldio RED s postupem a úkoly.">
+<link rel="canonical" href="https://shieldio.cz/projekty/kviz/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shieldio.cz/projekty/kviz/">
+<meta property="og:title" content="Vlastní interaktivní kvíz – Arduino projekt | Shieldio">
+<meta property="og:description" content="Vymysli otázky a postav kapesní kvíz pro spolužáky. Projekt pro Shieldio RED s postupem a úkoly.">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:site_name" content="Shieldio">
+<meta property="og:image" content="https://shieldio.cz/assets/images/og-image.png">
+<!-- seo-generated:start -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Arduino projekty pro Shieldio RED","item":"https://shieldio.cz/projekty/"},{"@type":"ListItem","position":3,"name":"Vlastní interaktivní kvíz s Arduinem","item":"https://shieldio.cz/projekty/kviz/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Vlastní interaktivní kvíz s Arduinem","description":"Vymysli otázky a postav kapesní kvíz pro spolužáky. Projekt pro Shieldio RED s postupem a úkoly.","url":"https://shieldio.cz/projekty/kviz/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
+<script type="module" src="/assets/js/site-analytics.mjs"></script>
+<!-- seo-generated:end -->
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+    <div class="nav-links">
+      <nav>
+        <a href="/projekty/" data-i18n="nav.creativeProjects" aria-current="page">Projekty</a>
+        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</div>
+<main class="creative-page" id="creativePage" data-page="project" data-detail="kviz">
+  <p><a href="/projekty/">Všechny projekty</a></p>
+  <header class="creative-hero"><h1>Vlastní interaktivní kvíz s Arduinem</h1><p>Vymysli otázky a postav kapesní kvíz pro spolužáky. Projekt pro Shieldio RED s postupem a úkoly.</p></header>
+  <p>Použij vlastní téma. Krátké otázky napiš na OLED, delší vytiskni na kartičky a na OLED zobraz číslo otázky.</p><p>Přečti odpověď A nebo B, započítej ji jednou a na konci ukaž skóre.</p>
+    <section class="creative-section"><h2>Než začneš</h2><p>Připrav tři otázky a odpovědi. B1 bude A, B2 bude B. Displej nejdřív vyzkoušej krátkým textem bez diakritiky.</p></section>
+    <section class="creative-section"><h2>Jak má projekt fungovat</h2><p>Po uvolnění tlačítka program přejde na další otázku. Za správnou odpověď přidá bod. Po třetí otázce zobrazí skóre a umožní nový pokus.</p></section>
+    <section class="creative-section"><h2>Postup</h2><ol><li><h3>Jedna otázka</h3><p>Displej ukáže otázku nebo její číslo a B1/B2 dá různou odezvu.</p><details><summary>Nápověda</summary><p>Jak hráč pozná, že byla volba přijata?</p><p>Zkus krátce zobrazit A nebo B, než přejdeš dál.</p></details></li><li><h3>Body a pořadí</h3><p>Za každou otázku lze získat nejvýš jeden bod, i při dlouhém stisku.</p><details><summary>Nápověda</summary><p>Jaké dvě informace si program musí pamatovat?</p><p>Ukládej číslo otázky a skóre do dvou proměnných. Novou volbu povol až po uvolnění.</p></details></li><li><h3>Výsledek a restart</h3><p>Vyzkoušej skóre 0 i 3 a nový pokus začínající od nuly.</p><details><summary>Nápověda</summary><p>Které údaje se musí vynulovat?</p><p>Při startu další hry nastav skóre na 0 a otázku na 1.</p></details></li></ol></section>
+    <section class="creative-section"><h2>Rozšíření projektu</h2><p>Přidej vtipnou hlášku podle výsledku nebo sadu otázek pro další předmět.</p></section>
+    <p><a href="/instructions/blokovy-editor.html?project=kviz">Otevřít v editoru</a></p><ul class="creative-reference-links"><li><a href="/instructions/baseline/red/zemepisny-kviz/">Hotový zeměpisný kvíz</a></li><li><a href="/instructions/blokovy-editor.html?example=zemepisny_kviz">Arduino C++: otevřít zeměpisný kvíz v editoru</a></li></ul>
+</main>
+<footer class="shieldio-footer">
+  <div class="wrap">
+    <div class="shieldio-footer-main">
+      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+      <nav class="footer-nav" aria-label="Shieldio">
+        <div>
+          <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
+          <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
+          <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+          <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
+        </div>
+        <div>
+          <a href="/start/" data-i18n="welcome.headingPlain">První spuštění</a>
+          <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
+          <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
+          <a href="/company/about.html" data-i18n="nav.about">O nás</a>
+        </div>
+      </nav>
+    </div>
+    <div class="shieldio-footer-end">
+      <span>© 2026 Shieldio</span>
+      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
+    </div>
+  </div>
+</footer>
+<script src="/assets/js/navbar.js?v=20261125-flow"></script>
+<script src="/assets/js/theme.js"></script>
+<script src="/assets/js/lang.js"></script>
+<script type="module" src="/assets/js/creative-pages.mjs?v=20261212-seo"></script>
+</body>
+</html>
