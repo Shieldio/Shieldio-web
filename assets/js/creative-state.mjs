@@ -1,8 +1,9 @@
 import { capabilities, inspirations, lessons, projects } from "./creative-content.mjs";
 
 export const editorPath = "/instructions/blokovy-editor.html";
-export const libraryPath = "/projekty/";
-export const teacherPath = "/pro-ucitele/";
+const website = globalThis.location?.hostname === "code.shieldio.cz" ? "https://shieldio.cz" : "";
+export const libraryPath = website + "/projekty/";
+export const teacherPath = website + "/pro-ucitele/";
 export const creationsPath = "/moje-vytvory/";
 export const workPrefix = "shieldio-creation:";
 
@@ -99,7 +100,7 @@ export function saveWork(storage, work, blocks, source) {
 
 export function duplicateWork(storage, work, id, title) {
   const keys = scope(work.id);
-  const copy = { ...work, id, title, done: false, checked: [], report: null, updated: Date.now() };
+  const copy = { ...work, id, title, done: false, checked: [], lessonQuizPassed: false, report: null, updated: Date.now() };
   const blocks = JSON.parse(storage.getItem(keys.blocks));
   saveWork(storage, copy, blocks, storage.getItem(keys.source) || "");
   return copy;

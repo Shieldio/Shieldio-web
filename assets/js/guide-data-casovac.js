@@ -5,6 +5,54 @@
 window.SHIELDIO_GUIDE = {
   id: "casovac",
   meta: {
+    lesson: {
+      "preparation": {
+        "cs": "Sestavená RED, HC-SR04, OLED, datový kabel a stopky na dvojici. Ověřte startovní program.",
+        "en": "Assembled RED, HC-SR04, OLED, data cable and stopwatch per pair. Verify starter program."
+      },
+      "outcomes": [
+        {
+          "cs": "Rozliší spuštění, zastavení a vynulování časovače.",
+          "en": "Distinguish starting, stopping and resetting a timer."
+        },
+        {
+          "cs": "Porovná měřený čas s nezávislými stopkami.",
+          "en": "Compare measured time against a separate stopwatch."
+        }
+      ],
+      "schedule": [
+        {
+          "cs": "0–5 min: Navrhněte tři stavy časovače.",
+          "en": "0–5 min: Propose three timer states."
+        },
+        {
+          "cs": "5–15 min: Zapojení a nahrání projektu.",
+          "en": "5–15 min: Wire and upload."
+        },
+        {
+          "cs": "15–30 min: Tři pokusy s dlaní asi 10 cm před senzorem; porovnejte se stopkami.",
+          "en": "15–30 min: Three trials with palm about 10 cm from sensor; compare with stopwatch."
+        },
+        {
+          "cs": "30–45 min: Změna podmínky, test a vysvětlení odchylky.",
+          "en": "30–45 min: Change a condition, test and explain differences."
+        }
+      ],
+      "assessment": [
+        {
+          "cs": "Při přiblížení čas roste, při oddálení na alespoň 20 cm se zastaví a při dalším přiblížení začne od nuly.",
+          "en": "Time increases when close, stops at at least 20 cm and restarts from zero when approaching again."
+        },
+        {
+          "cs": "Žák zapíše tři naměřené časy a jeden možný zdroj odchylky.",
+          "en": "Record three measured times and one possible source of error."
+        }
+      ],
+      "extension": {
+        "cs": "Zkus ukládat nejkratší naměřený čas.",
+        "en": "Try recording the shortest measured time."
+      }
+    },
     title: "Časovač",
     image: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
     tier: "red",

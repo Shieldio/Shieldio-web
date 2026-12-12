@@ -1,3 +1,4 @@
+import {legacyCodeRedirect,mainSitemap} from "./code-routing.mjs";
 import { legacyContentPath } from "../assets/js/seo-routes.mjs";
 import scriptPolicy from "./script-policy.generated.mjs";
 import avrIntegrity from "./avr-toolchain.generated.mjs";
@@ -241,6 +242,13 @@ function varyAccept(headers) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const codeRedirect=legacyCodeRedirect(request,env);
+    if(codeRedirect)return codeRedirect;
+    if(env.CODE_EDITOR_ENABLED==="true"&&url.hostname==="shieldio.cz"&&url.pathname==="/sitemap.xml"&&["GET","HEAD"].includes(request.method)){
+      const asset=await env.ASSETS.fetch(new Request(url,{method:"GET"}));
+      if(!asset.ok)return asset;
+      return new Response(request.method==="HEAD"?null:mainSitemap(await asset.text()),{headers:addSecurityHeaders(new Headers({"Content-Type":"application/xml; charset=utf-8","Cache-Control":"no-cache"}),"application/xml")});
+    }
     const share = await handleProjectShares(request, env, url);
     if (share) return share;
     const analytics = await handleEditorAnalytics(request, env, url);

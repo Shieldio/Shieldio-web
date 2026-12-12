@@ -1,6 +1,16 @@
 // Shieldio — light/dark mode toggle, injected into every topbar, persisted across pages
 
 (function () {
+  // Share only display preferences; program data remains origin-local.
+  const preferenceCookie="shieldio-theme";
+  function sharedPreference(){
+    try{const value=document.cookie.split("; ").find(part=>part.startsWith(preferenceCookie+"="))?.split("=")[1];return ["light","dark"].includes(value)?value:null;}catch{return null;}
+  }
+  function saveSharedPreference(value){
+    if(!["light","dark"].includes(value)||!["shieldio.cz","www.shieldio.cz","code.shieldio.cz"].includes(location.hostname)||location.protocol!=="https:")return;
+    try{document.cookie=preferenceCookie+"="+value+"; Domain=shieldio.cz; Path=/; Max-Age=31536000; SameSite=Lax; Secure";}catch{}
+  }
+
   function currentTheme() {
     return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   }
@@ -16,6 +26,7 @@
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     try { localStorage.setItem("shieldio-theme", theme); } catch (e) {}
+    saveSharedPreference(theme);
     labelToggles(theme);
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
@@ -77,7 +88,12 @@
       const row = mobileUtilsRow(topbar);
       if (row) row.appendChild(buildToggleButton());
     });
-    setTheme(currentTheme());
+    let saved = currentTheme();
+    try {
+      const preference = sharedPreference() || localStorage.getItem("shieldio-theme");
+      if (preference === "light" || preference === "dark") saved = preference;
+    } catch {}
+    setTheme(saved);
   });
 
   // keep tabs in sync if the user flips the toggle in another tab

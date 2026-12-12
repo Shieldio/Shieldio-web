@@ -18,6 +18,8 @@ on:
       - '3D-tisk/**'
       - 'wrangler.jsonc'
       - 'workers/main-web.mjs'
+      - 'workers/code-routing.mjs'
+      - 'assets/js/guided-lessons.mjs'
       - 'workers/project-shares.mjs'
       - 'scripts/verify-live-editor.mjs'
       - 'tests/project-sharing.test.mjs'
@@ -138,18 +140,30 @@ jobs:
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
           node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
+      - name: Před přepnutím ověřit Shieldio Code
+        if: ${{ vars.CODE_EDITOR_ENABLED == 'true' }}
+        run: |
+          test "$(curl -fsS --max-time 20 https://code.shieldio.cz/healthz)" = shieldio-code
+          curl -fsSL --max-time 20 'https://code.shieldio.cz/instructions/blokovy-editor?lesson=prechod' -o /tmp/code-editor.html
+          grep -q 'id="basicModeBtn"' /tmp/code-editor.html
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
           wranglerVersion: '4.158.0'
-          command: deploy --config wrangler.jsonc
+          command: deploy --config wrangler.jsonc --var CODE_EDITOR_ENABLED:${{ vars.CODE_EDITOR_ENABLED == 'true' && 'true' || 'false' }}
       - name: Ověřit skutečnou verzi editoru a funkci sdílení na produkci
-        run: node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
+        run: |
+          if [ "${{ vars.CODE_EDITOR_ENABLED == 'true' && 'true' || 'false' }}" = true ]; then
+            node --input-type=module -e 'import assert from "node:assert/strict";const r=await fetch("https://shieldio.cz/instructions/blokovy-editor.html?lesson=prechod",{redirect:"manual"});assert.equal(r.status,302);assert.equal(r.headers.get("location"),"https://code.shieldio.cz/instructions/blokovy-editor?lesson=prechod");'
+          else
+            node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
+          fi
       - name: Ověřit indexovatelnost na produkci
         env:
           SHIELDIO_SEO_ORIGIN: https://shieldio.cz
+          CODE_EDITOR_ENABLED: ${{ vars.CODE_EDITOR_ENABLED == 'true' && 'true' || 'false' }}
         run: node --test tests/site-seo.test.mjs
       - name: Ověřit ochranu Control Centre na produkci
         env:

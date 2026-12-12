@@ -29,6 +29,12 @@
     id = crypto.randomUUID ? crypto.randomUUID() :
       Array.from(crypto.getRandomValues(new Uint8Array(18)), byte => byte.toString(16).padStart(2, "0")).join("");
     params.set("work", id);
+    // These two lessons explicitly begin by modifying an existing block example.
+    // Only set a default for a fresh work ID; never replace a resumed workspace.
+    const starterByLesson = {morzeovka: "morzeovka", otazky: "kviz"};
+    if (!params.has("starter") && Object.hasOwn(starterByLesson, params.get("lesson"))) {
+      params.set("starter", starterByLesson[params.get("lesson")]);
+    }
     history.replaceState(null, "", url);
   }
   window.SHIELDIO_CREATIVE_ENTRY = { id };

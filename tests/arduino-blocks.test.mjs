@@ -24,7 +24,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const storage=new Map(Object.entries(initialStore)),storageReads=[];
   const context=vm.createContext({console,setTimeout,clearTimeout,structuredClone,URLSearchParams,location:{search},
     Event:class{constructor(type){this.type=type;}},ResizeObserver:class{observe(){}},
-    localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{alert(){},addEventListener(name,fn){windowEvents[name]=fn;},dispatchEvent(event){dispatchedEvents.push(event.type);}},
+    localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{alert(){},addEventListener(name,fn){windowEvents[name]=fn;},removeEventListener(name,fn){if(windowEvents[name]===fn)delete windowEvents[name];},dispatchEvent(event){dispatchedEvents.push(event.type);}},
     document:{documentElement:{lang:'cs',dataset:{}},getElementById:get,addEventListener(name,fn){if(name==='DOMContentLoaded')ready=fn;},createElement:()=>new Element('temp'),createElementNS:(ns,name)=>xml.createElementNS(ns,name)},DOMParser,XMLSerializer});
   for(const file of ['blockly_compressed.js','blocks_compressed.js','msg/cs.js'])vm.runInContext(await fs.readFile(blocklyDir+'/'+file,'utf8'),context);
   vm.runInContext(await fs.readFile(new URL('../assets/js/shieldio-blocks.js',import.meta.url),'utf8'),context);

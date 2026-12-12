@@ -1,0 +1,34 @@
+name: Test Shieldio Code routing
+on:
+  pull_request:
+    paths:
+      - 'workers/code-*.mjs'
+      - 'workers/main-web.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'wrangler.code.jsonc'
+      - 'scripts/build-code-app.mjs'
+      - 'tests/code-worker.test.mjs'
+      - 'assets/js/creative-*'
+      - 'assets/js/guided-lessons.mjs'
+      - 'assets/js/lang.js'
+      - 'assets/js/theme.js'
+      - 'instructions/blokovy-editor.html'
+      - '.github/workflows/test-code-worker.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/build-code-app.mjs
+          node --test tests/code-worker.test.mjs
+          node tests/site-creative-model.test.mjs
+          node --check assets/js/creative-editor.mjs
+          node --check assets/js/creative-pages.mjs
+          node --check assets/js/theme.js
+          node --check assets/js/lang.js

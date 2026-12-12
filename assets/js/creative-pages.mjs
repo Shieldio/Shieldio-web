@@ -181,7 +181,8 @@ function teacherLessons() {
       .map(([id, entry]) => el("article", { class: "creative-card creative-lesson-row" },
         el("div", {}, meta(minutes(entry.duration) + " · " + pick(levels[projects[entry.project].level]) + " · " + pick(statuses[entry.status])),
           el("h3", {}, link(pick(entry.title), lessonUrl(id), "creative-card-link")), el("p", {}, pick(entry.path))),
-        secondary(t("Příprava hodiny", "Lesson plan"), lessonUrl(id)))));
+        group(primary(t("Spustit interaktivní lekci", "Start interactive lesson"), href(editorPath, { lesson: id })),
+          secondary(t("Příprava pro učitele", "Teacher preparation"), lessonUrl(id))))));
   }
   for (const [value, title] of [["", t("Všechny hodiny", "All lessons")], ["45", "45 min"], ["90", "2 × 45 min"]]) {
     const choose = button(title, () => { duration = value; update(); }, "creative-cap");
@@ -215,9 +216,7 @@ function lessonPage(id, lesson) {
     header(title, pick(lesson.path), t("Příprava hodiny", "Lesson plan")),
     meta(minutes(lesson.duration) + " · " + pick(levels[projects[lesson.project].level]) + " · " + pick(statuses[lesson.status])),
     el("section", { class: "creative-share" }, el("h2", {}, t("Zadání pro žáky", "Student assignment")), address,
-      group(copy, secondary(t("Otevřít jako žák", "Open as student"), assignment),
-        ["kviz", "morzeovka"].includes(lesson.project) ? secondary(t("Otevřít školní zadání s bloky", "Open the assignment with starter blocks"),
-          href(editorPath, { lesson: id, starter: lesson.project })) : null,
+      group(primary(t("Spustit interaktivní lekci", "Start interactive lesson"), assignment), copy,
         link(t("Přehled projektu", "Project overview"), projectUrl(lesson.project))), status),
     el("div", { class: "creative-facts" },
       fact(t("Co už mají žáci umět", "Prior knowledge"), pick(lesson.prior)),

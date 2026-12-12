@@ -3,7 +3,23 @@
 // Pages without assets/data/i18n.json entries for their [data-i18n] keys simply stay Czech.
 
 (function () {
+  // Share only display preferences; program data remains origin-local.
+  const preferenceCookie="shieldio-lang";
+  function sharedPreference(){
+    try{const value=document.cookie.split("; ").find(part=>part.startsWith(preferenceCookie+"="))?.split("=")[1];return ["cs","en"].includes(value)?value:null;}catch{return null;}
+  }
+  function saveSharedPreference(value){
+    if(!["cs","en"].includes(value)||!["shieldio.cz","www.shieldio.cz","code.shieldio.cz"].includes(location.hostname)||location.protocol!=="https:")return;
+    try{document.cookie=preferenceCookie+"="+value+"; Domain=shieldio.cz; Path=/; Max-Age=31536000; SameSite=Lax; Secure";}catch{}
+  }
+
   let dict = null;
+  // Establish the saved language synchronously before Blockly's DOM-ready callback.
+  function storedLang() {
+    try { const shared=sharedPreference(); if(shared)return shared; const saved = localStorage.getItem("shieldio-lang"); if (saved === "en" || saved === "cs") return saved; } catch {}
+    return document.documentElement.lang === "en" ? "en" : "cs";
+  }
+  document.documentElement.lang = storedLang();
 
   function currentLang() {
     return document.documentElement.lang === "en" ? "en" : "cs";
@@ -66,6 +82,7 @@
   function setLang(lang) {
     document.documentElement.lang = lang === "en" ? "en" : "cs";
     try { localStorage.setItem("shieldio-lang", lang); } catch (e) {}
+    saveSharedPreference(lang);
     document.querySelectorAll(".lang-toggle").forEach((btn) => {
       btn.textContent = lang === "en" ? "CS" : "EN";
       btn.setAttribute("aria-label", lang === "en" ? "Přepnout na češtinu" : "Switch to English");
@@ -132,13 +149,13 @@
 
     // Revalidate after every deployment. Otherwise a cached dictionary can
     // overwrite newer HTML fallback text with an older translation.
+    // The document language was set synchronously above. Notify listeners only after the dictionary is applied.
     fetch("/assets/data/i18n.json", { cache: "no-cache" })
       .then((r) => r.json())
       .then((data) => {
         dict = data;
-        let lang = "cs";
-        try { lang = localStorage.getItem("shieldio-lang") || "cs"; } catch (e) {}
-        setLang(lang);
+        // A user may have changed language while the dictionary was downloading.
+        setLang(currentLang());
       })
       .catch(() => {});
   });
