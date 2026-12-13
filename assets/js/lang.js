@@ -158,7 +158,8 @@
 
     // Revalidate after every deployment. Otherwise a cached dictionary can
     // overwrite newer HTML fallback text with an older translation.
-    setLang(storedLang());
+    // The initial language is already set above. Emit the change only after dictionary translation.
+    writePreference(currentLang());
     fetch("/assets/data/i18n.json", { cache: "no-cache" })
       .then((r) => r.json())
       .then((data) => {
