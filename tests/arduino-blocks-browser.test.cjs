@@ -245,13 +245,15 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(variableResult.type,'variables_get','Dropdown drag creates and connects a variable getter');
   assert.equal(variableResult.variable,variableFixture.variableId);
   assert.deepEqual(variableResult.pos,variableFixture.pos,'Dragging the variable does not move the change block');
-  const joinButtonPoint = name => page.evaluate(({id,name})=>{
-    const b=Blockly.getMainWorkspace().getBlockById(id);
-    const rect=b.getField(name).getSvgRoot().getBoundingClientRect();
-    return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-  },{id:variableFixture.joinId,name});
+  // Locate the actual SVG button after Blockly rerenders it. Playwright waits
+  // for stable geometry and pointer reception; a stale coordinate can miss
+  // the field while the editor's resize observer is settling.
   for (const [name,count] of [['JOIN_PLUS',3],['JOIN_PLUS',4],['JOIN_MINUS',3]]) {
-    const p=await joinButtonPoint(name);await page.mouse.click(p.x,p.y);
+    await page.evaluate(({id,name})=>{
+      const b=Blockly.getMainWorkspace().getBlockById(id);
+      b.getField(name).getSvgRoot().setAttribute('data-test-join-field',name);
+    },{id:variableFixture.joinId,name});
+    await page.locator('[data-test-join-field="'+name+'"]').click();
     await page.waitForFunction(({id,count})=>Blockly.getMainWorkspace().getBlockById(id).itemCount_===count,{id:variableFixture.joinId,count});
     assert.equal(await page.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).getInputTargetBlock('A').type,variableFixture.joinId),'variables_get');
   }
