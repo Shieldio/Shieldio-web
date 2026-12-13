@@ -102,6 +102,17 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
    for (const mode of ['closed','open']) {
     if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
     await page.waitForTimeout(150);
+    const layout=await page.evaluate(()=>{
+      const rect=id=>document.getElementById(id).getBoundingClientRect();
+      const icon=id=>getComputedStyle(document.getElementById(id),'::before');
+      const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('focusEditorBtn'), fit=rect('fitBlocksBtn');
+      return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('focusEditorBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('focusEditorBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
+    });
+    assert.equal(layout.version,'Shieldio Software 1.0.1');
+    assert.ok(layout.footerBelow,`${width}/${mode} version below workspace`);
+    assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
+    if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');
+    assert.ok(layout.emptyFeedback,'empty feedback consumes no space');
     const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
     for (const category of [0,6,7]) {
      await page.locator('.blocklyToolboxCategory').nth(category).click();
