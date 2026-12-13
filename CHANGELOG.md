@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.4 — aktuální náhledy sdílených odkazů
+- Samostatné verzované JPEG náhledy pro RED, výukové stránky a Code s oficiální fotografií a logem.
+- Centrální generátor přepisuje zastaralá Open Graph a Twitter metadata na všech veřejných stránkách.
+- Kontrola unikátních tagů, dostupnosti obrázků a skutečných rozměrů 1200 × 630 v CI i na produkci.
+
 ## 1.0.3 — přehlednější výuka a modely k tisku
 - Přímé odkazy a náhledy pěti modelů Printables, včetně náhradních dílů.
 - Kompaktnější rozvržení stránky pro učitele a odkaz z výukových materiálů.
