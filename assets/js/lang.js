@@ -4,9 +4,29 @@
 
 (function () {
   let dict = null;
+  const preferenceKey = "shieldio-lang";
+  const values = ["cs","en"];
+  const sharedHost = location.protocol === "https:" && (location.hostname === "shieldio.cz" || location.hostname.endsWith(".shieldio.cz"));
+  function readPreference() {
+    try {
+      if (sharedHost) {
+        const cookie = document.cookie.split("; ").find(item => item.startsWith(preferenceKey+"="))?.slice(preferenceKey.length+1);
+        if (values.includes(cookie)) return cookie;
+      }
+      const stored = localStorage.getItem(preferenceKey);
+      if (values.includes(stored)) return stored;
+    } catch {}
+    return null;
+  }
+  function writePreference(value) {
+    if (!values.includes(value)) return;
+    try { localStorage.setItem(preferenceKey,value); } catch {}
+    if (sharedHost) try { document.cookie = preferenceKey+"="+value+"; Domain=shieldio.cz; Path=/; Max-Age=31536000; SameSite=Lax; Secure"; } catch {}
+  }
+
   // Establish the saved language synchronously before Blockly's DOM-ready callback.
   function storedLang() {
-    try { const saved = localStorage.getItem("shieldio-lang"); if (saved === "en" || saved === "cs") return saved; } catch {}
+    try { const saved = readPreference(); if (saved === "en" || saved === "cs") return saved; } catch {}
     return document.documentElement.lang === "en" ? "en" : "cs";
   }
   document.documentElement.lang = storedLang();
@@ -71,7 +91,7 @@
 
   function setLang(lang) {
     document.documentElement.lang = lang === "en" ? "en" : "cs";
-    try { localStorage.setItem("shieldio-lang", lang); } catch (e) {}
+    writePreference(lang);
     document.querySelectorAll(".lang-toggle").forEach((btn) => {
       btn.textContent = lang === "en" ? "CS" : "EN";
       btn.setAttribute("aria-label", lang === "en" ? "Přepnout na češtinu" : "Switch to English");

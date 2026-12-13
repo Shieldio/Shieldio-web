@@ -219,3 +219,21 @@
 .creative-idea-brief li + li { margin-top: .35rem; }
 .creative-panel .creative-idea-section { border-top: 1px solid var(--line); padding-top: .7rem; }
 .creative-panel .creative-idea-brief { gap: .7rem; overflow-wrap: anywhere; }
+
+/* Lesson-specific UI; open creative projects and the idea combiner are unchanged. */
+.guided-lesson-nav { display:grid; gap:5px; margin:12px 0; }
+.guided-step-link,.guided-quiz-option { text-align:left; font:inherit; color:var(--ink); background:var(--paper-2); border:1px solid var(--line); border-radius:8px; padding:9px; cursor:pointer; overflow-wrap:anywhere; }
+.guided-step-link[aria-current="step"],.guided-quiz-option[aria-pressed="true"] { border-color:var(--accent-deep); box-shadow:inset 3px 0 var(--accent-deep); font-weight:650; }
+.guided-step-link.is-complete::after { content:" ✓"; }
+.creative-panel .guided-step,.creative-panel .guided-lesson-end { padding:12px 0; border-top:1px solid var(--line); }
+.guided-step h3,.guided-lesson-end h3 { font-size:1.05rem; margin:4px 0 10px; }
+.guided-step h4 { font-size:.88rem; margin:12px 0 4px; }
+.guided-quiz { border:1px solid var(--line); border-radius:10px; padding:9px; margin:12px 0; }
+.guided-quiz h4 { margin-top:0; }
+.guided-quiz-options { display:grid; gap:5px; }
+.guided-quiz-feedback:empty { display:none; }
+.guided-expected { border-left:3px solid var(--accent-deep); padding-left:9px; }
+.guided-step .btn,.guided-lesson-end .btn { width:100%; white-space:normal; text-align:center; }
+.guided-step button:disabled,.guided-lesson-end button:disabled { opacity:.55; cursor:not-allowed; }
+@media (min-width:901px) { .creative-dock-open:has(.guided-step) { grid-template-columns:minmax(0,1fr) minmax(290px,340px); } }
+@media (max-width:900px) { .creative-panel:has(.guided-step) { max-height:58dvh; } }
