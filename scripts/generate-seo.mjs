@@ -18,7 +18,7 @@ const image = socialUrl("red");
 const originalCard = fileURLToPath(new URL("assets/images/shieldio-red-social.jpg", root));
 copyFileSync(originalCard, fileURLToPath(new URL(socialAsset("red"), root)));
 for (const [kind, title, first, second] of [
-  ["learn", "Shieldio Learn", "Výuka elektroniky", "a programování"],
+  ["learn", "Pro učitele", "Výuka elektroniky", "a programování"],
   ["code", "Shieldio Code", "Arduino editor", "v prohlížeči"],
 ]) {
   // Retain the original logo and unmodified product photograph on the right.
