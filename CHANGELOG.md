@@ -1,5 +1,11 @@
 # Shieldio Software
 
+## 1.0.1 — compact editor UI
+- Přesun označení desky a verze do spodního stavového řádku.
+- Kompaktní USB upozornění a stavové zprávy bez prázdných řádků.
+- Sjednocené ovládací prvky; odlišná ikona přizpůsobení celého programu a zvětšení editoru.
+- Regresní kontrola geometrie pracovní plochy.
+
 ## 1.0.0 — release candidate
 - Independent Shieldio Code Worker and isolated editor HTML asset build.
 - Main site retains products, projects, idea configurator and teacher resources.
