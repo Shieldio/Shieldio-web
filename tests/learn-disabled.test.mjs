@@ -22,8 +22,8 @@ test("retired Learn never reaches assets, credentials, old API or Durable Object
   }
 });
 
-test("both Learn deployment configurations have no asset store or public aliases", () => {
-  for (const name of ["wrangler.learn.jsonc", "wrangler.stage.jsonc"]) {
+test("retired stage configuration has no asset store or public aliases", () => {
+  for (const name of ["wrangler.stage.jsonc"]) {
     const config = JSON.parse(fs.readFileSync(new URL("../" + name, import.meta.url)));
     assert.match(config.main, /^workers\/learn-disabled(?:-with-storage)?\.mjs$/);
     assert.equal(config.workers_dev, false);
@@ -31,4 +31,15 @@ test("both Learn deployment configurations have no asset store or public aliases
     assert.equal(config.assets, undefined);
     assert.notEqual(config.vars?.EDUPAGE_LOCAL_ENABLED, "true");
   }
+});
+
+test("new production Learn retains legacy storage but uses new isolated handler",()=>{
+  const config=JSON.parse(fs.readFileSync(new URL("../wrangler.learn.jsonc",import.meta.url)));
+  assert.equal(config.main,"workers/learn-web.mjs");
+  assert.equal(config.workers_dev,false);
+  assert.equal(config.preview_urls,false);
+  assert.notEqual(config.vars?.EDUPAGE_LOCAL_ENABLED,"true");
+  assert.ok(config.durable_objects.bindings.some(b=>b.name==="NOTE_SUBMISSIONS"&&b.class_name==="NoteSubmissionGuard"));
+  assert.ok(config.migrations.some(m=>m.tag==="notes-v1"));
+  assert.ok(config.durable_objects.bindings.some(b=>b.name==="EDITOR_ANALYTICS"&&b.script_name==="shieldio-web"));
 });

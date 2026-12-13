@@ -38,6 +38,7 @@ export async function dispatchPlatform(request,env,app,serve){
  if(app!=="web"&&retired(path))return plain(410,"Původní aplikace již není v provozu.");
  if(app!=="web"&&path==="/")return redirect(origins[app]+(app==="code"?"/instructions/blokovy-editor.html":"/projekty/")+url.search,302);
  if(app!=="web"&&privatePath(path)&&!appApi(path))return plain(404);
+ if(app==="web"&&path.startsWith("/s/")){const response=await serve(request,env);if(response.status===302){const headers=new Headers(response.headers);headers.set("Location",new URL(headers.get("Location"),origins.code).href);return new Response(null,{status:302,headers});}return response;}
  if(appApi(path)||assetPath(path)){if(app==="learn"&&owner(path)==="code")return plain(404);return serve(request,env);}
  if(pageMethod(request)){
   const legacy=legacyContentPath(url);
