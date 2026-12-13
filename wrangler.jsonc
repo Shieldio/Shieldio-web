@@ -85,5 +85,8 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "vars": {
+    "PLATFORM_SPLIT": "false"
+  }
 }

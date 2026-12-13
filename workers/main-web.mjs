@@ -1,4 +1,5 @@
 import { legacyContentPath } from "../assets/js/seo-routes.mjs";
+import { dispatchPlatform } from "./platform-dispatch.mjs";
 import scriptPolicy from "./script-policy.generated.mjs";
 import avrIntegrity from "./avr-toolchain.generated.mjs";
 import { handleEditorAnalytics, EditorAnalyticsStore } from "./editor-analytics.mjs";
@@ -238,7 +239,7 @@ function varyAccept(headers) {
   }
 }
 
-export default {
+export const sharedApplication = {
   async fetch(request, env) {
     const url = new URL(request.url);
     const share = await handleProjectShares(request, env, url);
@@ -409,3 +410,5 @@ export default {
     return new Response(markdown, { status: 200, headers });
   },
 };
+
+export default {fetch(request,env){return dispatchPlatform(request,env,"web",sharedApplication.fetch);}};
