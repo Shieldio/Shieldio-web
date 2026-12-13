@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspirations, inspirationDetails, lessons, practicalResources, projects } from "../assets/js/creative-content.mjs";
@@ -6,7 +7,27 @@ import { ideaPath, lessonPath, projectPath } from "../assets/js/seo-routes.mjs";
 
 const root = new URL("../", import.meta.url);
 const site = "https://shieldio.cz";
-const image = site + "/assets/images/og-image.png";
+// Use only the approved RED product photo and logo already present in the repository.
+// A new filename is intentional: shared-link crawlers cache images independently.
+const socialRevision = "20261213";
+const socialAsset = kind => "assets/images/social-" + socialRevision + "-" + kind + ".jpg";
+const socialImageFor = path => path === "/instructions/blokovy-editor" || path.startsWith("/moje-vytvory") || path.startsWith("/arduino-online-editor") ? "code" : /^\/(?:pro-ucitele|instructions|edu|projekty|start)(?:\/|$)/.test(path) || /^\/company\/(?:pro-ucitele|metodika)/.test(path) ? "learn" : "red";
+const socialAlt = {"red":"Shieldio RED – elektronika a blokové programování","learn":"Shieldio – výuka elektroniky a programování s deskou RED","code":"Shieldio Code – online editor pro Arduino a Shieldio RED"};
+const socialUrl = kind => site + "/" + socialAsset(kind);
+const image = socialUrl("red");
+const originalCard = fileURLToPath(new URL("assets/images/shieldio-red-social.jpg", root));
+copyFileSync(originalCard, fileURLToPath(new URL(socialAsset("red"), root)));
+for (const [kind, title, first, second] of [
+  ["learn", "Shieldio Learn", "Výuka elektroniky", "a programování"],
+  ["code", "Shieldio Code", "Arduino editor", "v prohlížeči"],
+]) {
+  // Retain the original logo and unmodified product photograph on the right.
+  execFileSync("convert", [originalCard, "-fill", "#f8f8fa", "-draw", "rectangle 40,190 585,515",
+    "-font", "DejaVu-Sans-Bold", "-pointsize", "57", "-fill", "#1d1d1f", "-annotate", "+66+278", title,
+    "-font", "DejaVu-Sans", "-pointsize", "39", "-annotate", "+66+370", first,
+    "-annotate", "+66+425", second, "-strip", "-quality", "91",
+    fileURLToPath(new URL(socialAsset(kind), root))]);
+}
 const editor = "/instructions/blokovy-editor.html";
 const edHub = "/instructions/jak-to-funguje/";
 const projectHub = "/projekty/";
@@ -179,18 +200,19 @@ for (const [path, { file, title, description, h1, head, body }] of pages) {
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, "")
     .replace(/<meta\s+name="description"[^>]*>\s*/gi, "")
     .replace(/<meta\s+property="og:[^"]+"[^>]*>\s*/gi, "")
-    .replace(/<meta\s+name="twitter:(?:title|description|image)"[^>]*>\s*/gi, "")
+    .replace(/<meta\s+name="twitter:(?:card|title|description|image(?::alt)?)"[^>]*>\s*/gi, "")
     .trimEnd();
-  const socialImage = head.match(/<meta property="og:image" content="([^"]+)"/)?.[1] || image;
-  const extraImage = [...head.matchAll(/<meta property="(og:image:(?:width|height|alt))" content="([^"]+)"/g)]
-    .map(match => social(match[1], decode(match[2])));
+  const kind = socialImageFor(path);
+  const socialImage = socialUrl(kind);
+  const extraImage = [social("og:image:type", "image/jpeg"), social("og:image:width", "1200"), social("og:image:height", "630"), social("og:image:alt", socialAlt[kind])];
   const metadata = [
     `<meta name="description" content="${escaped(description)}">`, `<link rel="canonical" href="${url}">`,
     social("og:type", article ? "article" : "website"), social("og:url", url),
     social("og:title", title), social("og:description", description), social("og:locale", "cs_CZ"),
     social("og:site_name", "Shieldio"), social("og:image", socialImage), ...extraImage,
-    ...(head.includes('name="twitter:card"') ? ["title", "description", "image"].map((name, index) =>
-      `<meta name="twitter:${name}" content="${escaped([title, description, socialImage][index])}">`) : []),
+    '<meta name="twitter:card" content="summary_large_image">',
+    ...["title", "description", "image", "image:alt"].map((name, index) =>
+      `<meta name="twitter:${name}" content="${escaped([title, description, socialImage, socialAlt[kind]][index])}">`),
   ].join("\n");
   write(file, cleaned + "\n" + metadata + "\n<!-- seo-generated:start -->\n" + structured.join("\n") + '\n<script type="module" src="/assets/js/site-analytics.mjs"></script>' + "\n<!-- seo-generated:end -->\n</head>" + body);
 }
