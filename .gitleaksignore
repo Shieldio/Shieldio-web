@@ -1,3 +1,6 @@
 # SHA-256 sum of assets/fs/arduino/core/USBAPI.h from the verified AVR package.
 70dfe5aaabddf28186ccea8a23668b33268e97a5:workers/avr-toolchain.generated.mjs:generic-api-key:17
 workers/avr-toolchain.generated.mjs:generic-api-key:17
+
+# Historical Playwright test fixture: route.fulfill returns a fabricated deleteToken; never a live credential.
+cc54d31d75d5050d4a9c4f397f057bdeed519b7f:tests/arduino-blocks-browser.test.cjs:generic-api-key:44
