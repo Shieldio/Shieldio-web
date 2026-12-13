@@ -14,6 +14,7 @@ const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8"
 const expected = read("sitemap.xml");
 const locations = xml => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
 const canonical = html => html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+const socialImageFor = path => path === "/instructions/blokovy-editor" || path.startsWith("/moje-vytvory") || path.startsWith("/arduino-online-editor") ? "code" : /^\/(?:pro-ucitele|instructions|edu|projekty|start)(?:\/|$)/.test(path) || /^\/company\/(?:pro-ucitele|metodika)/.test(path) ? "learn" : "red";
 const relative = path => path.slice(1) + (path.endsWith("/") ? "index.html" : ".html");
 const get = async (path, origin=live) => {
   for (let attempt = 0; ; attempt++) {
@@ -57,7 +58,12 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
         html = await response.text();
       } else html = read(relative(path));
       assert.equal(canonical(html), (live&&split?origins[owner(path)]:site) + path, path);
-      assert.match(html, /<meta property="og:image" content="https:\/\/shieldio\.cz\//, path);
+      const image = "https://shieldio.cz/assets/images/social-20261213-" + socialImageFor(path) + ".jpg";
+      assert.deepEqual([...html.matchAll(/<meta property="og:image" content="([^"]+)"/g)].map(m=>m[1]), [image], path);
+      assert.deepEqual([...html.matchAll(/<meta name="twitter:image" content="([^"]+)"/g)].map(m=>m[1]), [image], path);
+      assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, path);
+      assert.match(html, /<meta property="og:image:width" content="1200">/, path);
+      assert.match(html, /<meta property="og:image:height" content="630">/, path);
       assert.doesNotMatch(html, /<meta name="robots" content="[^"]*noindex|http-equiv="refresh"/i, path);
       const fields = [html.match(/<title>([^<]+)<\/title>/i)?.[1],
         html.match(/<meta name="description" content="([^"]+)"/)?.[1],
@@ -110,4 +116,28 @@ test("Statistiky přijmou pouze kategoriální zdroj a schválenou vstupní URL"
   assert.equal(trafficSource("https://www.google.cz/search?q=arduino", new URL(site)), "google");
   assert.equal(trafficSource("https://www.bing.com/search?q=arduino", new URL(site + "?utm_medium=cpc")), "paid");
   assert.equal(trafficSource("https://shieldio.cz/projekty/", new URL(site)), "direct");
+});
+
+// Read JPEG SOF markers to verify actual pixels, not only declared dimensions.
+function jpegSize(buf) {
+  assert.equal(buf.readUInt16BE(0),0xffd8);
+  for(let p=2;p+4<buf.length;){
+    assert.equal(buf[p++],0xff); while(buf[p]===0xff)p++;
+    const marker=buf[p++]; if(marker===0xda||marker===0xd9)break;
+    const length=buf.readUInt16BE(p); assert.ok(length>=2);
+    if([0xc0,0xc1,0xc2,0xc3].includes(marker))return [buf.readUInt16BE(p+5),buf.readUInt16BE(p+3)];
+    p+=length;
+  }
+  throw Error("JPEG has no SOF marker");
+}
+test("Social preview JPEGs exist, differ, and are 1200×630",async()=>{
+  const cards=[];
+  for(const kind of ["red","learn","code"]){
+    const path="/assets/images/social-20261213-"+kind+".jpg";
+    let bytes;
+    if(live){const response=await get(path,site);assert.equal(response.status,200);assert.match(response.headers.get("Content-Type"),/^image\/jpeg/i);bytes=Buffer.from(await response.arrayBuffer());}
+    else bytes=readFileSync(new URL(".."+path,import.meta.url));
+    assert.deepEqual(jpegSize(bytes),[1200,630]);cards.push(bytes);
+  }
+  for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)assert.ok(!cards[i].equals(cards[j]));
 });
