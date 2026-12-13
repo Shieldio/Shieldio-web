@@ -38,7 +38,7 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
     assert.equal(sitemap.status, 200);
     assert.match(sitemap.headers.get("Content-Type"), /xml/);
     assert.deepEqual(locations(await sitemap.text()), split ? paths.filter(path=>owner(path)==="web").map(path=>site+path) : locations(expected));
-    if(split)for(const app of ["learn","code"]){
+    if(split)for(const app of ["code"]){
       const other=await get("/sitemap.xml",origins[app]);assert.equal(other.status,200);
       assert.deepEqual(locations(await other.text()),paths.filter(path=>owner(path)===app).map(path=>origins[app]+path));
     }

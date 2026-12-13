@@ -17,6 +17,9 @@ on:
       - 'aktuality/**'
       - '3D-tisk/**'
       - 'wrangler.jsonc'
+      - 'wrangler.code.jsonc'
+      - 'scripts/build-code-app.mjs'
+      - '.github/workflows/deploy-platform-apps.yml'
       - 'workers/main-web.mjs'
       - 'workers/platform-dispatch.mjs'
       - 'assets/js/platform-routes.mjs'
@@ -144,7 +147,7 @@ jobs:
       - name: Check both application domains before enabling redirects
         run: |
           if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
-            for app in code learn; do
+            for app in code; do
               ready=0
               for attempt in $(seq 1 30); do
                 if curl -fsS --max-time 10 "https://$app.shieldio.cz/__platform-status" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).enabled===true?0:1)}catch{process.exit(1)}})'; then ready=1; break; fi
@@ -152,6 +155,7 @@ jobs:
               done
               test "$ready" = 1 || exit 1
             done
+            node scripts/verify-live-editor.mjs https://code.shieldio.cz "$GITHUB_SHA"
           fi
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3

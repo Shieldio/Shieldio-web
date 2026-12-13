@@ -1,4 +1,4 @@
-name: Nasadit Shieldio Learn a Code
+name: Nasadit Shieldio Code
 on:
   pull_request:
     paths:
@@ -13,7 +13,6 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - 'wrangler.code.jsonc'
-      - 'wrangler.learn.jsonc'
       - '.github/workflows/deploy-platform-apps.yml'
   push:
     branches: [main]
@@ -32,7 +31,6 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - 'wrangler.code.jsonc'
-      - 'wrangler.learn.jsonc'
       - '.assetsignore'
       - '_redirects'
       - '.github/workflows/deploy-platform-apps.yml'
@@ -41,7 +39,7 @@ on:
       app:
         description: "Application to deploy"
         type: choice
-        options: [both, code, learn]
+        options: [both, code]
         default: both
 permissions:
   contents: read
@@ -58,7 +56,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/platform-split.test.mjs
-      - run: node --check workers/code-web.mjs && node --check workers/learn-web.mjs && node --check assets/js/creative-editor.mjs
+      - run: node --check workers/code-web.mjs && node --check assets/js/creative-editor.mjs
   deploy:
     needs: [security, editor_tests, validate]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -66,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [code, learn]
+        app: [code]
     concurrency:
       group: cloudflare-shieldio-${{ matrix.app }}
       cancel-in-progress: false
@@ -83,7 +81,7 @@ jobs:
           node scripts/generate-script-policy.mjs
           node scripts/prepare-avr-toolchain.mjs
           test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
+          node scripts/build-code-app.mjs
       - name: Deploy application
         if: github.event_name != 'workflow_dispatch' || inputs.app == 'both' || inputs.app == matrix.app
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
