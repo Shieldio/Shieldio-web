@@ -313,7 +313,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('textbox',{name:'Co můj program dělá?'}).fill('Stisk změní světla.');
   await page.getByRole('textbox',{name:'Co jsem zjistil nebo opravil?'}).fill('Podmínka se musí opakovat.');
   await page.getByRole('checkbox',{name:'LED',exact:true}).check();
-  await page.getByRole('button',{name:'Uložit výstup'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Uložit výstup',exact:true}).click();
   await page.getByRole('link',{name:'Výstup pro učitele'}).click();
   await page.getByText('Stisk změní světla.',{exact:true}).waitFor();
   assert.ok(await page.getByText('Průjezd',{exact:true}).isVisible());
