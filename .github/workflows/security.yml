@@ -28,8 +28,15 @@ jobs:
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
       - name: Kontrolovat historii a aktuální soubory bez vypsání tajemství
         run: |
-          /tmp/gitleaks git . --log-opts=--all --redact=100 --no-banner
-          /tmp/gitleaks dir . --redact=100 --no-banner
+          set +e
+          /tmp/gitleaks git . --log-opts=--all --redact=100 --no-banner --report-format=json --report-path=/tmp/shieldio-git-scan.json
+          git_status=$?
+          /tmp/gitleaks dir . --redact=100 --no-banner --report-format=json --report-path=/tmp/shieldio-dir-scan.json
+          dir_status=$?
+          set -e
+          # Print rule and location only. Never print Match, Secret, commit message or raw report.
+          node --input-type=module -e 'import fs from "node:fs"; for(const path of process.argv.slice(1)){if(!fs.existsSync(path))continue; const findings=JSON.parse(fs.readFileSync(path,"utf8"))||[]; for(const f of findings)console.log(JSON.stringify({rule:f.RuleID,file:f.File,line:f.StartLine,commit:f.Commit})); fs.unlinkSync(path);}' /tmp/shieldio-git-scan.json /tmp/shieldio-dir-scan.json
+          test "$git_status" = 0 && test "$dir_status" = 0
       - name: Nainstalovat přesně zamčené testovací závislosti
         run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
       - name: Ověřit zranitelnosti včetně nepřímých závislostí
