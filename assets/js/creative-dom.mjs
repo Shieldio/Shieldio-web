@@ -1,4 +1,5 @@
 import { pick } from "./creative-state.mjs";
+import { platformHref } from "./platform-routes.mjs";
 import { inspirationDetails } from "./creative-content.mjs";
 
 export const t = (cs, en) => pick([cs, en]);
@@ -12,7 +13,7 @@ export function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-export const link = (label, url, className = "") => el("a", { href: url, class: className }, label);
+export const link = (label, url, className = "") => el("a", { href: platformHref(url), class: className }, label);
 export const button = (label, handler, className = "btn btn-ghost") => {
   const node = el("button", { type: "button", class: className }, label);
   node.addEventListener("click", handler);

@@ -8,6 +8,62 @@
 window.SHIELDIO_GUIDE = {
   id: "zavora",
   meta: {
+    lesson: {
+      "preparation": {
+        "cs": "Sestavená RED, SG90, HC-SR04, datový USB kabel, pravítko a plochá překážka na dvojici. OLED není nutný. Ověřte nahrávání a volný pohyb ramene. Moduly připojujte bez napájení.",
+        "en": "One assembled RED, SG90, HC-SR04, USB data cable, ruler and flat target per pair. OLED is optional. Verify upload and unobstructed arm movement. Disconnect power before wiring."
+      },
+      "outcomes": [
+        {
+          "cs": "Žák vysvětlí rozdíl mezi vstupem (vzdálenost) a výstupem (servo).",
+          "en": "Explain the difference between input (distance) and output (servo)."
+        },
+        {
+          "cs": "Předpoví výsledek podmínky, změní práh a ověří jej měřením.",
+          "en": "Predict a condition, change its threshold and verify it by measurement."
+        }
+      ],
+      "schedule": [
+        {
+          "cs": "0–5 min: Ukažte závoru; žáci předpoví, kdy se má otevřít.",
+          "en": "0–5 min: Demonstrate the barrier; predict when it should open."
+        },
+        {
+          "cs": "5–15 min: Ve dvojici zapojte servo a senzor podle návodu, zkontrolujte orientaci.",
+          "en": "5–15 min: Wire the servo and sensor in pairs; check orientation."
+        },
+        {
+          "cs": "15–25 min: Otevřete startovní program, vysvětlete podmínku a nahrajte jej.",
+          "en": "15–25 min: Open, explain and upload the starter program."
+        },
+        {
+          "cs": "25–35 min: Změřte 10 a 20 cm, zapište předpověď i pozorovaný výsledek, potom změňte práh.",
+          "en": "25–35 min: Measure 10 and 20 cm, record predictions and results, then change the threshold."
+        },
+        {
+          "cs": "35–45 min: Předveďte funkci, vysvětlete stav bez echa a uložte projekt.",
+          "en": "35–45 min: Demonstrate, explain the no-echo state and save the project."
+        }
+      ],
+      "assessment": [
+        {
+          "cs": "10 cm → 90°, 20 cm → 0° při výchozím prahu 15 cm.",
+          "en": "10 cm → 90°, 20 cm → 0° at the default 15 cm threshold."
+        },
+        {
+          "cs": "Při neplatném měření zůstane poslední poloha; nejde o bezpečnostní řízení skutečné závory.",
+          "en": "Invalid readings retain the last position; this is not a real barrier safety controller."
+        },
+        {
+          "cs": "Dvojice doloží změněný práh dvěma měřeními a vysvětlí podmínku.",
+          "en": "Each pair demonstrates a changed threshold with two measurements and explains the condition."
+        }
+      ],
+      "extension": {
+        "cs": "Přidej LED signalizaci nebo zobrazení vzdálenosti. Druhou hodinu vyzkoušej zpoždění zavírání.",
+        "en": "Add LED signalling or distance display. In a second lesson try a closing delay."
+      }
+    },
     title: { cs: "Automatická závora", en: "Automatic Barrier" },
     image: "../../../../assets/images/RED_barrier_closed.jpeg",
     doneVideo: "../../../../assets/videos/RED_demo.mp4",

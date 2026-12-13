@@ -1,0 +1,40 @@
+name: Nasadit Shieldio Code
+on:
+  pull_request:
+    paths:
+      - 'assets/**'
+      - 'instructions/**'
+      - 'start/**'
+      - 'projekty/**'
+      - 'pro-ucitele/**'
+      - 'moje-vytvory/**'
+      - 'arduino-online-editor/**'
+      - 'workers/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'wrangler.code.jsonc'
+      - '.github/workflows/deploy-platform-apps.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/security.yml
+  editor_tests:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/test-arduino.yml
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --test tests/platform-split.test.mjs
+      - run: node --check workers/code-web.mjs && node --check assets/js/creative-editor.mjs
+  deploy:
+    needs: [security, editor_tests, validate]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: ./.github/workflows/deploy-code-release.yml
+    secrets: inherit

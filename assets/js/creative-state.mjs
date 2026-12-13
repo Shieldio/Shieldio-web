@@ -1,4 +1,5 @@
 import { capabilities, inspirations, lessons, projects } from "./creative-content.mjs";
+import { platformHref } from "./platform-routes.mjs";
 
 export const editorPath = "/instructions/blokovy-editor.html";
 export const libraryPath = "/projekty/";
@@ -10,7 +11,7 @@ export const pick = pair => pair[globalThis.document?.documentElement.lang === "
 const known = (items, id) => Object.hasOwn(items, id) ? id : "";
 export const href = (path, entries = {}) => {
   const params = new URLSearchParams(Object.entries(entries).filter(([, value]) => value));
-  return params.size ? path + "?" + params : path;
+  return platformHref(params.size ? path + "?" + params : path);
 };
 
 export function contextFrom(params) {
@@ -99,7 +100,7 @@ export function saveWork(storage, work, blocks, source) {
 
 export function duplicateWork(storage, work, id, title) {
   const keys = scope(work.id);
-  const copy = { ...work, id, title, done: false, checked: [], report: null, updated: Date.now() };
+  const copy = { ...work, id, title, done: false, checked: [], lessonQuizPassed: false, report: null, updated: Date.now() };
   const blocks = JSON.parse(storage.getItem(keys.blocks));
   saveWork(storage, copy, blocks, storage.getItem(keys.source) || "");
   return copy;

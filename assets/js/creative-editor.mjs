@@ -1,4 +1,5 @@
 import { capabilities, checkpoints, inspirations, lessons, projects } from "./creative-content.mjs";
+import { guidedLessons, nextLessonStep, lessonComplete } from "./guided-lessons.mjs";
 import { contextFrom, creationsPath, href, libraryPath, pick, readWork, saveWork, workHref } from "./creative-state.mjs";
 import { button, details, el, group, inspirationBrief, link, t } from "./creative-dom.mjs";
 
@@ -34,10 +35,15 @@ function start() {
   const idea = inspirations[context.idea];
   const steps = project ? checkpoints(project) : [];
   const checked = new Set(steps.filter(step => record?.checked?.includes(step.id)).map(step => step.id));
+  const guidance = lesson && guidedLessons[context.lesson];
+  let activeStep = nextLessonStep(steps, checked);
+  let quizPassed = record?.lessonQuizPassed === true || (record?.lessonQuizPassed == null && checked.has("1"));
+  let quizSelection = null;
+  let quizMessage = "";
   const suggested = context.cap.length ? context.cap : project?.cap || idea?.[4] || [];
   const hasContext = Boolean(project || idea || suggested.length);
   const hints = new Map();
-  let open = hasContext && !matchMedia("(max-width: 900px)").matches;
+  let open = hasContext && (Boolean(guidance) || !matchMedia("(max-width: 900px)").matches);
   let timer;
   const notify = el("span", { class: "creative-edit-status", role: "status" });
   const dialog = el("dialog", { class: "creative-dialog", "aria-labelledby": "creativeDialogTitle" });
@@ -56,7 +62,7 @@ function start() {
       const snapshot = adapter.snapshot();
       const id = entry.id || crypto.randomUUID();
       const next = {
-        id, title, ...context, checked: [...checked],
+        id, title, ...context, checked: [...checked], lessonQuizPassed: Boolean(guidance && quizPassed),
         done: finish ?? Boolean(record?.done), report: reflection || record?.report || null,
         mode: snapshot.mode, tools: snapshot.tools, board: snapshot.board, bootloader: snapshot.bootloader, libraries: snapshot.libraries,
         preview: snapshot.preview, updated: Date.now()
@@ -85,7 +91,7 @@ function start() {
   }
 
   function scheduleSave() {
-    if (!record) return;
+    if (params.has("share") || (!record && !entry.id)) return;
     clearTimeout(timer);
     timer = setTimeout(() => { timer = null; persist(); }, 300);
   }
@@ -101,6 +107,7 @@ function start() {
   });
 
   function showDialog(finish) {
+    if (finish && guidance && !lessonComplete(steps, checked)) return;
     const heading = el("h2", { id: "creativeDialogTitle" }, finish && lesson
       ? t("Co jsem vytvořil", "What I made") : t("Uložit výtvor", "Save creation"));
     const name = el("input", { name: "title", required: "", maxlength: "80", value: defaultTitle() });
@@ -183,7 +190,7 @@ function start() {
       showDialog(false);
     }, "blockly-toggle-code");
     document.querySelector("#creativeMobileSave").replaceChildren(mobileSave);
-    const task = button(project ? t("Zadání projektu", "Project brief") : t("Můj nápad", "My idea"), toggle, "blockly-toggle-code creative-panel-toggle");
+    const task = button(guidance ? t("Lekce", "Lesson") : project ? t("Zadání projektu", "Project brief") : t("Můj nápad", "My idea"), toggle, "blockly-toggle-code creative-panel-toggle");
     task.setAttribute("aria-controls", panel.id);
     task.setAttribute("aria-expanded", String(open));
     actions.replaceChildren(hasContext ? task : "",
@@ -195,10 +202,80 @@ function start() {
     if (focus === "save") save.focus();
   }
 
+  function renderGuidedLesson() {
+    const step = steps[activeStep], info = guidance.steps[activeStep];
+    const complete = lessonComplete(steps, checked);
+    const heading = el("h2", { id: "creativePanelTitle", tabindex: "-1" }, pick(lesson.title));
+    const progress = el("progress", { max: steps.length, value: checked.size, "aria-label": t("Vlastnoručně ověřené kroky", "Self-tested steps") });
+    const status = el("p", { class: "creative-meta", role: "status" }, checked.size + " / " + steps.length + " " + t("ověřeno žákem", "self-tested"));
+    panel.replaceChildren(el("div", { class: "creative-panel-heading" }, heading, button(t("Skrýt", "Hide"), toggle, "blockly-toggle-code")),
+      el("p", { class: "creative-meta" }, lesson.duration + " min · " + t("Shieldio RED", "Shieldio RED")),
+      el("p", {}, pick(guidance.intro)),
+      details(t("Pomůcky a příprava", "Materials and preparation"), el("p", {}, pick(lesson.kit)), el("p", {}, pick(project.start)),
+        link(t("Zapojení a piny RED", "RED wiring and pins"), "/instructions/baseline/red/prehled/", "")),
+      el("div", { class: "creative-progress" }, progress, status));
+    const nav = el("nav", { class: "guided-lesson-nav", "aria-label": t("Kroky lekce", "Lesson steps") });
+    steps.forEach((item, index) => {
+      const control = button(String(index + 1) + ". " + pick(item.title), () => {
+        activeStep = index; renderPanel(); panel.querySelector(".guided-step h3")?.focus();
+      }, "guided-step-link");
+      if (index === activeStep) control.setAttribute("aria-current", "step");
+      if (checked.has(item.id)) control.classList.add("is-complete");
+      nav.append(control);
+    });
+    panel.append(nav);
+    const card = el("section", { class: "guided-step" },
+      el("p", { class: "creative-meta" }, t("Krok", "Step") + " " + (activeStep + 1) + " / " + steps.length),
+      el("h3", { tabindex: "-1" }, pick(step.title)),
+      el("h4", {}, t("Co udělat", "What to do")), el("p", {}, pick(info.build)));
+    if (activeStep === 0) {
+      const quiz = guidance.quiz;
+      const message = el("p", { class: "guided-quiz-feedback", role: "status" }, quizMessage);
+      const options = el("div", { class: "guided-quiz-options", role: "group", "aria-label": pick(quiz.question) });
+      quiz.options.forEach((option, index) => {
+        const answer = button(pick(option), () => {
+          quizSelection = index;
+          quizPassed = index === quiz.correct;
+          quizMessage = quizPassed ? t("Správně. ", "Correct. ") + pick(quiz.feedback) : t("Zkus to znovu. ", "Try again. ") + pick(quiz.feedback);
+          persist();
+          renderPanel(); panel.querySelector(".guided-quiz-feedback")?.focus();
+        }, "guided-quiz-option");
+        answer.setAttribute("aria-pressed", String(quizPassed ? index === quiz.correct : quizSelection === index));
+        answer.disabled = quizPassed;
+        options.append(answer);
+      });
+      message.setAttribute("tabindex", "-1");
+      if (quizPassed && !quizMessage) message.textContent = t("Správně. ", "Correct. ") + pick(quiz.feedback);
+      card.append(el("div", { class: "guided-quiz" }, el("h4", {}, t("Nejdřív si tipni", "Predict first")), el("p", {}, pick(quiz.question)), options, message));
+    }
+    if (context.lesson === "morzeovka" && activeStep === 2) {
+      card.append(link(t("Otevřít telegraf v nové kartě", "Open telegraph in a new tab"), "/instructions/blokovy-editor.html?example=shieldio_morse", "btn btn-ghost"));
+      card.lastElementChild.target = "_blank"; card.lastElementChild.rel = "noopener";
+    }
+    card.append(el("h4", {}, t("Vyzkoušej na desce", "Test on board")), el("p", { class: "guided-expected" }, pick(info.test)),
+      details(t("Nefunguje? Zkus toto", "Not working? Try this"), el("p", {}, pick(info.fix)), el("p", {}, pick(step.hints[1]))));
+    const mark = button(checked.has(step.id) ? t("Označeno jako ověřené", "Marked as tested") : t("Vyzkoušeno – funguje", "Tested – works"), () => {
+      const previous = checked.has(step.id);
+      if (previous) checked.delete(step.id); else checked.add(step.id);
+      if (!persist()) { if (previous) checked.add(step.id); else checked.delete(step.id); return; }
+      if (!previous && activeStep < steps.length - 1) activeStep++;
+      renderPanel(); panel.querySelector(".guided-step h3")?.focus();
+    }, "btn btn-primary");
+    mark.disabled = activeStep === 0 && !quizPassed && !checked.has(step.id);
+    card.append(mark, el("p", { class: "creative-meta" }, t("Potvrď až po skutečném testu. Editor výsledek na desce automaticky neměří.", "Confirm only after testing. The editor does not measure board results automatically.")));
+    panel.append(card);
+    const finish = button(t("Dokončit a uložit výstup", "Finish and save report"), () => showDialog(true), "btn btn-primary");
+    finish.disabled = !complete;
+    panel.append(el("section", { class: "guided-lesson-end" }, el("h3", {}, t("Vlastní vylepšení", "Make it your own")),
+      el("p", {}, pick(lesson.extra)), finish,
+      el("p", { class: "creative-meta" }, complete ? t("Všechny kroky jsi označil jako ověřené. Vysvětli, co jsi vytvořil.", "All steps are marked as tested. Explain what you made.") : t("Výstup zpřístupníš po ověření všech kroků.", "Test all steps to unlock the report."))));
+  }
+
   function renderPanel() {
     panel.hidden = !open;
     dock.classList.toggle("creative-dock-open", open);
     if (!hasContext) return;
+    if (guidance) { renderGuidedLesson(); requestAnimationFrame(() => blocks?.resize()); return; }
     const title = el("h2", { id: "creativePanelTitle", tabindex: "-1" }, pick(project?.title || idea?.[0] || ["Můj nápad", "My idea"]));
     panel.replaceChildren(el("div", { class: "creative-panel-heading" }, title,
       button(t("Skrýt", "Hide"), toggle, "blockly-toggle-code")),
@@ -254,6 +331,7 @@ function start() {
   renderActions();
   renderPanel();
   document.addEventListener("shieldio-lang-change", () => {
+    quizMessage = "";
     renderActions();
     renderPanel();
   });

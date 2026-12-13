@@ -7,7 +7,7 @@
 
 <title>Arduino editor v prohlížeči: pracovní plocha | Shieldio</title>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-share1">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-share-layout2">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -201,6 +201,8 @@
       </div>
     </div>
     <p id="editorStatus" class="form-status"></p>
+    <p class="creative-meta" id="softwareVersion">Shieldio Software 1.0</p>
+    <p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p>
     <div class="blockly-editor-grid" id="blocklyGrid">
       <div id="blocklyDiv"></div>
       <div class="blockly-splitter" id="blocklySplitter" role="separator" aria-orientation="vertical" aria-label="Změnit poměr bloků a kódu" aria-valuemin="30" aria-valuemax="75" aria-valuenow="58" tabindex="0"></div>
@@ -362,27 +364,40 @@
 
 
 <dialog id="shareDialog" class="shieldio-share-dialog" aria-labelledby="shareTitle">
-  <h2 id="shareTitle">Sdílet projekt</h2>
-  <label><span id="shareNameLabel">Název projektu</span><input id="shareName" maxlength="80"></label>
+  <div class="shieldio-share-header">
+    <h2 id="shareTitle">Sdílet projekt</h2>
+    <button type="button" id="shareClose" class="btn btn-ghost">Zavřít</button>
+  </div>
+  <div class="shieldio-share-create">
+    <label><span id="shareNameLabel">Název projektu</span><input id="shareName" maxlength="80"></label>
+    <button type="button" id="createShareBtn" class="btn btn-primary">Vytvořit nový odkaz</button>
+  </div>
   <p id="shareNotice">Vytvoříš neměnnou kopii. Každý s odkazem získá bloky, C++ i přidané knihovny. Nesdílej hesla ani osobní údaje.</p>
-  <button type="button" id="createShareBtn" class="btn btn-primary">Vytvořit nový odkaz</button>
   <p id="shareStatus" role="status" aria-live="polite"></p>
-  <label id="shareHistoryWrap" hidden><span id="shareHistoryLabel">Vytvořené odkazy</span><select id="shareHistory"></select></label>
-  <section id="shareResult" hidden>
-    <label><span id="shareUrlLabel">Odkaz na projekt</span><input id="shareUrl" type="url" readonly></label>
-    <div class="shieldio-share-actions">
+  <div id="shareResult" hidden>
+    <div class="shieldio-share-current"><span id="shareUrlLabel">Odkaz na projekt</span><strong id="shareCurrentName"></strong></div>
+    <div class="shieldio-share-link">
+      <input id="shareUrl" type="url" readonly aria-labelledby="shareUrlLabel">
       <button type="button" id="shareCopy" class="btn btn-primary">Kopírovat odkaz</button>
-      <a id="shareMail" class="btn btn-ghost">E-mail</a>
-      <button type="button" id="shareNative" class="btn btn-ghost">Sdílet přes zařízení</button>
-      <a id="shareOpen" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Otevřít kopii</a>
     </div>
-    <canvas id="shareQr" role="img" aria-label="QR kód odkazu"></canvas>
-    <div class="shieldio-share-actions">
-      <button type="button" id="shareQrSave" class="btn btn-ghost">Uložit QR</button>
-      <button type="button" id="shareRevoke" class="btn btn-ghost">Zrušit odkaz</button>
+    <div class="shieldio-share-content">
+      <div class="shieldio-share-actions">
+        <a id="shareOpen" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Otevřít kopii</a>
+        <a id="shareMail" class="btn btn-ghost">E-mail</a>
+        <button type="button" id="shareNative" class="btn btn-ghost">Sdílet přes zařízení</button>
+        <button type="button" id="shareRevoke" class="btn btn-ghost shieldio-share-revoke">Zrušit odkaz</button>
+      </div>
+      <div class="shieldio-share-qr">
+        <canvas id="shareQr" role="img" aria-label="QR kód odkazu"></canvas>
+        <button type="button" id="shareQrSave" class="btn btn-ghost">Uložit QR</button>
+      </div>
     </div>
-  </section>
-  <button type="button" id="shareClose" class="btn btn-ghost">Zavřít</button>
+  </div>
+  <details id="shareHistoryWrap" hidden>
+    <summary><span id="shareHistoryLabel">Historie sdílení</span> <span id="shareHistoryCount"></span></summary>
+    <p id="shareHistoryHint">Odkazy vytvořené v tomto prohlížeči. Vyber odkaz, který chceš znovu sdílet nebo zrušit.</p>
+    <div id="shareHistory"></div>
+  </details>
 </dialog>
 <dialog id="shareLoadDialog" class="shieldio-share-dialog" aria-labelledby="shareLoadStatus">
   <p id="shareLoadStatus" role="status" aria-live="polite">Načítám sdílený projekt…</p>
@@ -477,16 +492,16 @@
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
 <script src="../assets/js/shieldio-blocks.js?v=20261211-time-format"></script>
 <script src="../assets/js/block-project-validation.js?v=20261212-large-import"></script>
-<script src="../assets/js/blockly-editor.js?v=20261212-integrated-ui"></script>
+<script src="../assets/js/blockly-editor.js?v=20261212-autosave2"></script>
 <script type="module" src="../assets/js/arduino-programming.mjs?v=20261212-share1"></script>
 <script type="module" src="../assets/js/creative-editor.mjs?v=20261212-share1"></script>
-<script type="module" src="../assets/js/project-sharing.mjs?v=20261212-share1"></script>
+<script type="module" src="../assets/js/project-sharing.mjs?v=20261212-share-layout2"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
-<script src="../assets/js/theme.js?v=20261104-interactions1"></script>
+<script src="../assets/js/theme.js?v=20261212-preferences2"></script>
 <script src="../assets/js/search.js?v=20261104-interactions1"></script>
 <script src="../assets/js/site-chrome.js?v=20261103-learner1"></script>
-<script src="../assets/js/lang.js"></script>
+<script src="../assets/js/lang.js?v=20261212-preferences2"></script>
 </body>
 </html>
 

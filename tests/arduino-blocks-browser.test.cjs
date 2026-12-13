@@ -29,6 +29,72 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
   assert.equal(await page.locator('#moduleHelp').count(),0);
   assert.equal(await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).count(),0);
+  // UI contract: the share dialog must fit a real viewport before and after creating
+  // a link, regardless of site-wide CSS, language or theme. Use an isolated page.
+  {
+    const sharePage=await browser.newPage();
+    try {
+      await sharePage.addInitScript(()=>{localStorage.setItem('shieldio-analytics-choice-v1','off');localStorage.setItem('shieldio-lang','cs');});
+      await sharePage.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
+      let count=0;
+      const ids=['0123456789abcdefghijkL','0123456789abcdefghijkM'];
+      await sharePage.route('**/api/project-shares',async route=>{
+        assert.equal(route.request().method(),'POST');
+        const snapshot=route.request().postDataJSON();assert.equal(snapshot.version,1);assert.ok(snapshot.blocks.workspace);
+        await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({id:ids[count++],deleteToken:'t'.repeat(22)})});
+      });
+      await sharePage.goto(url);
+      await sharePage.waitForFunction(()=>window.SHIELDIO_EDITOR&&window.SHIELDIO_CREATION_EDITOR);
+      const dialog=sharePage.locator('#shareDialog');
+      const checkGeometry=async (state,requireNoScroll=true)=>{
+        const result=await dialog.evaluate(d=>{
+          const rect=d.getBoundingClientRect(), box=id=>document.getElementById(id).getBoundingClientRect();
+          const r=box('shareResult'), title=box('shareTitle'), close=box('shareClose');
+          const visible=[...d.querySelectorAll('button,a,input,summary,canvas')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().width>0&&(!e.closest('details:not([open])')||e.tagName==='SUMMARY'));
+          return {inside:rect.left>=-1&&rect.top>=-1&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1,
+            hScroll:d.scrollWidth>d.clientWidth+2,vScroll:d.scrollHeight>d.clientHeight+2,
+            head:title.top>=rect.top&&close.top>=rect.top&&close.bottom<=rect.bottom,
+            clipped:visible.filter(e=>{const b=e.getBoundingClientRect();return b.left<rect.left-1||b.right>rect.right+1;}).map(e=>e.id),
+            resultPad:r.height?parseFloat(getComputedStyle(document.getElementById('shareResult')).paddingTop):0};
+        });
+        assert.ok(result.inside,state+' dialog in viewport');
+        assert.equal(result.hScroll,false,state+' no horizontal scroll');
+        assert.ok(result.head,state+' heading and close accessible');
+        assert.deepEqual(result.clipped,[],state+' controls within dialog');
+        assert.ok(result.resultPad<=24,state+' no landing-page section padding');
+        if(requireNoScroll)assert.equal(result.vScroll,false,state+' fits without vertical scroll');
+      };
+      await sharePage.setViewportSize({width:390,height:844});
+      await sharePage.locator('#shareProjectBtn').click();
+      await dialog.waitFor({state:'visible'});
+      await checkGeometry('empty/mobile');
+      await sharePage.locator('#shareName').fill('První projekt');
+      await sharePage.locator('#createShareBtn').click();
+      await sharePage.waitForFunction(()=>document.getElementById('shareUrl').value.includes('abcdefghijkL'));
+      assert.equal(await sharePage.locator('#shareHistoryWrap').getAttribute('open'),null);
+      for(const [width,height] of [[390,844],[768,1024],[1024,600],[1440,900]]){
+        await sharePage.setViewportSize({width,height});
+        for(const theme of ['light','dark']){
+          for(const lang of ['cs','en']){
+            await sharePage.evaluate(({theme,lang})=>{document.documentElement.dataset.theme=theme;document.documentElement.lang=lang;document.dispatchEvent(new Event('shieldio-lang-change'));},{theme,lang});
+            await checkGeometry(width+'/'+theme+'/'+lang);
+          }
+        }
+      }
+      await sharePage.locator('#shareName').fill('Druhý projekt '.repeat(5));
+      await sharePage.locator('#createShareBtn').click();
+      await sharePage.waitForFunction(()=>document.getElementById('shareUrl').value.includes('abcdefghijkM'));
+      await sharePage.locator('#shareHistoryWrap summary').click();
+      await checkGeometry('history expanded',false);
+      await sharePage.locator('#shareHistory button').filter({hasText:'První projekt'}).click();
+      assert.equal(await sharePage.locator('#shareHistoryWrap').getAttribute('open'),null);
+      assert.ok((await sharePage.locator('#shareUrl').inputValue()).endsWith(ids[0]));
+      assert.equal(await sharePage.locator('#shareCurrentName').textContent(),'První projekt');
+      await sharePage.locator('#shareClose').click();
+      assert.equal(await dialog.isVisible(),false);
+      console.log('Share dialog: geometry in CS/EN, dark/light and four viewports; creation, history and close passed.');
+    } finally {await sharePage.close();}
+  }
   // Open/close categories and resize without changing a single saved block coordinate.
   let previousFont=0;
   for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
@@ -179,13 +245,15 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(variableResult.type,'variables_get','Dropdown drag creates and connects a variable getter');
   assert.equal(variableResult.variable,variableFixture.variableId);
   assert.deepEqual(variableResult.pos,variableFixture.pos,'Dragging the variable does not move the change block');
-  const joinButtonPoint = name => page.evaluate(({id,name})=>{
-    const b=Blockly.getMainWorkspace().getBlockById(id);
-    const rect=b.getField(name).getSvgRoot().getBoundingClientRect();
-    return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
-  },{id:variableFixture.joinId,name});
+  // Locate the actual SVG button after Blockly rerenders it. Playwright waits
+  // for stable geometry and pointer reception; a stale coordinate can miss
+  // the field while the editor's resize observer is settling.
   for (const [name,count] of [['JOIN_PLUS',3],['JOIN_PLUS',4],['JOIN_MINUS',3]]) {
-    const p=await joinButtonPoint(name);await page.mouse.click(p.x,p.y);
+    await page.evaluate(({id,name})=>{
+      const b=Blockly.getMainWorkspace().getBlockById(id);
+      b.getField(name).getSvgRoot().setAttribute('data-test-join-field',name);
+    },{id:variableFixture.joinId,name});
+    await page.locator('[data-test-join-field="'+name+'"]').click();
     await page.waitForFunction(({id,count})=>Blockly.getMainWorkspace().getBlockById(id).itemCount_===count,{id:variableFixture.joinId,count});
     assert.equal(await page.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).getInputTargetBlock('A').type,variableFixture.joinId),'variables_get');
   }
@@ -286,16 +354,34 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByRole('button',{name:'Uložit',exact:true}).click();
 
   await page.goto(origin + '/pro-ucitele/?hodina=prechod');
-  await page.getByRole('link',{name:'Otevřít jako žák'}).click();
+  await page.getByRole('link',{name:'Spustit interaktivní lekci'}).click();
   await page.locator('#creativePanel h2').waitFor();
-  assert.notEqual(new URL(page.url()).searchParams.get('work'),projectWork);
-  await page.locator('#creativePanel input').first().check();
-  await page.getByRole('button',{name:'Dokončit a vysvětlit'}).click();
+  const lessonWork = new URL(page.url()).searchParams.get('work');
+  assert.notEqual(lessonWork,projectWork);
+  const mark = page.getByRole('button',{name:'Vyzkoušeno – funguje',exact:true});
+  const finish = page.getByRole('button',{name:'Dokončit a uložit výstup',exact:true});
+  assert.ok(await mark.isDisabled());
+  assert.ok(await finish.isDisabled());
+  await page.getByRole('button',{name:'Do větve při stisku B1',exact:true}).click();
+  assert.match(await page.locator('.guided-quiz-feedback').innerText(),/Zkus to znovu/);
+  assert.ok(await mark.isDisabled());
+  await page.getByRole('button',{name:'Při spuštění',exact:true}).click();
+  assert.match(await page.locator('.guided-quiz-feedback').innerText(),/Správně/);
+  await mark.click();
+  assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'1');
+  await page.reload();
+  await page.locator('.guided-step h3').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('work'),lessonWork);
+  assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'1');
+  await mark.click();
+  await mark.click();
+  assert.equal(await page.locator('#creativePanel progress').getAttribute('value'),'3');
+  await finish.click();
   await page.getByRole('textbox',{name:'Název výtvoru'}).fill('Přechod B1');
   await page.getByRole('textbox',{name:'Co můj program dělá?'}).fill('Stisk změní světla.');
   await page.getByRole('textbox',{name:'Co jsem zjistil nebo opravil?'}).fill('Podmínka se musí opakovat.');
   await page.getByRole('checkbox',{name:'LED',exact:true}).check();
-  await page.getByRole('button',{name:'Uložit výstup'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Uložit výstup',exact:true}).click();
   await page.getByRole('link',{name:'Výstup pro učitele'}).click();
   await page.getByText('Stisk změní světla.',{exact:true}).waitFor();
   assert.ok(await page.getByText('Průjezd',{exact:true}).isVisible());

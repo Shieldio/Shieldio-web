@@ -1,0 +1,10 @@
+# Shieldio Software
+
+## 1.0.0 — release candidate
+- Independent Shieldio Code Worker and isolated editor HTML asset build.
+- Main site retains products, projects, idea configurator and teacher resources.
+- Seven guided bilingual classroom lessons and four expanded RED guides.
+- Autosave and explicit error reporting, shared language and theme preferences.
+- Compatibility routes, per-origin SEO and production smoke checks.
+
+Production availability is established by successful deployment and live verification, not by this source version alone. USB validation requires a real RED board.

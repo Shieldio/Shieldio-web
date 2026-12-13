@@ -6,17 +6,19 @@ import { legacyContentPath } from "../assets/js/seo-routes.mjs";
 import { trafficSource } from "../assets/js/site-analytics.mjs";
 import { validateTraffic } from "../workers/editor-analytics.mjs";
 
+import {origins,owner} from "../assets/js/platform-routes.mjs";
 const site = "https://shieldio.cz";
+const split = process.env.SHIELDIO_PLATFORM_SPLIT === "true";
 const live = process.env.SHIELDIO_SEO_ORIGIN;
 const read = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const expected = read("sitemap.xml");
 const locations = xml => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
 const canonical = html => html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
 const relative = path => path.slice(1) + (path.endsWith("/") ? "index.html" : ".html");
-const get = async path => {
+const get = async (path, origin=live) => {
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch(live + path, { redirect: "manual", headers: { "Cache-Control": "no-cache" },
+      const response = await fetch(origin + path, { redirect: "manual", headers: { "Cache-Control": "no-cache" },
         signal: AbortSignal.timeout(12000) });
       if (response.status < 500 || attempt === 2) return response;
       await response.body?.cancel();
@@ -35,7 +37,11 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
     const sitemap = await get("/sitemap.xml");
     assert.equal(sitemap.status, 200);
     assert.match(sitemap.headers.get("Content-Type"), /xml/);
-    assert.deepEqual(locations(await sitemap.text()), locations(expected));
+    assert.deepEqual(locations(await sitemap.text()), split ? paths.filter(path=>owner(path)==="web").map(path=>site+path) : locations(expected));
+    if(split)for(const app of ["code"]){
+      const other=await get("/sitemap.xml",origins[app]);assert.equal(other.status,200);
+      assert.deepEqual(locations(await other.text()),paths.filter(path=>owner(path)===app).map(path=>origins[app]+path));
+    }
     const robots = await get("/robots.txt");
     assert.equal(robots.status, 200);
     assert.match(await robots.text(), /Sitemap: https:\/\/shieldio\.cz\/sitemap\.xml/);
@@ -45,12 +51,12 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
     await Promise.all(paths.slice(i, i + 8).map(async path => {
       let html;
       if (live) {
-        const response = await get(path);
+        const response = await get(path,split?origins[owner(path)]:live);
         assert.equal(response.status, 200, path);
         assert.doesNotMatch(response.headers.get("X-Robots-Tag") || "", /noindex/i, path);
         html = await response.text();
       } else html = read(relative(path));
-      assert.equal(canonical(html), site + path, path);
+      assert.equal(canonical(html), (live&&split?origins[owner(path)]:site) + path, path);
       assert.match(html, /<meta property="og:image" content="https:\/\/shieldio\.cz\//, path);
       assert.doesNotMatch(html, /<meta name="robots" content="[^"]*noindex|http-equiv="refresh"/i, path);
       const fields = [html.match(/<title>([^<]+)<\/title>/i)?.[1],

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const [origin, sha] = process.argv.slice(2);
-assert.equal(origin, "https://shieldio.cz");
+assert.ok(["https://shieldio.cz","https://code.shieldio.cz"].includes(origin));
 assert.match(sha, /^[a-f0-9]{40}$/);
 const hash = data => createHash("sha256").update(data).digest("hex");
 async function request(path, options = {}) {

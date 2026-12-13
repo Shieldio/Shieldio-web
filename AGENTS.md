@@ -181,3 +181,13 @@ které tvrdily víc, než je pravda. Než napíšeš jakékoli tvrzení, ověř 
 Vzhled, logo a barvy řeší **`docs/development/brand.md`** — přečti si ho, než sáhneš na cokoli
 vizuálního. Rastrové ikony se **negenerují ručně**, renderují se z `favicon.svg`
 přes `rsvg-convert` (postup je v `docs/development/brand.md`).
+
+## Povinný UI kontrakt pro každou změnu editoru
+
+**Funkční kód nestačí. Hotovo = funkce + vizuální použitelnost + regresní test.**
+
+- Editor je aplikace, ne marketingová stránka. Každá nová komponenta musí mít vlastní jmenný prostor a explicitní layout; nepřebírej globální `section`, `header`, hero mezery ani velikosti CTA. Používej stávající barevné tokeny a malé ovládací prvky. Neopravuj lokální problém změnou globálního CSS.
+- Primární úloha musí být zřejmá bez vysvětlování. Vedlejší nastavení, historie a destruktivní akce patří až do druhé úrovně. Každé tlačítko a výběr musí mít zřejmý účel; nepřidávej funkci pouze proto, že technicky existuje.
+- Před předáním UI zkontroluj skutečný render alespoň na 390×844, 768×1024, 1024×600 a 1440×900, ve světlém i tmavém režimu. U dialogů zkontroluj stav před akcí, po úspěchu, s delším textem, s historií i při chybě. Titulek a zavření musí být dostupné; žádný horizontální scroll, překryvy, oříznutí nebo velké prázdné mezery.
+- Přidej Playwright regresní test měřící computed styles a geometrii komponenty. Při změně UI pořiď a vizuálně zkontroluj screenshot reálného renderu, nikoliv pouze HTML/JS. Pokud vizuální ověření není dostupné, výslovně to přiznej; nehlaš ověřený vizuál.
+- Neodstraňuj ani neoslabuj staré regresní testy, abys protlačil nové změny. Produkční deployment musí projít CI.

@@ -1,0 +1,45 @@
+name: Publish verified Shieldio Code
+on:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-shieldio-code
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Validate and build Code
+        run: |
+          node --test tests/platform-split.test.mjs
+          node scripts/generate-readable-guides.mjs
+          node scripts/generate-seo.mjs
+          node scripts/generate-script-policy.mjs
+          node scripts/prepare-avr-toolchain.mjs
+          node scripts/build-code-app.mjs
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - name: Deploy Code custom domain
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
+          wranglerVersion: '4.158.0'
+          command: deploy --config wrangler.code.jsonc
+      - name: Verify routes and shared project lifecycle
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if node scripts/verify-platform.mjs code "$GITHUB_SHA"; then break; fi
+            test "$attempt" != 5 || exit 1
+            sleep 5
+          done
+          node scripts/verify-live-editor.mjs https://code.shieldio.cz "$GITHUB_SHA"

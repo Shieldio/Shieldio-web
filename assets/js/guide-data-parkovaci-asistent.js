@@ -5,6 +5,54 @@
 window.SHIELDIO_GUIDE = {
   id: "parkovaci-asistent",
   meta: {
+    lesson: {
+      "preparation": {
+        "cs": "Sestavená RED, HC-SR04, OLED, USB datový kabel a pravítko na dvojici. Připravte plochou překážku a ověřte USB port.",
+        "en": "Assembled RED, HC-SR04, OLED, USB data cable and ruler per pair. Prepare a flat target and verify USB access."
+      },
+      "outcomes": [
+        {
+          "cs": "Rozliší tři vzdálenostní pásma a popíše jejich výstup.",
+          "en": "Distinguish three distance ranges and their outputs."
+        },
+        {
+          "cs": "Změní práh a ověří výsledek.",
+          "en": "Change a threshold and verify the result."
+        }
+      ],
+      "schedule": [
+        {
+          "cs": "0–5 min: Vysvětlení parkovacích senzorů a předpověď barev.",
+          "en": "0–5 min: Explain parking sensors and predict colours."
+        },
+        {
+          "cs": "5–15 min: Zapojení podle revize desky a nahrání programu.",
+          "en": "5–15 min: Wire according to board revision and upload."
+        },
+        {
+          "cs": "15–30 min: Test 50, 20 a 10 cm; zaznamenejte LED a OLED.",
+          "en": "15–30 min: Test 50, 20 and 10 cm; record LEDs and OLED."
+        },
+        {
+          "cs": "30–45 min: Změna prahu, opakovaný test a vysvětlení výsledku.",
+          "en": "30–45 min: Change a threshold, retest and explain."
+        }
+      ],
+      "assessment": [
+        {
+          "cs": "50 cm: obě LED zhasnuté; 20 cm: zelená; 10 cm: červená.",
+          "en": "50 cm: both LEDs off; 20 cm: green; 10 cm: red."
+        },
+        {
+          "cs": "Bez echa: obě LED zhasnou a OLED hlásí neplatné měření.",
+          "en": "No echo: both LEDs off and OLED reports invalid reading."
+        }
+      ],
+      "extension": {
+        "cs": "Přidej krátký tón při červené LED, ne při chybě měření.",
+        "en": "Add a short tone for the red LED, not for invalid readings."
+      }
+    },
     title: "Parkovací asistent",
     image: "/assets/images/RED_hand_hold_with_parts.jpeg",
     tier: "red",

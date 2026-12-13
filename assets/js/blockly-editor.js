@@ -770,10 +770,67 @@ document.addEventListener("DOMContentLoaded", () => {
 
   updateToolbox();
   const projectState = () => ({format:"shieldio-blocks-v1",workspace:Blockly.serialization.workspaces.save(workspace),profile:profileSelect.value,module:moduleSelect.value,advanced:advancedToggle.checked});
-  let saveTimer;
-  function autosave() {
-    clearTimeout(saveTimer);saveTimer=setTimeout(() => {try {const text=JSON.stringify(projectState());if(text.length < 400000)localStorage.setItem(workspaceStorageKey,text);} catch {}},200);
+  let saveTimer, dirty = false, lastObserved = "", saveStatus = "";
+  const saveStatusEl = document.getElementById("blockAutosaveStatus");
+  function paintSaveStatus(next = saveStatus) {
+    saveStatus = next;
+    if (!saveStatusEl) return;
+    const labels = {
+      pending: L("Ukládám bloky…", "Saving blocks…"),
+      saved: L("Bloky uloženy v tomto prohlížeči", "Blocks saved in this browser"),
+      error: L("Bloky se neuložily. Ulož soubor přes Soubor → Uložit bloky.", "Blocks not saved. Export a file using File → Save blocks."),
+    };
+    saveStatusEl.textContent = labels[next] || "";
+    saveStatusEl.classList.toggle("error", next === "error");
   }
+  function warnIfUnsaved(event) {
+    if (dirty && !flushAutosave()) { event.preventDefault(); event.returnValue = ""; }
+  }
+  function flushAutosave(force = false) {
+    clearTimeout(saveTimer);
+    // Shared-link import owns this temporary key until its validated snapshot is written.
+    if (entryParams.has("share")) return !dirty;
+    if (!dirty && !force) return true;
+    try {
+      const text = JSON.stringify(projectState());
+      if (text.length > validator.LIMITS.bytes) throw new Error("Project exceeds restore limit");
+      checkedProject(JSON.parse(text));
+      localStorage.setItem(workspaceStorageKey, text);
+      lastObserved = text;
+      dirty = false;
+      window.removeEventListener("beforeunload", warnIfUnsaved);
+      paintSaveStatus("saved");
+      return true;
+    } catch (error) {
+      dirty = true;
+      window.addEventListener("beforeunload", warnIfUnsaved);
+      paintSaveStatus("error");
+      return false;
+    }
+  }
+  function autosave() {
+    if (entryParams.has("share")) return;
+    try {
+      const text = JSON.stringify(projectState());
+      if (text === lastObserved && !dirty) return;
+      lastObserved = text;
+    } catch {}
+    dirty = true;
+    window.addEventListener("beforeunload", warnIfUnsaved);
+    paintSaveStatus("pending");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => flushAutosave(), 200);
+  }
+  function saveBeforeLeaving() {
+    // Blockly change events can be dispatched after the last click before reload.
+    if (entryParams.has("share")) return;
+    try {
+      if (dirty || JSON.stringify(projectState()) !== lastObserved) flushAutosave(true);
+    } catch { dirty = true; flushAutosave(true); }
+  }
+  window.addEventListener("pagehide", saveBeforeLeaving);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveBeforeLeaving(); });
+  document.addEventListener("shieldio-lang-change", () => paintSaveStatus());
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", autosave);
   const codeEl = document.getElementById("generatedCode");
   const statusEl = document.getElementById("editorStatus");
@@ -784,6 +841,11 @@ document.addEventListener("DOMContentLoaded", () => {
     useWorkStorage: id => {
       clearTimeout(saveTimer);
       workspaceStorageKey = "shieldio-workspace-v1:work:" + id;
+      // The creation adapter has already saved this exact snapshot under the new key.
+      dirty = false;
+      lastObserved = JSON.stringify(projectState());
+      window.removeEventListener("beforeunload", warnIfUnsaved);
+      paintSaveStatus("saved");
     },
     getCode: () => codeEl.textContent,
     getError: () => generationError,
@@ -809,8 +871,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     hasContent: () => workspace.getAllBlocks(false).some(block => !["shieldio_setup","shieldio_loop"].includes(block.type)),
     persist: () => {
-      clearTimeout(saveTimer);
-      localStorage.setItem(workspaceStorageKey, JSON.stringify(projectState()));
+      if (!flushAutosave(true)) throw new Error("Project not saved");
     },
     clear: (newProject = false) => {
       clearTimeout(saveTimer);
@@ -826,7 +887,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } finally { Blockly.Events.setGroup(false); }
       regenerate();
-      localStorage.setItem(workspaceStorageKey, JSON.stringify(projectState()));
+      dirty = true;
+      flushAutosave(true);
       Blockly.svgResize(workspace);
     },
   };
@@ -1093,8 +1155,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     if (next === blockLanguage) { updateToolbox(); return; }
     const snapshot = Blockly.serialization.workspaces.save(workspace);
     const previous = blockLanguage;
-    const project = projectState();
-    try { localStorage.setItem(workspaceStorageKey, JSON.stringify(project)); } catch {}
+    if (dirty) flushAutosave();
     workspace.getToolbox()?.clearSelection();
     Blockly.Events.disable();
     try {
@@ -1115,6 +1176,8 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
   });
   fillDefaults(workspace.getAllBlocks(false));
   regenerate();
+  // Ignore queued initialization events: never overwrite a recovered/shared draft with a starter.
+  lastObserved = JSON.stringify(projectState());
 
   document.getElementById("copyCodeBtn")?.addEventListener("click", () => {
     navigator.clipboard.writeText(codeEl.textContent).then(() => {

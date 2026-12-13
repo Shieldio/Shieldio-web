@@ -17,7 +17,14 @@ on:
       - 'aktuality/**'
       - '3D-tisk/**'
       - 'wrangler.jsonc'
+      - 'wrangler.code.jsonc'
+      - 'scripts/build-code-app.mjs'
+      - '.github/workflows/deploy-platform-apps.yml'
+      - '.github/workflows/deploy-code-release.yml'
       - 'workers/main-web.mjs'
+      - 'workers/platform-dispatch.mjs'
+      - 'assets/js/platform-routes.mjs'
+      - 'tests/platform-split.test.mjs'
       - 'workers/project-shares.mjs'
       - 'scripts/verify-live-editor.mjs'
       - 'tests/project-sharing.test.mjs'
@@ -71,9 +78,14 @@ jobs:
   editor_tests:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/test-arduino.yml
-  deploy:
+  code:
     if: github.ref == 'refs/heads/main'
     needs: [security, editor_tests]
+    uses: ./.github/workflows/deploy-code-release.yml
+    secrets: inherit
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [security, editor_tests, code]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -138,6 +150,11 @@ jobs:
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
           node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
+      - name: Verify Code release before routing public traffic
+        run: |
+          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
+            node scripts/verify-platform.mjs code "$GITHUB_SHA"
+          fi
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -146,11 +163,19 @@ jobs:
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.jsonc
       - name: Ověřit skutečnou verzi editoru a funkci sdílení na produkci
-        run: node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
+        run: |
+          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
+            curl -fsS --max-time 20 -L "https://shieldio.cz/instructions/blokovy-editor.html?lesson=prechod" -o /tmp/editor.html
+            grep -q 'id="basicModeBtn"' /tmp/editor.html
+          else
+            node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
+          fi
       - name: Ověřit indexovatelnost na produkci
         env:
           SHIELDIO_SEO_ORIGIN: https://shieldio.cz
-        run: node --test tests/site-seo.test.mjs
+        run: |
+          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then export SHIELDIO_PLATFORM_SPLIT=true; fi
+          node --test tests/site-seo.test.mjs
       - name: Ověřit ochranu Control Centre na produkci
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -333,3 +358,22 @@ jobs:
             grep -q '^## Krok 1:' /tmp/shieldio-guide.md || { echo "::error::Markdown neobsahuje postup: $slug"; exit 1; }
             grep -q '^## Součástky a vybavení' /tmp/shieldio-guide.md || { echo "::error::Markdown neobsahuje součástky: $slug"; exit 1; }
           done
+
+  release_1_0:
+    if: github.ref == 'refs/heads/main'
+    needs: [deploy]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Publish stable release after live verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./assets/data/software-version.json").version')
+          test "$version" = "1.0.0" || exit 0
+          if gh release view v1.0.0 >/dev/null 2>&1; then exit 0; fi
+          node -e 'fetch("https://code.shieldio.cz/assets/data/deployed-build.json",{cache:"no-store"}).then(r=>r.json()).then(x=>{if(x.sha!==process.env.GITHUB_SHA||x.version!=="1.0.0")process.exit(1)}).catch(()=>process.exit(1))'
+          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Shieldio Software 1.0" --notes "Stable two-application software release: shieldio.cz and code.shieldio.cz. Verified editor, project sharing, guided classroom content and live deployment. Real-board USB verification remains a separate hardware acceptance test."
