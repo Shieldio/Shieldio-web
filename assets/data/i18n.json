@@ -7358,5 +7358,37 @@
   "teacher.parts.contact": {
     "cs": "Nenašli jste potřebný díl? Napište nám.",
     "en": "Cannot find the part you need? Contact us."
+  },
+  "teacher.parts.model": {
+    "cs": "Otevřít model a stáhnout soubory",
+    "en": "Open model and download files"
+  },
+  "teacher.parts.preview": {
+    "cs": "Náhled modelu na Printables",
+    "en": "Model preview on Printables"
+  },
+  "teacher.parts.modelA": {
+    "cs": "Model příslušenství · 1955564",
+    "en": "Accessory model · 1955564"
+  },
+  "teacher.parts.modelB": {
+    "cs": "Model příslušenství · 1955547",
+    "en": "Accessory model · 1955547"
+  },
+  "teacher.parts.extra": {
+    "cs": "Držáky displeje a ultrazvukového senzoru",
+    "en": "Display and ultrasonic sensor holders"
+  },
+  "teacher.parts.previewHelp": {
+    "cs": "Náhledy načítá Printables. Pokud se nezobrazí, použijte odkaz pod modelem.",
+    "en": "Previews are loaded from Printables. If they do not appear, use the link below each model."
+  },
+  "teacher.parts.jump": {
+    "cs": "Potřebujete náhradní díl? Modely k 3D tisku",
+    "en": "Need a replacement part? 3D printable models"
+  },
+  "teacher.parts.all": {
+    "cs": "Všechny modely Shieldio na Printables",
+    "en": "All Shieldio models on Printables"
   }
 }

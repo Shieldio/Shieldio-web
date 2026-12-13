@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.3 — přehlednější výuka a modely k tisku
+- Přímé odkazy a náhledy pěti modelů Printables, včetně náhradních dílů.
+- Kompaktnější rozvržení stránky pro učitele a odkaz z výukových materiálů.
+- Regresní test verze editoru porovnává autoritativní metadata vydání místo zastaralé konstanty.
+
 ## 1.0.2 — náhradní díly pro školy
 - Přehled pěti publikovaných 3D modelů a odkaz na profil Shieldio na Printables.
 - Dvojjazyčný návod k výměně plastových dílů, dostupný z obou stránek pro učitele.

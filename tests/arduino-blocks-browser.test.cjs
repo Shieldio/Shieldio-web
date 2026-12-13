@@ -108,7 +108,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('focusEditorBtn'), fit=rect('fitBlocksBtn');
       return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('focusEditorBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('focusEditorBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
     });
-    assert.equal(layout.version,'Shieldio Software 1.0.1');
+    assert.equal(layout.version,`Shieldio Software ${JSON.parse(await fs.readFile(path.join(root,'assets/data/software-version.json'),'utf8')).version}`);
     assert.ok(layout.footerBelow,`${width}/${mode} version below workspace`);
     assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
     if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');
