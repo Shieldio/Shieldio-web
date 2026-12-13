@@ -821,8 +821,15 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => flushAutosave(), 200);
   }
-  window.addEventListener("pagehide", () => { if (dirty) flushAutosave(); });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && dirty) flushAutosave(); });
+  function saveBeforeLeaving() {
+    // Blockly change events can be dispatched after the last click before reload.
+    if (entryParams.has("share")) return;
+    try {
+      if (dirty || JSON.stringify(projectState()) !== lastObserved) flushAutosave(true);
+    } catch { dirty = true; flushAutosave(true); }
+  }
+  window.addEventListener("pagehide", saveBeforeLeaving);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveBeforeLeaving(); });
   document.addEventListener("shieldio-lang-change", () => paintSaveStatus());
   for (const control of [profileSelect,moduleSelect,advancedToggle]) control.addEventListener("change", autosave);
   const codeEl = document.getElementById("generatedCode");

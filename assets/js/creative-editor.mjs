@@ -91,7 +91,7 @@ function start() {
   }
 
   function scheduleSave() {
-    if (!record) return;
+    if (params.has("share") || (!record && !entry.id)) return;
     clearTimeout(timer);
     timer = setTimeout(() => { timer = null; persist(); }, 300);
   }
