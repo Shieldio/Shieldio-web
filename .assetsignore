@@ -34,3 +34,5 @@ learn
 .dev.vars.*
 
 .code-dist
+
+CHANGELOG.md

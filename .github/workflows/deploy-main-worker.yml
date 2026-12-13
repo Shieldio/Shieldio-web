@@ -20,6 +20,7 @@ on:
       - 'wrangler.code.jsonc'
       - 'scripts/build-code-app.mjs'
       - '.github/workflows/deploy-platform-apps.yml'
+      - '.github/workflows/deploy-code-release.yml'
       - 'workers/main-web.mjs'
       - 'workers/platform-dispatch.mjs'
       - 'assets/js/platform-routes.mjs'
@@ -77,9 +78,14 @@ jobs:
   editor_tests:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/test-arduino.yml
-  deploy:
+  code:
     if: github.ref == 'refs/heads/main'
     needs: [security, editor_tests]
+    uses: ./.github/workflows/deploy-code-release.yml
+    secrets: inherit
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [security, editor_tests, code]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -144,18 +150,10 @@ jobs:
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
           node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
-      - name: Check both application domains before enabling redirects
+      - name: Verify Code release before routing public traffic
         run: |
           if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
-            for app in code; do
-              ready=0
-              for attempt in $(seq 1 30); do
-                if curl -fsS --max-time 10 "https://$app.shieldio.cz/__platform-status" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).enabled===true?0:1)}catch{process.exit(1)}})'; then ready=1; break; fi
-                sleep 5
-              done
-              test "$ready" = 1 || exit 1
-            done
-            node scripts/verify-live-editor.mjs https://code.shieldio.cz "$GITHUB_SHA"
+            node scripts/verify-platform.mjs code "$GITHUB_SHA"
           fi
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3

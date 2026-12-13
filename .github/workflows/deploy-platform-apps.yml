@@ -14,39 +14,15 @@ on:
       - 'tests/**'
       - 'wrangler.code.jsonc'
       - '.github/workflows/deploy-platform-apps.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'assets/**'
-      - 'instructions/**'
-      - 'start/**'
-      - 'projekty/**'
-      - 'pro-ucitele/**'
-      - 'moje-vytvory/**'
-      - 'arduino-online-editor/**'
-      - 'company/**'
-      - 'edu/**'
-      - '3D-tisk/**'
-      - 'workers/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'wrangler.code.jsonc'
-      - '.assetsignore'
-      - '_redirects'
-      - '.github/workflows/deploy-platform-apps.yml'
   workflow_dispatch:
-    inputs:
-      app:
-        description: "Application to deploy"
-        type: choice
-        options: [both, code]
-        default: both
 permissions:
   contents: read
 jobs:
   security:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/security.yml
   editor_tests:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/test-arduino.yml
   validate:
     runs-on: ubuntu-latest
@@ -60,44 +36,5 @@ jobs:
   deploy:
     needs: [security, editor_tests, validate]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [code]
-    concurrency:
-      group: cloudflare-shieldio-${{ matrix.app }}
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22'
-      - name: Generate the release
-        if: github.event_name != 'workflow_dispatch' || inputs.app == 'both' || inputs.app == matrix.app
-        run: |
-          node scripts/generate-readable-guides.mjs
-          node scripts/generate-seo.mjs
-          node scripts/generate-script-policy.mjs
-          node scripts/prepare-avr-toolchain.mjs
-          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          node scripts/build-code-app.mjs
-      - name: Deploy application
-        if: github.event_name != 'workflow_dispatch' || inputs.app == 'both' || inputs.app == matrix.app
-        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
-          wranglerVersion: '4.158.0'
-          command: deploy --config wrangler.${{ matrix.app }}.jsonc
-      - name: Verify live routes and assets
-        if: github.event_name != 'workflow_dispatch' || inputs.app == 'both' || inputs.app == matrix.app
-        run: |
-          for attempt in 1 2 3 4 5; do
-            if node scripts/verify-platform.mjs "${{ matrix.app }}" "$GITHUB_SHA"; then exit 0; fi
-            sleep 5
-          done
-          exit 1
-      - name: Verify editor and shared project lifecycle
-        if: matrix.app == 'code' && (github.event_name != 'workflow_dispatch' || inputs.app == 'both' || inputs.app == 'code')
-        run: node scripts/verify-live-editor.mjs https://code.shieldio.cz "$GITHUB_SHA"
+    uses: ./.github/workflows/deploy-code-release.yml
+    secrets: inherit

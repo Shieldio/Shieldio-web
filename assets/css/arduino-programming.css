@@ -976,15 +976,50 @@
 .shieldio-confirm-danger {background:#c33239;color:white;border:1px solid #c33239;}
 .shieldio-confirm-danger:hover {background:#ae292f;}
 
-/* Sharing: an opt-in immutable snapshot, independent from USB and compilation. */
+
+/* Editor dialogs are application UI, never landing-page sections. */
+.programming-page dialog section { padding:0; }
+/* Compact sharing dialog, locally scoped. */
 .shieldio-share-trigger{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none;}
 .shieldio-share-trigger::before{content:"";width:13px;height:13px;border:1.6px solid currentColor;border-radius:3px;box-shadow:3px -3px 0 -1px var(--surface),3px -3px 0 0 currentColor;margin-right:3px;}
-.shieldio-share-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px;box-shadow:0 12px 40px #0003;}
-.shieldio-share-dialog::backdrop{background:#0007;}
-.shieldio-share-dialog h2{margin-top:0;font-size:20px;}
-.shieldio-share-dialog p{font-size:13px;line-height:1.5;}
-.shieldio-share-dialog label{display:grid;gap:5px;font-size:13px;margin:10px 0;}
-.shieldio-share-dialog input{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--paper-2);color:var(--ink);}
-.shieldio-share-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
-.shieldio-share-dialog canvas{display:block;width:185px;height:185px;image-rendering:pixelated;margin:12px auto;}
+.programming-page .shieldio-share-dialog{
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;
+  padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);
+  box-shadow:0 16px 60px #0005;font-size:13px;line-height:1.4;overscroll-behavior:contain;
+}
+.programming-page .shieldio-share-dialog::backdrop{background:#0007;backdrop-filter:blur(3px);}
+.shieldio-share-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}
+.programming-page .shieldio-share-dialog h2{margin:0;font-size:18px;font-weight:650;line-height:1.25;letter-spacing:normal;}
+.programming-page .shieldio-share-dialog p{margin:8px 0;font-size:12px;line-height:1.45;color:var(--ink-soft);}
+.programming-page .shieldio-share-dialog #shareStatus{color:var(--ink);font-weight:550;overflow-wrap:anywhere;}
+.programming-page .shieldio-share-dialog #shareStatus:empty{display:none;}
+.shieldio-share-create,.shieldio-share-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;}
+.programming-page .shieldio-share-dialog label{display:grid;gap:4px;min-width:0;font-size:12px;font-weight:550;margin:0;}
+.programming-page .shieldio-share-dialog input{width:100%;min-width:0;box-sizing:border-box;height:36px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit;font-weight:400;}
+.programming-page .shieldio-share-dialog .btn{box-sizing:border-box;justify-content:center;min-height:36px;padding:7px 11px;border-radius:7px;font:inherit;font-size:12px;font-weight:600;line-height:1.3;text-align:center;white-space:normal;}
+.programming-page .shieldio-share-dialog .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink);}
+.programming-page .shieldio-share-dialog .btn:hover,.programming-page .shieldio-share-dialog .btn:active{transform:none;}
+.programming-page .shieldio-share-dialog .btn:focus-visible,.programming-page .shieldio-share-dialog input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.shieldio-share-dialog #shareResult{padding:12px 0 0;margin:12px 0 0;border-top:1px solid var(--line);}
+.shieldio-share-current{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:4px;min-width:0;}
+.shieldio-share-current strong{overflow-wrap:anywhere;text-align:right;}
+.shieldio-share-content{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:12px;align-items:start;margin-top:12px;}
+.shieldio-share-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}
+.shieldio-share-actions #shareNative{grid-column:1/-1;}
+.shieldio-share-actions #shareRevoke{grid-column:1/-1;justify-self:start;color:var(--ink-soft);border-color:transparent;}
+.shieldio-share-qr{display:grid;justify-items:center;gap:5px;min-width:0;}
+.shieldio-share-dialog canvas{display:block;width:148px;height:148px;max-width:100%;object-fit:contain;image-rendering:pixelated;margin:0;}
+.shieldio-share-dialog #shareHistoryWrap{padding:10px 0 0;margin:12px 0 0;border:0;border-top:1px solid var(--line);background:none;box-shadow:none;}
+.shieldio-share-dialog #shareHistoryWrap summary{cursor:pointer;font-size:12px;color:var(--ink-soft);font-weight:600;padding:0;line-height:1.5;}
+.shieldio-share-dialog #shareHistory{display:grid;gap:5px;max-height:160px;overflow:auto;}
+.shieldio-share-dialog #shareHistory .btn{justify-content:space-between;text-align:left;overflow-wrap:anywhere;width:100%;}
+.shieldio-share-dialog #shareHistory .btn[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);}
 .shieldio-share-dialog [hidden]{display:none!important;}
+@media(max-width:420px){
+  .programming-page .shieldio-share-dialog{padding:12px;}
+  .shieldio-share-create,.shieldio-share-link{grid-template-columns:minmax(0,1fr);}
+  .shieldio-share-content{grid-template-columns:minmax(0,1fr) 111px;gap:8px;}
+  .shieldio-share-actions{grid-template-columns:minmax(0,1fr);}
+  .shieldio-share-dialog canvas{width:111px;height:111px;}
+}
