@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.2 — náhradní díly pro školy
+- Přehled pěti publikovaných 3D modelů a odkaz na profil Shieldio na Printables.
+- Dvojjazyčný návod k výměně plastových dílů, dostupný z obou stránek pro učitele.
+- Sjednocení metadat verze.
+
 ## 1.0.1 — compact editor UI
 - Přesun označení desky a verze do spodního stavového řádku.
 - Kompaktní USB upozornění a stavové zprávy bez prázdných řádků.

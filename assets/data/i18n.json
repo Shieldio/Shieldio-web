@@ -7298,5 +7298,65 @@
   "legal2026.privacy.projectSharing": {
     "cs": "Pouze pokud výslovně vytvoříš odkaz přes Sdílet, uloží se na Cloudflare kopie názvu, bloků, C++, nastavení a přidaných knihoven. Kdokoli s odkazem může kopii načíst; nesdílej osobní údaje, hesla ani tajné klíče. Sdílená kopie zůstává uložena do zrušení odkazu, které lze provést z nabídky Sdílet pomocí místně uloženého autorizačního klíče. Již vytvořené kopie příjemců zrušení neodstraní. Pokud klíč ztratíš, kontaktuj správce.",
     "en": "Only when you explicitly create a link using Share, a copy of the title, blocks, C++, settings and added libraries is stored on Cloudflare. Anyone with the link can open a copy; do not share personal data, passwords or secret keys. The shared copy remains stored until the link is revoked using the authorization key saved locally in the Share dialog. Revocation does not remove copies already made by recipients. Contact the controller if you lose the key."
+  },
+  "teacher.parts.nav": {
+    "cs": "Náhradní díly a 3D tisk",
+    "en": "Replacement parts and 3D printing"
+  },
+  "teacher.parts.title": {
+    "cs": "Rozbitý díl? Vytiskněte si nový.",
+    "en": "Broken part? Print a replacement."
+  },
+  "teacher.parts.intro": {
+    "cs": "Pokud se při výuce poškodí plastový díl Shieldio RED, nemusíte měnit celou desku. Modely náhradních dílů najdete na našem profilu Printables a můžete je vytisknout na školní nebo domácí 3D tiskárně.",
+    "en": "If a plastic part of Shieldio RED is damaged during a lesson, you do not have to replace the entire board. Find replacement part models on our Printables profile and print them on a school or home 3D printer."
+  },
+  "teacher.parts.list": {
+    "cs": "Dostupné modely",
+    "en": "Available models"
+  },
+  "teacher.parts.frame": {
+    "cs": "Ochranný rám a zadní kryt Shieldio RED",
+    "en": "Shieldio RED protective frame and backplate"
+  },
+  "teacher.parts.nano": {
+    "cs": "Ochranné pouzdro a držák Arduino Nano",
+    "en": "Arduino Nano protective case and holder"
+  },
+  "teacher.parts.servo": {
+    "cs": "Rameno závory pro servo SG90",
+    "en": "Parking barrier arm for SG90 servo"
+  },
+  "teacher.parts.oled": {
+    "cs": "Držák OLED displeje 0,96″",
+    "en": "0.96-inch OLED display holder"
+  },
+  "teacher.parts.ultrasonic": {
+    "cs": "Držák ultrazvukového senzoru HC-SR04",
+    "en": "HC-SR04 ultrasonic sensor holder"
+  },
+  "teacher.parts.open": {
+    "cs": "Otevřít modely na Printables",
+    "en": "Open models on Printables"
+  },
+  "teacher.parts.howTitle": {
+    "cs": "Jak na výměnu",
+    "en": "How to replace a part"
+  },
+  "teacher.parts.how1": {
+    "cs": "Vyberte odpovídající díl na profilu Shieldio a ověřte jeho kompatibilitu s vaší deskou.",
+    "en": "Choose the matching part on the Shieldio profile and check compatibility with your board."
+  },
+  "teacher.parts.how2": {
+    "cs": "Stáhněte model a použijte doporučení k tisku uvedená u modelu.",
+    "en": "Download the model and follow the printing guidance on its page."
+  },
+  "teacher.parts.how3": {
+    "cs": "Odpojte napájení, vyměňte plastový díl a zkontrolujte upevnění součástek. Poškozenou elektroniku samotný výtisk neopraví.",
+    "en": "Disconnect power, replace the plastic part and check that components are secure. A print alone cannot repair damaged electronics."
+  },
+  "teacher.parts.contact": {
+    "cs": "Nenašli jste potřebný díl? Napište nám.",
+    "en": "Cannot find the part you need? Contact us."
   }
 }
