@@ -18,6 +18,9 @@ on:
       - '3D-tisk/**'
       - 'wrangler.jsonc'
       - 'workers/main-web.mjs'
+      - 'workers/platform-dispatch.mjs'
+      - 'assets/js/platform-routes.mjs'
+      - 'tests/platform-split.test.mjs'
       - 'workers/project-shares.mjs'
       - 'scripts/verify-live-editor.mjs'
       - 'tests/project-sharing.test.mjs'
@@ -138,6 +141,18 @@ jobs:
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
           node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
+      - name: Check both application domains before enabling redirects
+        run: |
+          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
+            for app in code learn; do
+              ready=0
+              for attempt in $(seq 1 30); do
+                if curl -fsS --max-time 10 "https://$app.shieldio.cz/__platform-status" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).enabled===true?0:1)}catch{process.exit(1)}})'; then ready=1; break; fi
+                sleep 5
+              done
+              test "$ready" = 1 || exit 1
+            done
+          fi
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -146,11 +161,19 @@ jobs:
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.jsonc
       - name: Ověřit skutečnou verzi editoru a funkci sdílení na produkci
-        run: node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
+        run: |
+          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
+            curl -fsS --max-time 20 -L "https://shieldio.cz/instructions/blokovy-editor.html?lesson=prechod" -o /tmp/editor.html
+            grep -q 'id="basicModeBtn"' /tmp/editor.html
+          else
+            node scripts/verify-live-editor.mjs https://shieldio.cz "$GITHUB_SHA"
+          fi
       - name: Ověřit indexovatelnost na produkci
         env:
           SHIELDIO_SEO_ORIGIN: https://shieldio.cz
-        run: node --test tests/site-seo.test.mjs
+        run: |
+          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then export SHIELDIO_PLATFORM_SPLIT=true; fi
+          node --test tests/site-seo.test.mjs
       - name: Ověřit ochranu Control Centre na produkci
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

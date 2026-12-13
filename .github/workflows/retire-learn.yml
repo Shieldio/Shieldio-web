@@ -1,10 +1,9 @@
-name: Vyřadit nepoužívaný Shieldio Learn
+name: Udržovat původní testovací Learn mimo provoz
 on:
   pull_request:
     paths:
       - 'workers/learn-disabled*.mjs'
       - 'learn/worker.js'
-      - 'wrangler.learn.jsonc'
       - 'wrangler.stage.jsonc'
       - 'tests/learn-disabled.test.mjs'
       - '.github/workflows/retire-learn.yml'
@@ -13,7 +12,6 @@ on:
     paths:
       - 'workers/learn-disabled*.mjs'
       - 'learn/worker.js'
-      - 'wrangler.learn.jsonc'
       - 'wrangler.stage.jsonc'
       - 'tests/learn-disabled.test.mjs'
       - '.github/workflows/retire-learn.yml'
@@ -42,13 +40,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Vyřadit veřejný Learn bez smazání dat
-        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
-          wranglerVersion: '4.158.0'
-          command: deploy --config wrangler.learn.jsonc
       - name: Vyřadit testovací Learn
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -60,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for origin in https://learn.shieldio.cz https://stage.learn.shieldio.cz; do
+          for origin in https://stage.learn.shieldio.cz; do
             for path in / /maturita/pristup/ /api/edupage/probe /assets/js/learn.js /assets/data/learn-questions.json; do
               status=$(curl -sS --max-time 30 -D /tmp/learn-retired-headers -o /tmp/learn-retired-body -w '%{http_code}' "$origin$path?build=$GITHUB_SHA")
               test "$status" = 410
@@ -69,7 +60,7 @@ jobs:
               grep -qi '^content-security-policy:.*default-src' /tmp/learn-retired-headers
             done
           done
-          for origin in https://shieldio-learn.swwzr5pj2f.workers.dev https://shieldio-learn-stage.swwzr5pj2f.workers.dev; do
+          for origin in https://shieldio-learn-stage.swwzr5pj2f.workers.dev; do
             status=$(curl -sS --max-time 30 -o /tmp/learn-alias-body -w '%{http_code}' "$origin/")
             test "$status" = 404
           done

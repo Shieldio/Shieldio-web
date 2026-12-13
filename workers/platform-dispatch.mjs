@@ -2,10 +2,10 @@ import {origins,owner,retired,assetPath,platformHref} from "../assets/js/platfor
 import {legacyContentPath} from "../assets/js/seo-routes.mjs";
 import seoPaths from "./seo-paths.generated.mjs";
 const safe={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'","Strict-Transport-Security":"max-age=31536000"};
-const redirect=(url,status=302)=>new Response(null,{status,headers:{...safe,Location:url}});
+const redirect=(url,status=302)=>{const headers=new Headers({...safe,Location:url});if(status===301)headers.delete("X-Robots-Tag");return new Response(null,{status,headers});};
 const plain=(status,body="Not found")=>new Response(body,{status,headers:{...safe,"Content-Type":"text/plain; charset=utf-8"}});
 const pageMethod=r=>["GET","HEAD"].includes(r.method);
-const publicPage=p=>seoPaths.includes(p)||seoPaths.includes(p.replace(/\.html$/,""))||seoPaths.includes(p.replace(/\/index\.html$/,"/"))||seoPaths.includes(p.endsWith("/")?p:p+"/")||/^\/instructions\/blokovy-editor(?:\.html)?$/.test(p)||/^\/moje-vytvory(?:\/index\.html|\/)?$/.test(p);
+const publicPage=p=>seoPaths.includes(p)||seoPaths.includes(p.replace(/\.html$/,""))||seoPaths.includes(p.replace(/\/index\.html$/,"/"))||seoPaths.includes(p.endsWith("/")?p:p+"/")||/^\/instructions\/blokovy-editor(?:\.html)?$/.test(p)||/^\/(?:moje-vytvory|3D-tisk)(?:\/index\.html|\/)?$/.test(p);
 const appApi=p=>p.startsWith("/api/editor-feedback/")||p==="/api/project-shares"||p.startsWith("/api/project-shares/");
 const privatePath=p=>/^\/(?:control-center|mcp|\.well-known|api|services|esp32|learn|secret|workers|scripts|docs|tests)(?:\/|$)/i.test(p);
 export function platformSitemap(app){
@@ -30,7 +30,7 @@ function transform(response,request,app,enabled){
 }
 export async function dispatchPlatform(request,env,app,serve){
  const url=new URL(request.url),path=url.pathname,enabled=env.PLATFORM_SPLIT==="true";
- if(app==="web"&&!enabled)return serve(request,env);
+ if(app==="web"&&(!enabled||![origins.web,"https://www.shieldio.cz"].includes(url.origin)))return serve(request,env);
  if(app!=="web"&&url.origin!==origins[app])return plain(404);
  if(app==="web"&&url.hostname==="www.shieldio.cz")return redirect(origins.web+path+url.search,301);
  if(path==="/__platform-status"&&pageMethod(request))return Response.json({app,enabled},{headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}});
