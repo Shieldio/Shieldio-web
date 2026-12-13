@@ -1,8 +1,7 @@
-export const origins=Object.freeze({web:"https://shieldio.cz",learn:"https://learn.shieldio.cz",code:"https://code.shieldio.cz"});
+export const origins=Object.freeze({web:"https://shieldio.cz",code:"https://code.shieldio.cz"});
 const belongs=(p,prefix)=>p===prefix||p.startsWith(prefix+"/");
 export function owner(path){
- if(/^\/instructions\/blokovy-editor(?:\.html)?\/?$/.test(path)||["/moje-vytvory","/arduino-online-editor","/s","/api/project-shares"].some(p=>belongs(path,p)))return "code";
- if(["/instructions","/start","/projekty","/pro-ucitele","/3D-tisk","/edu/zviratko"].some(p=>belongs(path,p))||["/company/metodika-zavora","/company/pro-ucitele"].some(p=>path===p||path===p+".html"))return "learn";
+ if(/^\/instructions\/blokovy-editor(?:\.html)?\/?$/.test(path)||["/moje-vytvory","/s","/api/project-shares"].some(p=>belongs(path,p)))return "code";
  return "web";
 }
 export const retired=path=>["/maturita","/edupage","/shop","/pc-sestava","/learn","/api/edupage"].some(p=>belongs(path,p));

@@ -7,13 +7,13 @@
     "redact_query_string": true
   },
   "assets": {
-    "directory": ".",
+    "directory": ".code-dist",
     "binding": "ASSETS",
     "run_worker_first": true,
     "not_found_handling": "404-page"
   },
   "vars": {
-    "PLATFORM_SPLIT": "false"
+    "PLATFORM_SPLIT": "true"
   },
   "ratelimits": [
     {

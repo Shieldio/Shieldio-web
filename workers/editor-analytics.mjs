@@ -154,7 +154,7 @@ function analyticsStore(env, dataset) {
 export async function handleEditorAnalytics(request, env, url = new URL(request.url)) {
   const { pathname } = url;
   if (pathname !== CONTROL.slice(0, -1) && !pathname.startsWith(CONTROL) && !pathname.startsWith(INGEST)) return null;
-  const dataset = (url.hostname === HOST || (pathname.startsWith(INGEST) && ["code.shieldio.cz","learn.shieldio.cz"].includes(url.hostname))) && url.protocol === "https:" ? "production" :
+  const dataset = (url.hostname === HOST || (pathname.startsWith(INGEST) && url.hostname === "code.shieldio.cz")) && url.protocol === "https:" ? "production" :
     env.EDITOR_ANALYTICS_TEST === "true" && ["localhost", "127.0.0.1"].includes(url.hostname) ? "test" : null;
   if (!dataset) return respond(null, 404);
   const admin = !pathname.startsWith(INGEST);

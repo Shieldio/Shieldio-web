@@ -36,19 +36,24 @@ export async function dispatchPlatform(request,env,app,serve){
  if(path==="/__platform-status"&&pageMethod(request))return Response.json({app,enabled},{headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}});
  if(pageMethod(request)&&["/sitemap.xml","/robots.txt"].includes(path))return metadata(request,app,enabled);
  if(app!=="web"&&retired(path))return plain(410,"Původní aplikace již není v provozu.");
- if(app!=="web"&&path==="/")return redirect(origins[app]+(app==="code"?"/instructions/blokovy-editor.html":"/projekty/")+url.search,302);
+ if(app!=="web"&&path==="/")return redirect(origins.code+"/instructions/blokovy-editor"+url.search,302);
  if(app!=="web"&&privatePath(path)&&!appApi(path))return plain(404);
+ if(app==="code"&&/^\/moje-vytvory(?:\/index\.html|\/)?$/.test(path)&&path!=="/moje-vytvory/")return redirect(origins.code+"/moje-vytvory/"+url.search,302);
+ if(app==="code"&&/^\/instructions\/blokovy-editor(?:\.html)?\/?$/.test(path)&&path!=="/instructions/blokovy-editor")return redirect(origins.code+"/instructions/blokovy-editor"+url.search,302);
  if(app==="web"&&path.startsWith("/s/")){const response=await serve(request,env);if(response.status===302){const headers=new Headers(response.headers);headers.set("Location",new URL(headers.get("Location"),origins.code).href);return new Response(null,{status:302,headers});}return response;}
- if(appApi(path)||assetPath(path)){if(app==="learn"&&owner(path)==="code")return plain(404);return serve(request,env);}
+ if(appApi(path)||assetPath(path)){return serve(request,env);}
  if(pageMethod(request)){
   const legacy=legacyContentPath(url);
   if(legacy){const [next,key]=legacy;url.searchParams.delete(key);return redirect(origins[owner(next)]+next+url.search,enabled?301:302);}
   const target=owner(path);
   // Keep the existing short-share endpoint on the main host for old links.
-  if(target!==app&&(app==="web"||publicPage(path)||target==="code"||target==="learn"))return redirect(origins[target]+path+url.search,enabled?301:302);
+  if(target!==app&&(app==="web"||publicPage(path)||target==="code"))return redirect(origins[target]+path+url.search,enabled?301:302);
  }
  if(app!=="web"&&(!pageMethod(request)||owner(path)!==app||(!publicPage(path)&&!path.startsWith("/s/"))))return plain(404);
  const response=await serve(request,env);
- if(response.status===200&&/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||""))return transform(response,request,app,enabled);
+ if(response.status===200&&/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type")||"")){
+  const html=transform(response,request,app,enabled);
+  if(app==="code"&&path.startsWith("/moje-vytvory")){const headers=new Headers(html.headers);headers.set("X-Robots-Tag","noindex, nofollow");headers.set("Cache-Control","no-store");return new Response(html.body,{status:html.status,headers});}return html;
+ }
  return response;
 }

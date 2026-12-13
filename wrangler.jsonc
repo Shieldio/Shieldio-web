@@ -87,6 +87,6 @@
     }
   ],
   "vars": {
-    "PLATFORM_SPLIT": "false"
+    "PLATFORM_SPLIT": "true"
   }
 }
