@@ -7,7 +7,7 @@
 
 <title>Arduino editor v prohlížeči: pracovní plocha | Shieldio</title>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=20261212-share-layout2">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.1">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -191,7 +191,7 @@
           <option value="universal" data-i18n="programming.universalProfile">Univerzální Arduino</option>
         </select>
         <div id="moduleField" hidden><select id="moduleSelect" hidden aria-label="Moduly RED"><option value="red">Shieldio RED</option></select></div>
-        <strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong>
+        
         <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Rozšířená sada bloků</span></label>
       </div>
       <div class="blockly-workspace-actions">
@@ -200,9 +200,6 @@
         <button type="button" id="toggleCodeBtn" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
       </div>
     </div>
-    <p id="editorStatus" class="form-status"></p>
-    <p class="creative-meta" id="softwareVersion">Shieldio Software 1.0</p>
-    <p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p>
     <div class="blockly-editor-grid" id="blocklyGrid">
       <div id="blocklyDiv"></div>
       <div class="blockly-splitter" id="blocklySplitter" role="separator" aria-orientation="vertical" aria-label="Změnit poměr bloků a kódu" aria-valuemin="30" aria-valuemax="75" aria-valuenow="58" tabindex="0"></div>
@@ -214,6 +211,7 @@
         <pre class="guide-code-block" id="generatedCode" style="flex:1; overflow:auto; margin:0;"></pre>
       </div>
     </div>
+    <div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div>
     </div>
     <div id="arduinoCodePanel" role="tabpanel" aria-labelledby="codeTab" hidden>
       <div class="programming-code-tools">
@@ -266,6 +264,7 @@
         <pre id="compilerLog"></pre>
       </details>
     </div>
+    <div class="shieldio-editor-identity"><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Software 1.0.1</span></div>
     <details class="programming-serial programming-aux-window" id="serialMonitorPanel" name="shieldio-serial">
       <summary data-i18n="programming.serialMonitor">Sériový monitor</summary>
       <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
