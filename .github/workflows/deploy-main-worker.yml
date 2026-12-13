@@ -358,3 +358,22 @@ jobs:
             grep -q '^## Krok 1:' /tmp/shieldio-guide.md || { echo "::error::Markdown neobsahuje postup: $slug"; exit 1; }
             grep -q '^## Součástky a vybavení' /tmp/shieldio-guide.md || { echo "::error::Markdown neobsahuje součástky: $slug"; exit 1; }
           done
+
+  release_1_0:
+    if: github.ref == 'refs/heads/main'
+    needs: [deploy]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Publish stable release after live verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./assets/data/software-version.json").version')
+          test "$version" = "1.0.0" || exit 0
+          if gh release view v1.0.0 >/dev/null 2>&1; then exit 0; fi
+          node -e 'fetch("https://code.shieldio.cz/assets/data/deployed-build.json",{cache:"no-store"}).then(r=>r.json()).then(x=>{if(x.sha!==process.env.GITHUB_SHA||x.version!=="1.0.0")process.exit(1)}).catch(()=>process.exit(1))'
+          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Shieldio Software 1.0" --notes "Stable two-application software release: shieldio.cz and code.shieldio.cz. Verified editor, project sharing, guided classroom content and live deployment. Real-board USB verification remains a separate hardware acceptance test."
