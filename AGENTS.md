@@ -164,6 +164,8 @@ které tvrdily víc, než je pravda. Než napíšeš jakékoli tvrzení, ověř 
 
 ## Git
 
+- Každá změna Shieldio Software musí mít novou verzi SemVer, konzistentní v editoru, build metadatech (`scripts/build-code-app.mjs`) a `CHANGELOG.md`. Opravy zvyšují patch, nové zpětně kompatibilní funkce minor a nekompatibilní změny major. Verzi ověř při nasazení; samotný commit není důkaz produkčního vydání.
+
 - Commit zprávy **česky**, popisují *proč*, ne jen *co*.
 - Po commitu následuje `git push` (deploy).
 - Před `git add -A` zkontroluj `git status`, ať se nepřibalí nic nechtěného.
