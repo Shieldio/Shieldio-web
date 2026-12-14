@@ -1,5 +1,12 @@
 # Shieldio Software
 
+## 1.0.5 — schválené vydání, podmíněné úspěšnou CI
+- Nezávislé programové větve, kooperativní scheduler a nové startovací události s migrací starších projektů; RED V4 tlačítka HIGH při stisku.
+- Nativní fullscreen, kompaktní dvě lišty, seskupení bloků, historie změn, kontextové kopírování a bezpečnější uklízení.
+- Zhasnutí OLED při známém přechodu na program bez OLED, odolnější AVR kompilátor, oddělená beta a její sdílení/reporty.
+- Finální oprava kontextového vložení pomocí explicitní serializace a nativní undo; testy idle indikátoru odpovídají kompaktní patičce, hodnoty a monotónnost průběhu se nadále kontrolují.
+- Adam schválil vydání po praktických zkouškách paralelismu, OLED a rozhraní. Produkční nasazení je podmíněno kompletními testy a úspěšným živým testem stejného release kandidáta na CodeStage. Předchozí main pro návrat: a1600141a0df71a803c7fa4a0ae02fa8f98cc6fd.
+
 ## 1.0.5-rc.14 — ověření nativní celé obrazovky
 - Uživatel schválil vydání rc.13, živý CodeStage test prošel, úplná CI však selhala na dvou fullscreen testech. V produkci se nic nemění, dokud neprojde úplná CI.
 - Browser test čeká na skutečnou změnu nativního fullscreen stavu a aria-pressed, nikoli pouze na návrat click(). Unit test modeluje fullscreenchange a testuje skutečné tlačítko místo odstraněného focus režimu. Funkční kód editoru zůstává stejný.

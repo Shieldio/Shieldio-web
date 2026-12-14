@@ -338,6 +338,10 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   });
   await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
   await page.getByText('Kopírovat blok',{exact:true}).click();
+  const copied=await page.evaluate(()=>Blockly.clipboard.getLastCopiedData()?.blockState);
+  assert.equal(copied?.type,'shieldio_wait_seconds');
+  assert.equal(copied?.next,undefined);
+  assert.equal(Number(copied?.inputs?.SECONDS?.shadow?.fields?.NUM ?? copied?.inputs?.SECONDS?.block?.fields?.NUM),7.25);
   await page.mouse.click(copyFixture.px,copyFixture.py,{button:'right'});
   await page.getByText('Vložit bloky',{exact:true}).click();
   await page.waitForFunction(()=>{

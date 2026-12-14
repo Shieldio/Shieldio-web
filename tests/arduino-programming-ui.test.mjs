@@ -272,7 +272,7 @@ console.log('Compiler error UI: visible deduplicated errors, exact line navigati
   const m=model({serial:true,flashSuccess:true,compileResult:{flashBytes:15360,ramBytes:426,oledBufferBytes:1024}});
   await m.get('uploadBtn').click();
   assert.equal(m.get('uploadStatus').textContent,'Nahráno');
-  assert.equal(m.get('uploadProgress').hidden,false);assert.equal(m.get('uploadProgress').value,100);
+  assert.equal(m.get('uploadProgress').hidden,true);assert.equal(m.get('uploadProgress').value,100);
   assert.equal(m.get('uploadPercent').textContent,'100 %');
   assert.deepEqual(m.progressStates.slice(1).map(x=>x.value),[25,50,50,100,100]);
   assert.equal(m.get('memoryUsage').hidden,false);
@@ -283,11 +283,11 @@ console.log('Compiler error UI: visible deduplicated errors, exact line navigati
   m.setLanguage('en');assert.equal(m.get('uploadStatus').textContent,'Uploaded');
   m.setBlockSource('edited');m.get('arduinoSource').listeners.input();
   assert.equal(m.get('memoryUsage').hidden,true,'Memory from an old program must not describe the edited one');
-  assert.equal(m.get('uploadProgress').hidden,false,'Progress remains visible after an edit');assert.equal(m.get('uploadProgress').value,0);
+  assert.equal(m.get('uploadProgress').hidden,true,'Idle progress is hidden after an edit');assert.equal(m.get('uploadProgress').value,0);
 }
 {
   const m=model({compileError:'FLASH_OVERFLOW'});await m.get('compileBtn').click();
-  assert.equal(m.get('memoryUsage').hidden,true);assert.equal(m.get('uploadProgress').hidden,false);assert.equal(m.get('uploadProgress').value,0);
+  assert.equal(m.get('memoryUsage').hidden,true);assert.equal(m.get('uploadProgress').hidden,true);assert.equal(m.get('uploadProgress').value,0);
 }
 console.log('Result UI: continuous verified upload progress, persistent completion, Flash/static RAM + OLED usage, translation and stale result cleanup passed.');
 
@@ -306,7 +306,7 @@ console.log('Result UI: continuous verified upload progress, persistent completi
  assert.equal(JSON.parse(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor')).mode,'blocks');
 }
 {
- const m=model();assert.equal(m.get('uploadProgress').hidden,false);
+ const m=model();assert.equal(m.get('uploadProgress').hidden,true);
  await m.get('compileBtn').click();
  assert.equal(m.get('uploadProgress').value,100);assert.equal(m.get('stageCompile').dataset.state,'done');
  assert.equal(m.get('stageWrite').dataset.state,'idle');
@@ -318,7 +318,7 @@ console.log('Result UI: continuous verified upload progress, persistent completi
  assert.equal(m.get('toggleToolsBtn').attributes['aria-pressed'],'false');
  assert.equal(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor?example=digitalni_metr'),'');
 }
-console.log('Project actions: guarded reset, source persistence and reload; persistent phase progress passed.');
+console.log('Project actions: guarded reset, source persistence and reload; completed phase state and hidden idle progress passed.');
 
 // The monitor shares the selected port; upload must pause it, close, then resume.
 {

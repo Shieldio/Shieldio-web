@@ -166,6 +166,13 @@ document.addEventListener("DOMContentLoaded", () => {
     function copyBlock(block, includeNext) {
       const data=block.toCopyData(includeNext);
       if(!data)return;
+      // Use explicit serialization to preserve all nested input values and
+      // distinguish one block from its subsequent statement chain.
+      data.blockState=Blockly.serialization.blocks.save(block,{
+        addCoordinates:true,addInputBlocks:true,addNextBlocks:includeNext,saveIds:false
+      });
+      if(!data.blockState)return;
+      if(!includeNext)delete data.blockState.next;
       clipboard.setLastCopiedData(data);
       clipboard.setLastCopiedWorkspace(workspace);
       clipboard.setLastCopiedLocation(block.getRelativeToSurfaceXY());
@@ -194,7 +201,16 @@ document.addEventListener("DOMContentLoaded", () => {
           if(!data)return;
           const point=location&&Blockly.utils.svgMath?.screenToWsCoordinates
             ?Blockly.utils.svgMath.screenToWsCoordinates(workspace,location):undefined;
-          clipboard.paste(structuredClone(data),workspace,point);
+          if(data.blockState){
+            const state=structuredClone(data.blockState);
+            if(point){state.x=point.x;state.y=point.y;}
+            else {state.x=(Number(state.x)||0)+32;state.y=(Number(state.y)||0)+32;}
+            if(!workspace.isCapacityAvailable(data.typeCounts||{}))return;
+            const oldGroup=Blockly.Events.getGroup();
+            Blockly.Events.setGroup(oldGroup||true);
+            try {Blockly.serialization.blocks.append(state,workspace,{recordUndo:true});}
+            finally {Blockly.Events.setGroup(oldGroup||false);}
+          }else clipboard.paste(structuredClone(data),workspace,point);
         }
       });
     }

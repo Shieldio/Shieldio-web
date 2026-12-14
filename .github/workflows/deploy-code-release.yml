@@ -6,6 +6,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: cloudflare-shieldio-code
   cancel-in-progress: false
@@ -16,6 +17,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
@@ -30,6 +33,28 @@ jobs:
           node scripts/prepare-avr-toolchain.mjs
           node scripts/build-code-app.mjs
           test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - name: Gate official 1.0.5 on the exact verified CodeStage candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./assets/data/software-version.json").version')
+          previous=$(git show HEAD^1:assets/data/software-version.json | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>console.log(JSON.parse(s).version))')
+          if [ "$version" != "1.0.5" ] || [ "$previous" = "$version" ]; then exit 0; fi
+          candidate=$(git rev-parse HEAD^2)
+          test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse "$candidate^{tree}")"
+          for attempt in $(seq 1 36); do
+            result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-code-stage.yml/runs" -f head_sha="$candidate" -f event=push --jq '.workflow_runs[0].conclusion // ""')
+            if [ "$result" = "success" ]; then
+              curl -fsS --max-time 20 https://test.code.shieldio.cz/assets/data/deployed-build.json -o /tmp/stage-release.json
+              CANDIDATE="$candidate" node -e 'const b=require("/tmp/stage-release.json");if(b.sha!==process.env.CANDIDATE||b.version!=="1.0.5")process.exit(1)'
+              exit 0
+            fi
+            if [ -n "$result" ]; then echo "::error::CodeStage ended with $result";exit 1;fi
+            sleep 10
+          done
+          echo "::error::CodeStage verification not successful";exit 1
       - name: Deploy Code custom domain
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
         with:
