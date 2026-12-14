@@ -46,7 +46,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   if(reloadView) storage.set("shieldio-reload-view:/instructions/blokovy-editor"+search,JSON.stringify(reloadView));
   let blockSource="void setup(){} void loop(){}",cleared=0,persisted=0,reloads=0,confirmations=0;
   const serialEvents={};
-  const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError)throw portError;return mockPort || {direct:true};},addEventListener(name,handler){serialEvents[name]=handler;}}}:{};
+  const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError){const error=typeof portError==="function"?portError(portRequests):portError;if(error)throw error;}return mockPort || {direct:true};},addEventListener(name,handler){serialEvents[name]=handler;}}}:{};
   const window={confirm(){confirmations++;return confirmReset;},location:{search,pathname:"/instructions/blokovy-editor",reload(){reloads++;}},isSecureContext:true,SHIELDIO_EDITOR:{hasContent:()=>blockSource!=="void setup(){} void loop(){}",clear(){cleared++;blockSource="void setup(){} void loop(){}";},persist(){persisted++;},getCode:()=>blockSource,getError:()=>null,resize(){},setExperienceMode(value){editorModes.push(value);},setBoard(value){editorBoards.push(value);}},addEventListener(name,handler){windowEvents[name]=handler;}};
   const context=vm.createContext({
     window,navigator,document:{addEventListener(name,handler){documentEvents[name]=handler;},body:{classList:{toggle(){}}},documentElement:{lang:'cs'},getElementById:get,querySelectorAll:()=>[],createElement:()=>new Element('generated')},
@@ -136,6 +136,18 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   assert.equal(m.get('compilerDetails').hidden,false);
   assert.equal(m.get('compilerLog').textContent,'Port access denied');
   assert.equal(m.get('connectBoardBtn').disabled,false,'Failure releases busy state');
+}
+{
+  const error=Error('Port occupied');error.name='NetworkError';
+  const m=model({serial:true,portError:attempt=>attempt===1?error:null});
+  await m.get('connectBoardBtn').click();
+  assert.equal(m.get('uploadStatus').dataset.error,'true');
+  await m.get('connectBoardBtn').click();
+  assert.equal(m.get('boardConnection').dataset.connected,'true');
+  assert.equal(m.get('uploadStatus').dataset.error,'false');
+  assert.equal(m.get('compilerDetails').hidden,true);
+  assert.equal(m.get('compilerLog').textContent,'');
+  assert.equal(m.get('connectBoardBtn').disabled,false);
 }
 {
   const m=model();m.get('codeTab').listeners.click();m.get('arduinoSource').value='// manual source';
