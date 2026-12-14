@@ -84,9 +84,12 @@ function start() {
         try { localStorage.setItem("shieldio-guide-work:parkovani", id); } catch {}
       }
       record = next;
-      notify.textContent = t("Výtvor uložen", "Creation saved");
+      const savedLabel=t("Výtvor uložen", "Creation saved");
+      if(notify.textContent!==savedLabel)notify.textContent=savedLabel;
+      notify.dataset.saveState="saved";
       return true;
     } catch {
+      notify.dataset.saveState="error";
       notify.textContent = t("Uložení se nezdařilo. Zkus stáhnout program přes Soubor v editoru.", "Saving failed. Download your program from the editor’s File menu.");
       return false;
     }
@@ -95,7 +98,9 @@ function start() {
   function scheduleSave() {
     if (params.has("share") || (!record && !entry.id)) return;
     clearTimeout(timer);
-    notify.textContent = t("Ukládám…", "Saving…");
+    // Do not announce every keystroke. A compact steady status plus explicit
+    // failure remains visible; persistence and pagehide flushing are unchanged.
+    if(!notify.textContent)notify.textContent=t("Ukládám…", "Saving…");
     timer = setTimeout(() => { timer = null; persist(); }, 300);
   }
   for (const event of ["shieldio:code-change", "shieldio:work-change", "shieldio:project-import"]) {
@@ -162,7 +167,7 @@ function start() {
         return;
       }
       dialog.close();
-      notify.textContent = t("Uloženo", "Saved");
+      notify.textContent = t("Výtvor uložen", "Creation saved");
       renderPanel();
       renderActions(finish ? "finish" : "save");
       if (report) actions.querySelector("[data-report]")?.focus();

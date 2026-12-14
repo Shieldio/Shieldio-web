@@ -127,7 +127,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
         Blockly.BlockSvg.prototype.setStyle.call(rendered,style);
         if(type==="shieldio_setup") assert.equal(rendered.hat,"cap",type+" keeps its hat on style refresh"); else assert.notEqual(rendered.hat,"cap","connectable forever has no event hat");
       }
-      if(type==='shieldio_setup') assert.equal(root.previousConnection,null); else assert.ok(root.previousConnection);
+      if(type==='shieldio_setup') {assert.equal(root.previousConnection,null);assert.ok(root.nextConnection);assert.equal(root.getInput('SETUP'),null);} else assert.ok(root.previousConnection);
       assert.equal(root.nextConnection,null);
       root.dispose();
     }
@@ -154,7 +154,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.doesNotMatch(source,/\bdelay\(/);
     second.dispose(false);
     const nested=make("shieldio_loop");
-    setup.getInput("SETUP").connection.connect(nested.previousConnection);
+    setup.nextConnection.connect(nested.previousConnection);
     nested.getInput("LOOP").connection.connect(make("shieldio_wait_seconds").previousConnection);
     assert.match(regenerate(),/shieldioTask_1\(\);/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
@@ -168,7 +168,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
       const on=make("shieldio_led"),off=make("shieldio_led"),wait1=make("shieldio_wait_seconds"),wait2=make("shieldio_wait_seconds");
       on.setFieldValue(color,"COLOR");off.setFieldValue(color,"COLOR");on.setFieldValue("HIGH","STATE");off.setFieldValue("LOW","STATE");
       wait1.getInputTargetBlock("SECONDS").setFieldValue(seconds,"NUM");wait2.getInputTargetBlock("SECONDS").setFieldValue(seconds,"NUM");
-      setup.getInput("SETUP").connection.connect(loop.previousConnection);loop.getInput("LOOP").connection.connect(on.previousConnection);
+      setup.nextConnection.connect(loop.previousConnection);loop.getInput("LOOP").connection.connect(on.previousConnection);
       on.nextConnection.connect(wait1.previousConnection);wait1.nextConnection.connect(off.previousConnection);off.nextConnection.connect(wait2.previousConnection);
     };
     makeBranch("LED_GREEN",0.5);makeBranch("LED_RED",1);
@@ -270,7 +270,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     set.getInputTargetBlock('VALUE').setFieldValue(4.5,'NUM');
     fill.getInputTargetBlock('VALUE').setFieldValue(1,'NUM');
     const display=make('shieldio_oled_print');
-    setup.getInput('SETUP').connection.connect(define.previousConnection);
+    setup.nextConnection.connect(define.previousConnection);
     define.nextConnection.connect(fill.previousConnection);
     loop.getInput('LOOP').connection.connect(set.previousConnection);
     set.nextConnection.connect(display.previousConnection);
@@ -464,7 +464,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.equal(api.SHIELDIO_EDITOR.getCode(),originalCode,'Unknown block retains previous code');
   ({setup,loop}=roots());
   const mode=make('arduino_pin_mode','universal'),serial=make('arduino_serial_begin','universal'),write=make('arduino_digital_write','universal'),delay=make('shieldio_wait'),print=make('arduino_serial_print','universal');
-  setup.getInput('SETUP').connection.connect(mode.previousConnection);mode.nextConnection.connect(serial.previousConnection);
+  setup.nextConnection.connect(mode.previousConnection);mode.nextConnection.connect(serial.previousConnection);
   loop.getInput('LOOP').connection.connect(write.previousConnection);write.nextConnection.connect(delay.previousConnection);delay.nextConnection.connect(print.previousConnection);
   fixtures.universal=regenerate();assert.match(fixtures.universal,/pinMode\(13, OUTPUT\)/);assert.match(fixtures.universal,/Serial.begin\(9600\)/);assert.ok(!/#define (?:LED_|TRIG|ECHO)|ShieldioDisplay|Servo\.h/.test(fixtures.universal));
   const variable=workspace.getVariableMap().createVariable('napeti');
@@ -532,7 +532,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   ({setup,loop}=roots());
   const pixel=make('shieldio_oled_pixel'), greeting=make('shieldio_oled_text'), mixedServo=make('shieldio_servo'), mixedTone=make('shieldio_buzzer'), mixedPrint=make('shieldio_oled_print'), mixedFace=make('shieldio_oled_face');
   greeting.setFieldValue('Ahoj','TEXT');
-  setup.getInput('SETUP').connection.connect(greeting.previousConnection);
+  setup.nextConnection.connect(greeting.previousConnection);
   greeting.nextConnection.connect(pixel.previousConnection);
   pixel.nextConnection.connect(mixedFace.previousConnection);
   mixedFace.nextConnection.connect(mixedServo.previousConnection);
@@ -581,7 +581,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.equal((regenerate().match(/tone\(BUZZER,/g)||[]).length,15);
   ({setup,loop}=roots());
   const timerReset=make('shieldio_timer_reset'), timer=make('shieldio_timer'), timerDisplay=make('shieldio_oled_print');
-  setup.getInput('SETUP').connection.connect(timerReset.previousConnection);
+  setup.nextConnection.connect(timerReset.previousConnection);
   loop.getInput('LOOP').connection.connect(timerDisplay.previousConnection);
   timerDisplay.getInput('TEXT').connection.connect(timer.outputConnection);
   assert.match(regenerate(),/unsigned long shieldioTimerStart = 0;/);

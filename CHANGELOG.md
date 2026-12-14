@@ -1,5 +1,12 @@
 # Shieldio Software
 
+## 1.0.5-rc.9 — události, historie a kompaktní editor (kandidát)
+- Startovací blok má tvar události bez vnitřní dutiny; příkazy se připojují zespodu. Staré uložené SETUP vstupy se při načtení převádějí na next spojení, zachovávají bloky a jejich ID. Generátor zachovává scheduler.
+- Pravé tlačítko: Kopírovat bloky a Vložit bloky na ploše, nativní schránka Blockly v rámci stránky.
+- Automatické ukládání bez blikání textu při každém kroku, chyby uložení zůstávají viditelné.
+- Nástroje pracovní plochy jsou přesunuty do existujícího řádku menu, cíl dva řádky editoru na desktopu; ověřit malé rozlišení a Pro.
+- Uživatelsky ověřeno v předchozí betě: paralelismus a vypnutí OLED. Nové změny vyžadují CI, migraci reálného projektu a vizuální test přetahování. Stable nezměněna.
+
 ## 1.0.5-rc.8 — přechod z OLED programu (kandidát)
 - Při známém přechodu z generovaného RED programu s OLED na generovaný RED program bez OLED ve stejném USB spojení se do začátku setup() pouze pro toto nahrání vloží krátký příkaz SSD1306 DISPLAYOFF (0xAE na 0x3C). Bez Wire, framebufferu nebo OLED knihovny, s omezeným čekáním na I2C.
 - Standardní kompilace, export a následující nahrávání bez OLED zůstávají bez režie. Neznámé USB spojení a ručně psané C++ automaticky neupravujeme; stav po neúspěšném flashi je neznámý.

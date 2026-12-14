@@ -62,17 +62,13 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
   // Two real startup hats with attached forever blocks, independent timing.
   await page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace();ws.clear();
-    const make=(color,seconds)=>({
-      type:"shieldio_setup",inputs:{SETUP:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{
-        type:"shieldio_led",fields:{COLOR:color,STATE:"HIGH"},next:{block:{
-          type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:{type:"math_number",fields:{NUM:seconds}}}},next:{block:{
-            type:"shieldio_led",fields:{COLOR:color,STATE:"LOW"},next:{block:{
-              type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:{type:"math_number",fields:{NUM:seconds}}}}
-            }}
-          }}
-        }}
-      }}}}}}
-    });
+    const make=(color,seconds)=>{
+      const wait=()=>({type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:{type:"math_number",fields:{NUM:seconds}}}}});
+      const led=state=>({type:"shieldio_led",fields:{COLOR:color,STATE:state}});
+      const on=led("HIGH"),off=led("LOW"),first=wait(),second=wait();
+      on.next={block:first};first.next={block:off};off.next={block:second};
+      return {type:"shieldio_setup",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:on}}}}};
+    };
     Blockly.serialization.blocks.append(make("LED_GREEN",0.5),ws);
     Blockly.serialization.blocks.append(make("LED_RED",1),ws);
   });
@@ -84,6 +80,12 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
   assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
   assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
   await compileReal("two startup hats and independent LED cycles");
+  // Move an existing connected stack under the new event hat and back.
+  const migrated=await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace(),root=ws.getTopBlocks(false).find(b=>b.type==="shieldio_setup");
+    return {shape:!root.getInput("SETUP")&&!!root.nextConnection,connected:root.getNextBlock()?.type};
+  });
+  assert.equal(migrated.shape,true);assert.equal(migrated.connected,"shieldio_loop");
   // A report goes only to the isolated beta namespace.
   const report=await page.request.post(base+"/api/editor-feedback/reports",{headers:{Origin:base},data:{id:crypto.randomUUID(),category:"compile",description:"Automaticky test beta hlaseni kompilatoru.",diagnostic:null,website:""}});
   assert.equal(report.status(),204,"stage report accepted");

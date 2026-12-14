@@ -37,10 +37,10 @@
   Blockly.Blocks["shieldio_setup"] = {
     init: function () {
       this.appendDummyInput().appendField(document.documentElement.lang === "en" ? "▶ When the board starts" : "▶ Když deska nastartuje");
-      this.appendStatementInput("SETUP").setCheck(null);
+      this.setNextStatement(true);
       this.setStyle("shieldio_start");
       this.setDeletable(false);
-      this.setTooltip(L("Proběhne jednou, hned po zapnutí desky.", "Runs once, immediately after the board starts."));
+      this.setTooltip(L("Spustí připojenou větev při zapnutí desky. Opakuj pořád uvnitř této větve běží nezávisle.", "Starts the attached script when the board boots. Repeat forever in this script runs independently."));
     },
   };
 

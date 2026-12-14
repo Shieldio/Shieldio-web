@@ -155,6 +155,42 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("shieldio-lang-change",paintHistory);
   paintHistory();
 
+  // Native Blockly copy/paste retains nested expressions and variable metadata.
+  // Right-click Copy takes the selected block and the attached following stack;
+  // right-click Paste places it at the workspace location, with native undo.
+  const menuRegistry=Blockly.ContextMenuRegistry?.registry;
+  const scopeType=Blockly.ContextMenuRegistry?.ScopeType;
+  const clipboard=Blockly.clipboard;
+  if(menuRegistry && scopeType && clipboard?.paste) {
+    menuRegistry.register({
+      id:"shieldioCopyStack",scopeType:scopeType.BLOCK,weight:1.1,
+      displayText:()=>document.documentElement.lang==="en"?"Copy blocks":"Kopírovat bloky",
+      preconditionFn:scope=>scope.block?.workspace===workspace&&!scope.block.isInFlyout&&!scope.block.isShadow()?"enabled":"hidden",
+      callback:scope=>{
+        const data=scope.block.toCopyData(true);
+        if(data){
+          clipboard.setLastCopiedData(data);
+          clipboard.setLastCopiedWorkspace(workspace);
+          clipboard.setLastCopiedLocation(scope.block.getRelativeToSurfaceXY());
+        }
+      }
+    });
+    for(const [id,type] of [["shieldioPasteWorkspace",scopeType.WORKSPACE],["shieldioPasteBlock",scopeType.BLOCK]]){
+      menuRegistry.register({
+        id,scopeType:type,weight:1.2,
+        displayText:()=>document.documentElement.lang==="en"?"Paste blocks":"Vložit bloky",
+        preconditionFn:scope=>(scope.workspace||scope.block?.workspace)!==workspace?"hidden":clipboard.getLastCopiedData()?"enabled":"disabled",
+        callback:(scope,openEvent,selectEvent,location)=>{
+          const data=clipboard.getLastCopiedData();
+          if(!data)return;
+          const point=location&&Blockly.utils.svgMath?.screenToWsCoordinates
+            ?Blockly.utils.svgMath.screenToWsCoordinates(workspace,location):undefined;
+          clipboard.paste(structuredClone(data),workspace,point);
+        }
+      });
+    }
+  }
+
   // Native Blockly handles wheel panning and Ctrl/Cmd+wheel zoom on its SVG.
   // Catch wheel events on surrounding editor surfaces too, so the browser
   // cannot scroll the page away from the editor's toolbar.
@@ -410,6 +446,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   function upgradeDisplayBlocks(state) {
     if (!state || typeof state !== "object") return state;
+    // Pre-rc.9 projects used a C-shaped startup block. Preserve its entire
+    // statement chain and IDs by moving the serialized connection below the hat.
+    if (state.type === "shieldio_setup" && state.inputs?.SETUP) {
+      const legacy=state.inputs.SETUP;
+      if(legacy.block){
+        if(state.next?.block)throw Error("Conflicting startup connections");
+        state.next={block:legacy.block};
+      }
+      delete state.inputs.SETUP;
+      if(!Object.keys(state.inputs).length)delete state.inputs;
+    }
     if (state.type === "shieldio_oled_text" || state.type === "shieldio_oled_text_at") {
       const text = typeof state.fields?.TEXT === "string" ? state.fields.TEXT : "Ahoj!";
       state.type = state.type === "shieldio_oled_text" ? "shieldio_oled_print" : "shieldio_oled_value_at";
@@ -447,7 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
       let next = {type:"shieldio_oled_print",inputs:{TEXT:{block:mean}}};
       for (const item of items.reverse()) next = {...item,next:{block:next}};
       const init = presetBlock(ws, {type:"shieldio_array_define",fields:{...fields,LENGTH:3},next:{block:next}});
-      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      setupBlock.nextConnection.connect(init.previousConnection);
     },
     kostka(ws, loop) {
       const en = document.documentElement.lang === "en";
@@ -456,7 +503,7 @@ document.addEventListener("DOMContentLoaded", () => {
         RETURN:{block:{type:"math_random_int",inputs:{FROM:{shadow:presetNumber(1)},TO:{shadow:presetNumber(6)}}}},
       }});
       const prompt = presetBlock(ws, {type:"shieldio_oled_text",fields:{TEXT:en ? "B1: Roll the die" : "B1: Hod kostkou"}});
-      setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      setupBlock.nextConnection.connect(prompt.previousConnection);
       const isPressed = {type:"shieldio_button",fields:{BTN:"BUTTON1"}};
       const showRoll = {type:"shieldio_oled_print",inputs:{TEXT:{block:{type:"procedures_callreturn",extraState:{name}}}}};
       const waitForRelease = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{
@@ -485,7 +532,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const withDisplay = new URLSearchParams(location.search).get("lesson") !== "first";
       if (withDisplay) {
         const prompt = presetBlock(ws, show("B1: SOS"));
-        setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+        setupBlock.nextConnection.connect(prompt.previousConnection);
       }
       const release = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{BOOL:{block:isPressed},DO:{block:wait(0.02)}}};
       const transmission = presetBlock(ws, {type:"shieldio_if",inputs:{
@@ -498,7 +545,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const text = value => ({type:"shieldio_oled_text",fields:{TEXT:value}});
       const button = id => ({type:"shieldio_button",fields:{BTN:id}});
       const question = presetBlock(ws, text("A nebo B?"));
-      setupBlock.getInput("SETUP").connection.connect(question.previousConnection);
+      setupBlock.nextConnection.connect(question.previousConnection);
       const choices = presetBlock(ws, {type:"shieldio_if_elseif_else",inputs:{
         IF0:{block:button("BUTTON1")}, DO0:{block:text("Volba A")},
         IF1:{block:button("BUTTON2")}, DO1:{block:text("Volba B")}
@@ -537,7 +584,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     zavora(ws, loop) {
       const init = presetBlock(ws, {type:"shieldio_servo", inputs:{ANGLE:{shadow:presetNumber(0)}}});
-      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      setupBlock.nextConnection.connect(init.previousConnection);
       const decision = presetBlock(ws, {type:"shieldio_if", inputs:{
         IF0:{block:{type:"shieldio_distance_valid"}},
         DO0:{block:{type:"shieldio_if_else", inputs:{
@@ -565,7 +612,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const init = presetBlock(ws, {...saveStart(presetNumber(-1)), next: {block: {
         type: "shieldio_oled_text", fields: {TEXT: en ? "Move hand closer" : "Pribliz ruku"},
       }}});
-      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      setupBlock.nextConnection.connect(init.previousConnection);
       const decision = presetBlock(ws, {
         type: "shieldio_if_else", inputs: {
           IF0: {block: isNear},
@@ -828,7 +875,8 @@ document.addEventListener("DOMContentLoaded", () => {
       saved: L("Bloky uloženy v tomto prohlížeči", "Blocks saved in this browser"),
       error: L("Bloky se neuložily. Ulož soubor přes Soubor → Uložit bloky.", "Blocks not saved. Export a file using File → Save blocks."),
     };
-    saveStatusEl.textContent = labels[next] || "";
+    const message = labels[next] || "";
+    if(saveStatusEl.textContent!==message)saveStatusEl.textContent=message;
     saveStatusEl.classList.toggle("error", next === "error");
   }
   function warnIfUnsaved(event) {
@@ -865,7 +913,8 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {}
     dirty = true;
     window.addEventListener("beforeunload", warnIfUnsaved);
-    paintSaveStatus("pending");
+    // Suppress transient 200 ms flicker; only indicate a genuinely slow save.
+    if(saveStatus !== "saved" && saveStatus !== "error")paintSaveStatus("pending");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => flushAutosave(), 200);
   }
@@ -1313,7 +1362,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
       return state(`${code}\n${jump(end)}`);
     }
     const terminal=state("return;");
-    const entry=root.type==="shieldio_loop" ? forever(root,false) : sequence(root.getInputTargetBlock("SETUP"),terminal);
+    const entry=root.type==="shieldio_loop" ? forever(root,false) : sequence(root.getNextBlock(),terminal);
     const body=[`static uint16_t shPC = ${entry};`,...(waits?["static unsigned long shWaitStart, shWaitDuration;"]:[]),...locals,"switch (shPC) {",...states.map((code,i)=>`case ${i}: { ${code} }`), "default: return;","}"].join("\n");
     return {signature:`void shieldioTask_${index}()`,body:body+"\n"};
   }
@@ -1348,7 +1397,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         loopBody = tasks.map((_,i)=>"shieldioTask_"+i+"();").join("\n");
         features.servoSlow = false;
       } else {
-        const setupStart = setups[0].getInputTargetBlock("SETUP");
+        const setupStart = setups[0].getNextBlock();
         const loopStart = loops[0].getInputTargetBlock("LOOP");
         setupBody = setupStart ? gen.blockToCode(setupStart) : "";
         loopBody = loopStart ? gen.blockToCode(loopStart) : "";

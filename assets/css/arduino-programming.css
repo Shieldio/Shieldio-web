@@ -1084,3 +1084,18 @@
 .programming-page #programmingStudio .shieldio-commandbar .shieldio-editor-tools{flex:1 1 auto;min-width:0;justify-content:center;gap:4px;}
 .programming-page #programmingStudio .shieldio-commandbar .programming-aux-button{white-space:nowrap;min-height:28px;padding:3px 7px;font-size:12px;}
 @media (min-width:1200px){.programming-page #programmingStudio .shieldio-commandbar .programming-aux-actions{flex-wrap:nowrap;}}
+
+/* rc.9: two command rows on desktop, no separate workspace toolbar. */
+.programming-page #programmingStudio .shieldio-commandbar .programming-utilitybar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-menu-group {flex:1 1 auto;width:auto;gap:3px 6px;}
+.programming-page #programmingStudio #workspaceCommandActions {flex:0 1 auto;min-width:0;margin-inline-start:auto;padding:2px 0;gap:4px;}
+.programming-page #programmingStudio #workspaceCommandActions .blockly-workspace-actions {margin-inline-start:0;gap:4px;}
+.programming-page #programmingStudio:has(#codeTab[aria-selected="true"]) #workspaceCommandActions {display:none!important;}
+.programming-page #programmingStudio .creative-edit-status[data-save-state="saved"] {font-size:11px;color:var(--ink-soft);white-space:nowrap;opacity:.72;}
+.programming-page #programmingStudio .creative-edit-status[data-save-state="error"] {font-size:12px;color:var(--code-error);opacity:1;}
+@media (min-width:1024px) {
+  .programming-page #programmingStudio .shieldio-commandbar .programming-utilitybar {flex-wrap:nowrap;}
+  .programming-page #programmingStudio .shieldio-commandbar .shieldio-menu-group {flex-wrap:nowrap;}
+  .programming-page #programmingStudio #workspaceCommandActions {flex-wrap:nowrap;}
+  .programming-page #programmingStudio #workspaceCommandActions .blockly-workspace-actions {flex-wrap:nowrap;}
+}
