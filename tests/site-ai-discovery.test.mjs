@@ -19,15 +19,15 @@ function jsonld(html) {
 
 test("úvod popisuje výukové využití RED věcně i bez JavaScriptu", () => {
   const lead = "Výuková deska s modulem kompatibilním s Arduino Nano, ultrazvukem, servem a OLED displejem. Pro školy, kroužky i domácí projekty.";
-  const blocks = i18n["home.simple.hero.blocks"].cs;
-  assert.match(blocks, /Scratche.*micro:bit/);
-  assert.ok(home.indexOf(blocks) > 0 && home.indexOf(blocks) < home.indexOf(lead));
+  const intro = i18n["home.hero.v101.lead"].cs;
+  assert.match(intro, /blokové programování.*elektronikou/);
+  assert.ok(home.indexOf(intro) > 0 && home.indexOf(intro) < home.indexOf(lead));
   assert.match(home, /class="btn btn-primary" href="\/instructions\/blokovy-editor\.html"/);
   assert.ok(home.includes(lead));
-  assert.equal(i18n["home.simple.hero.description"].cs, lead);
-  const status = i18n["home.simple.hero.status"].cs;
+  assert.equal(i18n["home.hero.v101.description"].cs, lead);
+  const status = i18n["home.hero.v101.status"].cs;
   assert.ok(home.includes(status));
-  assert.match(status, /RED V4.*beta testování/);
+  assert.match(status, /RED V4.*testujeme/);
   assert.match(status, /Zatím se neprodává\./);
   assert.ok(home.includes('href="/edu/pro-koho-je-shieldio/"'));
   assert.match(home, /name="description" content="[^"]*školy a kroužky/);

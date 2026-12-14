@@ -40,6 +40,10 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   }
   for(const match of html.matchAll(/id="([^"]+)"/g))elements.set(match[1],new Element(match[1]));
   const get=id=>{assert.ok(elements.has(id),'Missing HTML element '+id);return elements.get(id);};
+  // Match the actual HTML select default, not an empty mock value.
+  const boardMarkup=html.match(/<select id="boardSelect"[^>]*>\s*<option value="([^"]+)"/);
+  assert.ok(boardMarkup,"Board select must define a default option");
+  get('boardSelect').value=boardMarkup[1];
   get('blocksTab').attributes['aria-selected']='true';get('codeTab').attributes['aria-selected']='false';
   let portRequests=0,compilations=0,fetches=0,uploads=0;
   const editorModes=[],editorBoards=[];
@@ -536,6 +540,7 @@ console.log('Compact status: reconnect action and language switching passed.');
 // Only the first known OLED -> no OLED upload in one RED USB session adds the command.
 {
   const m=model({serial:true,flashSuccess:true});
+  assert.equal(m.get('boardSelect').value,'red');
   const plain="void setup(){} void loop(){}";
   m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
   await m.get("uploadBtn").listeners.click();

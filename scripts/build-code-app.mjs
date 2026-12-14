@@ -13,8 +13,9 @@ for(const p of ["instructions/blokovy-editor.html","moje-vytvory/index.html","fa
   const versionTag=/<span id="softwareVersion">[^<]*<\/span>/;
   if(!versionTag.test(page))throw Error("Missing editor version label");
   page=page.replace(versionTag,'<span id="softwareVersion">Shieldio Software '+version+'</span>');
-  if(process.env.SHIELDIO_STAGE==="1"){
+  // Every build, including Stable, has unique asset URLs. Avoid old HTML/JS mixtures.
   page=page.replace(/((?:src|href)="(?:\.\.\/|\/)?assets\/[^"?]+)(?:\?[^"]*)?"/g,(_,url)=>url+"?build="+sha+'"');
+  if(process.env.SHIELDIO_STAGE==="1"){
   page=page.replace('<span id="softwareVersion">','<span id="codeStageLabel" style="font-weight:700;color:var(--ink)">CodeStage · '+sha+'</span><span id="softwareVersion">');
   }
   await writeFile(p,page);

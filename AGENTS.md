@@ -19,7 +19,7 @@ Web je česky, s runtime přepínáním do angličtiny. Píše se česky, i comm
 
 - Před zahájením změn vždy načti aktuální `origin/main`; samostatná větev musí vycházet z aktuálního main. Před sloučením zkontroluj nové commity a integruj je bez přepsání ostatních změn.
 - Produkční web `shieldio.cz` smí nasazovat pouze workflow `deploy-main-worker.yml` z aktuálního `main`. Nevydávej starší lokální pracovní kopii ani PR preview za produkci. Nepoužívej force push nebo plošný rollback jako opravu jediné funkce.
-- GitHub Actions musí před nasazením úspěšně dokončit bezpečnostní, Arduino a prohlížečové testy. Workflow před uploadem ověří aktuální SHA main; po uploadu ověří SHA, živé soubory editoru a vytvoření, načtení a zrušení syntetického sdíleného projektu.
+- GitHub Actions musí před nasazením dokončit bezpečnostní kontroly a testy příslušné aplikace. Web používá `test-web.yml` + `deploy-main-worker.yml`. Code řídí `deploy-platform-apps.yml`: volá bezpečnost a `test-arduino.yml`, poté na release větvi `deploy-code-stage.yml`, na main `deploy-code-release.yml`. Web nesmí spouštět nasazení Code ani vyžadovat totožný SHA jeho produkce. Sdílené routování, bezpečnost a datové kontrakty se testují v obou. Code release vyžaduje zelený živý CodeStage se stejným stromem, schválený merge a ověření skutečné produkce.
 - V Cloudflare dashboardu musí být pro Worker `shieldio-web` vypnuté paralelní automatické produkční nasazování z Git integrace, pokud nasazuje GitHub Actions. Ostatní Workery neměň. Toto je samostatné nastavení mimo GitHub repozitář a musí se ověřit v dashboardu.
 - Před ohlášením hotového nasazení ověř konkrétní commit v CI a živou produkci, ne jen úspěšné vytvoření PR. Pokud něco selže, uveď to a neobcházej regresní testy.
 
@@ -163,6 +163,8 @@ které tvrdily víc, než je pravda. Než napíšeš jakékoli tvrzení, ověř 
 - Tón: věcný, konkrétní, bez marketingového nafukování. Čísla a fakta místo přídavných jmen.
 
 ## Git
+
+- Vydání Code: nikdy neslučovat kandidáta do main před úspěchem úplné CI a skutečného živého CodeStage pro stejný SHA. Zelená dílčí validace ani samotný údaj o verzi nestačí. Při blokované publikaci zkontrolovat živý build, nikoli odvozovat vydanou verzi z main. Každou reprodukovanou chybu pokrýt regresním testem skutečného výsledku. Po schválení vydání použít merge commit se stejným stromem jako ověřený kandidát.
 
 - Každá změna Shieldio Software musí mít novou verzi SemVer, konzistentní v editoru, build metadatech (`scripts/build-code-app.mjs`) a `CHANGELOG.md`. Opravy zvyšují patch, nové zpětně kompatibilní funkce minor a nekompatibilní změny major. Verzi ověř při nasazení; samotný commit není důkaz produkčního vydání.
 

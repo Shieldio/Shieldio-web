@@ -1,5 +1,18 @@
 # Shieldio Software
 
+### 1.0.5 — dokončení produkčního vydání
+- Opraven protichůdný test výstupního spojení startovacího bloku. Diagnostika neúspěšného porovnání celého grafu Blockly vyčerpávala paměť a ukončovala CI. Test nyní ověřuje přítomnost spojení pro každý typ bloku.
+- Jeden Code workflow provádí úplné funkční a bezpečnostní kontroly před CodeStage i produkcí. Odstraněny souběžné kopie testů a dílčí validační job; Web si zachovává vlastní vydávání.
+
+### 1.0.5 — oprava před prvním úspěšným vydáním (nový build)
+- Test OLED nyní vychází ze skutečné výchozí hodnoty výběru desky RED v HTML; fyzicky ověřený algoritmus zůstává beze změny.
+- Kontextová schránka udržuje vlastní serializovaný stav bloku nezávisle na interní schránce Blockly; test skutečně ověřuje vložení samostatného bloku i celé větve.
+- CodeStage provádí UI a browser regresi ještě před nasazením. Produkční brána kontroluje živé číslo verze, ne pouze předchozí commit, a při změně editoru požaduje totožný ověřený beta build. Všechny buildy mají unikátní klíče assetů.
+- Finální číslo 1.0.5 zatím nebylo úspěšně publikováno; nový build identifikuje SHA. Produkční oprava vyžaduje zelené CI a CodeStage před merge.
+
+### 1.0.5 — synchronizace kontextových akcí
+- Kontextová nabídka Blockly dokončuje operace asynchronně. Kopírování a vložení nyní oznamují dokončení přes status; regresní test čeká na skutečnou akci a ověřuje hodnotu i navazující blok. Převzat nejnovější main bez ztráty změn homepage.
+
 ## Homepage 1.0.1 — 14. 12. 2026 (samostatná revize webu)
 - Nová hero sekce s důrazem na tvorbu, jasným vstupem do editoru a projektů a samostatným odkazem pro učitele.
 - Jeden responzivní prvek s existujícími produktovými fotografiemi, kompaktní mobilní rozložení, česká i anglická lokalizace, transparentní stav RED V4.

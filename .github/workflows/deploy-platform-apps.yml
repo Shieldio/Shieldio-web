@@ -1,19 +1,126 @@
 name: Nasadit Shieldio Code
 on:
-  pull_request:
+  push:
+    branches: [main, release/1.0.5-scheduler-fullscreen]
     paths:
-      - 'assets/**'
-      - 'instructions/**'
-      - 'start/**'
-      - 'projekty/**'
-      - 'pro-ucitele/**'
+      - 'instructions/blokovy-editor.html'
       - 'moje-vytvory/**'
       - 'arduino-online-editor/**'
-      - 'workers/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'wrangler.code.jsonc'
+      - 'assets/js/arduino-*.mjs'
+      - 'assets/js/avr-compiler.mjs'
+      - 'assets/js/blockly*.js'
+      - 'assets/js/shieldio-blocks.js'
+      - 'assets/js/red-oled-transition.mjs'
+      - 'assets/js/block-project-validation.js'
+      - 'assets/js/project-shar*.mjs'
+      - 'assets/js/creative-*'
+      - 'assets/js/guided-lessons.mjs'
+      - 'assets/js/project-assembly.js'
+      - 'assets/js/shieldio-analytics*'
+      - 'assets/css/arduino-programming.css'
+      - 'assets/css/creative.css'
+      - 'assets/arduino/**'
+      - 'assets/code/**'
+      - 'assets/data/software-version.json'
+      - 'tests/arduino-*'
+      - 'tests/block-project-validation.test.mjs'
+      - 'tests/oled-wrap.test.mjs'
+      - 'tests/project-sharing.test.mjs'
+      - 'tests/project-assembly.test.mjs'
+      - 'tests/site-creative-model.test.mjs'
+      - 'workers/code-*.mjs'
+      - 'workers/project-shares.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'workers/avr-toolchain*.mjs'
+      - 'wrangler.code*.jsonc'
+      - 'scripts/build-code-app.mjs'
+      - 'scripts/prepare-avr-toolchain.mjs'
+      - 'scripts/verify-live-editor.mjs'
+      - 'scripts/verify-code-stage-live.cjs'
+      - '.github/workflows/test-arduino.yml'
+      - '.github/workflows/deploy-code-stage.yml'
+      - '.github/workflows/deploy-code-release.yml'
       - '.github/workflows/deploy-platform-apps.yml'
+      - 'assets/css/style.css'
+      - 'assets/js/lang.js'
+      - 'assets/js/theme.js'
+      - 'assets/js/navbar.js'
+      - 'assets/js/platform-routes.mjs'
+      - 'assets/js/seo-routes.mjs'
+      - 'assets/data/i18n.json'
+      - 'workers/main-web.mjs'
+      - 'workers/platform-dispatch.mjs'
+      - 'workers/seo-paths.generated.mjs'
+      - 'wrangler.jsonc'
+      - 'tests/platform-split.test.mjs'
+      - 'tests/security-baseline.test.mjs'
+      - 'tests/editor-analytics.test.mjs'
+      - 'tests/release-isolation.test.mjs'
+      - 'scripts/generate-script-policy.mjs'
+      - 'scripts/generate-seo.mjs'
+      - 'scripts/verify-platform.mjs'
+      - 'security/**'
+      - '.github/workflows/security.yml'
+  pull_request:
+    paths:
+      - 'instructions/blokovy-editor.html'
+      - 'moje-vytvory/**'
+      - 'arduino-online-editor/**'
+      - 'assets/js/arduino-*.mjs'
+      - 'assets/js/avr-compiler.mjs'
+      - 'assets/js/blockly*.js'
+      - 'assets/js/shieldio-blocks.js'
+      - 'assets/js/red-oled-transition.mjs'
+      - 'assets/js/block-project-validation.js'
+      - 'assets/js/project-shar*.mjs'
+      - 'assets/js/creative-*'
+      - 'assets/js/guided-lessons.mjs'
+      - 'assets/js/project-assembly.js'
+      - 'assets/js/shieldio-analytics*'
+      - 'assets/css/arduino-programming.css'
+      - 'assets/css/creative.css'
+      - 'assets/arduino/**'
+      - 'assets/code/**'
+      - 'assets/data/software-version.json'
+      - 'tests/arduino-*'
+      - 'tests/block-project-validation.test.mjs'
+      - 'tests/oled-wrap.test.mjs'
+      - 'tests/project-sharing.test.mjs'
+      - 'tests/project-assembly.test.mjs'
+      - 'tests/site-creative-model.test.mjs'
+      - 'workers/code-*.mjs'
+      - 'workers/project-shares.mjs'
+      - 'workers/editor-analytics.mjs'
+      - 'workers/avr-toolchain*.mjs'
+      - 'wrangler.code*.jsonc'
+      - 'scripts/build-code-app.mjs'
+      - 'scripts/prepare-avr-toolchain.mjs'
+      - 'scripts/verify-live-editor.mjs'
+      - 'scripts/verify-code-stage-live.cjs'
+      - '.github/workflows/test-arduino.yml'
+      - '.github/workflows/deploy-code-stage.yml'
+      - '.github/workflows/deploy-code-release.yml'
+      - '.github/workflows/deploy-platform-apps.yml'
+      - 'assets/css/style.css'
+      - 'assets/js/lang.js'
+      - 'assets/js/theme.js'
+      - 'assets/js/navbar.js'
+      - 'assets/js/platform-routes.mjs'
+      - 'assets/js/seo-routes.mjs'
+      - 'assets/data/i18n.json'
+      - 'workers/main-web.mjs'
+      - 'workers/platform-dispatch.mjs'
+      - 'workers/seo-paths.generated.mjs'
+      - 'wrangler.jsonc'
+      - 'tests/platform-split.test.mjs'
+      - 'tests/security-baseline.test.mjs'
+      - 'tests/editor-analytics.test.mjs'
+      - 'tests/release-isolation.test.mjs'
+      - 'scripts/generate-script-policy.mjs'
+      - 'scripts/generate-seo.mjs'
+      - 'scripts/verify-platform.mjs'
+      - 'security/**'
+      - '.github/workflows/security.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,19 +130,15 @@ jobs:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/security.yml
   editor_tests:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.head_ref != 'release/1.0.5-scheduler-fullscreen'
     uses: ./.github/workflows/test-arduino.yml
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22'
-      - run: node --test tests/platform-split.test.mjs
-      - run: node --check workers/code-web.mjs && node --check assets/js/creative-editor.mjs
+  stage:
+    needs: [security, editor_tests]
+    if: github.ref == 'refs/heads/release/1.0.5-scheduler-fullscreen' && github.event_name == 'push'
+    uses: ./.github/workflows/deploy-code-stage.yml
+    secrets: inherit
   deploy:
-    needs: [security, editor_tests, validate]
+    needs: [security, editor_tests]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     uses: ./.github/workflows/deploy-code-release.yml
     secrets: inherit
