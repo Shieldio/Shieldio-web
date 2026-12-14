@@ -31,7 +31,6 @@ const bundledAssets = new URL("../arduino/avr-toolchain-0-2-0/", import.meta.url
 const cdnAssets = new URL("https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/");
 const integrityUrl = new URL("../arduino/avr-integrity-0-2-0.json", import.meta.url);
 let assetsBase = bundledAssets;
-let useVerifiedCdn = false;
 let integrityPromise;
 
 /** Override the toolchain path, e.g. for offline compilation tests. */
@@ -40,7 +39,6 @@ export function setAssetsBase(base) {
   const next = new URL(base, fallback);
   if (next.href === assetsBase.href) return;
   assetsBase = next;
-  useVerifiedCdn = false;
   assetCache.clear();
   modules.clear();
 }
@@ -55,10 +53,33 @@ function remember(cache, key, load) {
   return cache.get(key);
 }
 
-async function responseFor(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Cannot load AVR asset: ${response.status}`);
-  return response;
+// Bound network bursts and retry transient transport errors. A single
+// unavailable asset must not redirect every other asset to the CDN.
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function responseFor(url, options) {
+  let failure;
+  for(let attempt=0;attempt<3;attempt++){
+    try {
+      const response=await fetch(url,options);
+      if(response.ok)return response;
+      failure=new Error(`HTTP ${response.status} for ${url}`);
+      if(response.status!==429 && response.status<500)throw Object.assign(failure,{permanent:true});
+    } catch(error) {
+      if(error.permanent)throw error;
+      failure=new Error(`Cannot load AVR asset ${url}: ${error.message||error}`);
+    }
+    if(attempt<2)await sleep(200*(attempt+1));
+  }
+  throw failure;
+}
+async function boundedMap(items, fn, concurrency=8) {
+  let cursor=0;
+  await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{
+    while(cursor<items.length){
+      const index=cursor++;
+      await fn(items[index]);
+    }
+  }));
 }
 
 async function verifiedBytes(path) {
@@ -70,8 +91,7 @@ async function verifiedBytes(path) {
   }
   const integrity = await integrityPromise;
   if (!Object.hasOwn(integrity, path)) throw new Error("AVR asset missing from integrity manifest");
-  const response = await fetch(new URL(path, cdnAssets), { redirect: "error" });
-  if (!response.ok) throw new Error(`Cannot load verified AVR asset: ${response.status}`);
+  const response = await responseFor(new URL(path, cdnAssets), { redirect: "error" });
   const bytes = await response.arrayBuffer();
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
@@ -80,16 +100,12 @@ async function verifiedBytes(path) {
 }
 
 async function fetchResource(path) {
-  if (!useVerifiedCdn) {
-    try { return await (await responseFor(new URL(path, assetsBase))).arrayBuffer(); }
-    catch (error) {
-      if (assetsBase !== bundledAssets) throw error;
-      const bytes = await verifiedBytes(path);
-      useVerifiedCdn = true;
-      return bytes;
-    }
+  try { return await (await responseFor(new URL(path, assetsBase))).arrayBuffer(); }
+  catch (error) {
+    if (assetsBase !== bundledAssets) throw error;
+    try { return await verifiedBytes(path); }
+    catch (fallback) { throw new Error(`AVR_ASSET_LOAD: ${path}; local: ${error.message}; verified CDN: ${fallback.message}`); }
   }
-  return verifiedBytes(path);
 }
 
 async function fetchBytes(path) {
@@ -99,19 +115,18 @@ async function fetchBytes(path) {
 async function loadFactory(toolName) {
   return remember(modules, toolName, async () => {
     const path = `tools/${toolName}.mjs`;
-    if (!useVerifiedCdn) {
-      try { return (await import(new URL(path, assetsBase).href)).default; }
-      catch (error) {
-        if (assetsBase !== bundledAssets) throw error;
-      }
+    try { return (await import(new URL(path, assetsBase).href)).default; }
+    catch (error) {
+      if (assetsBase !== bundledAssets) throw error;
+      let url;
+      try {
+        const bytes=await verifiedBytes(path);
+        url=URL.createObjectURL(new Blob([bytes],{type:"text/javascript"}));
+        return (await import(url)).default;
+      } catch(fallback) {
+        throw new Error(`AVR_ASSET_LOAD: ${path}; local: ${error.message}; verified CDN: ${fallback.message}`);
+      } finally { if(url)URL.revokeObjectURL(url); }
     }
-    const bytes = await verifiedBytes(path);
-    const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
-    try {
-      const factory = (await import(url)).default;
-      useVerifiedCdn = true;
-      return factory;
-    } finally { URL.revokeObjectURL(url); }
   });
 }
 
@@ -221,13 +236,13 @@ function describeError(error) {
 
 async function loadHeaders(fs, manifest, timings, target) {
   const start = performance.now();
-  await Promise.all(manifest.headerFiles.map(async (virtualPath) => {
+  await boundedMap(manifest.headerFiles, async (virtualPath) => {
     let bytes = await fetchBytes(`/fs${virtualPath}`);
     if (virtualPath === "/arduino/variant/pins_arduino.h" && target.analogInputs === 8) {
       bytes = new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/(#define NUM_ANALOG_INPUTS\s+)6/, "$18"));
     }
     writeFile(fs, virtualPath, bytes);
-  }));
+  });
   timings.headersFsMs = performance.now() - start;
 }
 
@@ -255,13 +270,13 @@ async function loadLinkInputs(fs, manifest, objectPaths, firmwareObject, timings
   customObjects.forEach(object => writeFile(fs, object.path, object.bytes));
   writeFile(fs, "/ldscripts/avr5.xn", await fetchBytes("/ldscripts/avr5.xn"));
 
-  await Promise.all(objectPaths.map(async (virtualPath) => {
+  await boundedMap(objectPaths, async (virtualPath) => {
     writeFile(fs, virtualPath, await fetchBytes(virtualPath));
-  }));
+  });
 
-  await Promise.all(manifest.libs.map(async (virtualPath) => {
+  await boundedMap(manifest.libs, async (virtualPath) => {
     writeFile(fs, virtualPath, await fetchBytes(virtualPath));
-  }));
+  });
 
   timings.linkInputsFsMs = performance.now() - start;
 }

@@ -21,6 +21,10 @@
       {
         "name": "PROJECT_SHARES",
         "class_name": "ProjectShareStore"
+      },
+      {
+        "name": "EDITOR_ANALYTICS",
+        "class_name": "EditorAnalyticsStore"
       }
     ]
   },
@@ -29,6 +33,12 @@
       "tag": "stage-shares-v1",
       "new_sqlite_classes": [
         "ProjectShareStore"
+      ]
+    },
+    {
+      "tag": "stage-reports-v2",
+      "new_sqlite_classes": [
+        "EditorAnalyticsStore"
       ]
     }
   ],
@@ -40,6 +50,17 @@
         "limit": 60,
         "period": 60
       }
+    },
+    {
+      "name": "EDITOR_REPORT_LIMIT",
+      "namespace_id": "711257",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
     }
-  ]
+  ],
+  "vars": {
+    "EDITOR_ANALYTICS_STAGE": "true"
+  }
 }

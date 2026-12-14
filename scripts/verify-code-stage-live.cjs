@@ -14,6 +14,22 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
   const page=await browser.newPage({viewport:{width:1366,height:768}});
   await page.addInitScript(()=>{localStorage.setItem("shieldio-analytics-choice-v1","off");localStorage.setItem("shieldio-lang","cs");});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  page.on("requestfailed",r=>{if(r.url().includes("/avr-toolchain-")||r.url().includes("avr-gcc-wasm"))console.error("AVR request failed",r.url(),r.failure());});
+  page.on("response",r=>{if(r.status()>=400 && r.url().includes("/avr-toolchain-"))console.error("AVR HTTP error",r.status(),r.url());});
+  async function compileReal(label){
+    const result=await page.evaluate(()=>new Promise((resolve,reject)=>{
+      const w=new Worker("/assets/js/arduino-compiler-worker.mjs?verify="+Date.now(),{type:"module"});
+      const timeout=setTimeout(()=>{w.terminate();reject(Error("Real compiler timed out"));},115000);
+      const finish=(data)=>{clearTimeout(timeout);w.terminate();resolve(data);};
+      w.onmessage=e=>finish(e.data);w.onerror=e=>finish({error:e.message||"Worker failed"});
+      w.postMessage({source:window.SHIELDIO_EDITOR.getCode(),board:"nano",libraries:[]});
+    }));
+    assert.ok(!result.error,label+": "+result.error+" "+(result.details||""));
+    assert.ok(result.result?.fitsTarget,label+" fits Nano");
+    assert.match(result.result.hex,/^:/);
+    assert.ok(result.result.flashBytes>0);
+    console.log("Real compile",label,result.result.flashBytes,result.result.ramBytes);
+  }
   await page.goto(base+"/instructions/blokovy-editor.html?verify="+sha);
   assert.equal(new URL(page.url()).origin,base,"must remain on CodeStage");
   await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode(),{},{timeout:30000});
@@ -29,6 +45,7 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
     const digest=b=>crypto.createHash("sha256").update(b).digest("hex");
     assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(local),"live JS must match deployed commit: "+file);
   }
+  await compileReal("starter");
   await page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace();
     Blockly.serialization.blocks.append({type:"shieldio_loop",inputs:{LOOP:{block:{type:"shieldio_wait_seconds"}}}},ws);
@@ -66,6 +83,10 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
   const source=await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode());
   assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
   assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
+  await compileReal("two startup hats and independent LED cycles");
+  // A report goes only to the isolated beta namespace.
+  const report=await page.request.post(base+"/api/editor-feedback/reports",{headers:{Origin:base},data:{id:crypto.randomUUID(),category:"compile",description:"Automaticky test beta hlaseni kompilatoru.",diagnostic:null,website:""}});
+  assert.equal(report.status(),204,"stage report accepted");
   // A real test share must remain within the isolated CodeStage origin.
   await page.locator("#shareProjectBtn").click();
   await page.locator("#createShareBtn").click();

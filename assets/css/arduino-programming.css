@@ -1078,3 +1078,9 @@
 .programming-page #programmingStudio .programming-compatibility:not([hidden]){padding:5px 8px;gap:4px 10px;border-left:3px solid #d97706;}
 .programming-page #programmingStudio .programming-browser-help summary{font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
 .programming-page #programmingStudio .programming-browser-help p a{font-weight:650;text-decoration:underline;}
+
+/* rc.7: auxiliary commands are a horizontal group, not a narrow stacked grid. */
+.programming-page #programmingStudio .shieldio-commandbar .programming-aux-actions{display:flex;flex-flow:row wrap;max-width:none;min-width:0;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-editor-tools{flex:1 1 auto;min-width:0;justify-content:center;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-aux-button{white-space:nowrap;min-height:28px;padding:3px 7px;font-size:12px;}
+@media (min-width:1200px){.programming-page #programmingStudio .shieldio-commandbar .programming-aux-actions{flex-wrap:nowrap;}}

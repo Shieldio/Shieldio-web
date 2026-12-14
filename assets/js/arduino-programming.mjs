@@ -79,7 +79,7 @@ const messages = {
   errorGenerated: ["V blocích je chyba. Oprav ji podle zprávy pod výběrem součástky.", "There is a block error. Follow the message below the component selector."],
   codeChanged: ["Program se mezitím změnil. Spusť ho znovu.", "The program changed in the meantime. Run it again."],
   compileTimeout: ["Příprava trvá příliš dlouho. Zkontroluj internet a zkus to znovu.", "Preparation took too long. Check your internet connection and try again."],
-  loadFailure: ["Kompilátor se nepodařilo načíst. Zkontroluj internet a povolení cdn.jsdelivr.net ve školní síti.", "Could not load the compiler. Check your connection and school access to cdn.jsdelivr.net."],
+  loadFailure: ["Kompilátor se nepodařilo načíst. Zkus znovu; technické podrobnosti pomohou zjistit, který soubor chybí.", "Could not load the compiler. Retry; technical details help identify the missing asset."],
   FLASH_OVERFLOW: ["Program se nevejde do paměti vybrané desky. Zkrať ho.", "The program exceeds the selected board’s application memory. Reduce its size."],
   RAM_OVERFLOW: ["Programu a OLED displeji nestačí RAM desky. Zmenši pole, texty nebo počet proměnných.", "The program and OLED buffer exceed the board's RAM. Reduce arrays, strings or variables."],
   BOOTLOADER_SYNC: ["Deska neodpovídá. Zkus druhý bootloader, zkontroluj datový USB kabel a zavři sériový monitor v Arduino IDE.", "The board did not respond. Try the other bootloader, check the USB data cable and close Arduino IDE's Serial Monitor."],
@@ -760,7 +760,7 @@ function goToDiagnostic(diagnostic) {
 }
 function renderCompilerErrors() {
   const panel=$("compilerErrors");
-  panel.hidden=!failedBuild;
+  panel.hidden=!failedBuild || (failedBuild.key==="loadFailure" && !failedBuild.diagnostics.length);
   if (!failedBuild) return;
   const lang=document.documentElement.lang==="en"?"en":"cs";
   $("compilerErrorHeading").textContent=t("errorsTitle");
@@ -850,7 +850,7 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
 function compileInWorker(text, signal) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error("CANCELLED")); return; }
-    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=20261206-oled-timeout", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.5-rc7", import.meta.url), { type: "module" });
     const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
     const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
     const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 120000);
@@ -893,7 +893,7 @@ function showError(error, stage) {
   if (stage === "compile") clearMemory();
   const log=[error.message,error.details].filter(Boolean).join("\n");
   const diagnostics=parseCompilerDiagnostics(log,lastCompile?.source||source());
-  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : diagnostics.length ? "compileError" : "failure");
+  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : stage==="compile" && /AVR_ASSET_LOAD|Failed to fetch|Cannot load AVR asset|HTTP \d+ for .*avr-toolchain|NetworkError|Load failed/i.test(log) ? "loadFailure" : diagnostics.length ? "compileError" : "failure");
   failedBuild=key==="cancelled" || stage!=="compile" ? null : {source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
   status(key, key !== "cancelled");
   const details = error.details || (messages[error.message] ? "" : (error.message || String(error)));

@@ -1,4 +1,4 @@
-import { buildFirmware, SENSOR } from "./avr-compiler.mjs?v=20261204-verified";
+import { buildFirmware, SENSOR } from "./avr-compiler.mjs?v=1.0.5-rc7";
 import { validateLibraries, resolveLibraries } from "./arduino-libraries.mjs";
 
 self.onmessage = async ({ data }) => {

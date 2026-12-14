@@ -1,5 +1,12 @@
 # Shieldio Software
 
+## 1.0.5-rc.7 — odolnější kompilace a diagnostika (kandidát)
+- Souběžné načítání hlaviček a objektů omezeno na osm souborů, krátké opakování přechodných síťových selhání, ověřený CDN fallback jen pro konkrétní nedostupný soubor a detail jeho cesty při selhání.
+- Pinned AVR toolchain v betě využívá immutable cache. Nové cache klíče pro worker a kompilátor.
+- Skutečný live test kompilace do HEX (výchozí projekt a dvě nezávislé větve), nikoli pouze generování C++.
+- Srozumitelnější síťová chyba bez duplicitního velkého panelu, horizontální sériové nástroje, izolovaný příjem beta hlášení. Prohlížení beta hlášení v control centru zatím není nasazeno.
+- Přesná příčina původní chyby Failed to fetch z uživatelského prohlížeče není prokázána; nutný živý a fyzický test. Stable se nemění.
+
 ## 1.0.5-rc.6 — zpětná vazba z beta testu (nevydáno)
 - Editovatelné číselné a textové vstupy v nabídce bloků vedle existujících dropdownů; test opakovaného vložení změněné hodnoty.
 - Samostatné úložiště sdílení CodeStage, vlastní odkazy a test vytvoření, načtení a zrušení odkazu bez produkčních dat.

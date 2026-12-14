@@ -155,6 +155,7 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
   const { pathname } = url;
   if (pathname !== CONTROL.slice(0, -1) && !pathname.startsWith(CONTROL) && !pathname.startsWith(INGEST)) return null;
   const dataset = (url.hostname === HOST || (pathname.startsWith(INGEST) && url.hostname === "code.shieldio.cz")) && url.protocol === "https:" ? "production" :
+    env.EDITOR_ANALYTICS_STAGE === "true" && url.hostname==="test.code.shieldio.cz" && url.protocol==="https:" && pathname===INGEST+"reports" ? "stage" :
     env.EDITOR_ANALYTICS_TEST === "true" && ["localhost", "127.0.0.1"].includes(url.hostname) ? "test" : null;
   if (!dataset) return respond(null, 404);
   const admin = !pathname.startsWith(INGEST);
