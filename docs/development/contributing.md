@@ -22,12 +22,19 @@ node tests/arduino-programming-ui.test.mjs
 node --test tests/arduino-flasher.test.mjs
 ```
 
-Pro test průchodů návody nainstaluj jsdom mimo repozitář a předej cestu testu:
+Testovací závislosti instaluj ze zamčeného souboru repozitáře:
 
 ```bash
-npm install --prefix /tmp/shieldio-test-deps --ignore-scripts --no-audit --no-fund --no-save jsdom@27.4.0
-JSDOM_TEST_PACKAGE=/tmp/shieldio-test-deps/node_modules/jsdom node tests/site-journeys.test.mjs
+npm ci --prefix security --ignore-scripts --no-audit --no-fund
+JSDOM_TEST_PACKAGE="$PWD/security/node_modules/jsdom" node tests/site-journeys.test.mjs
+BLOCKLY_TEST_DIR="$PWD/security/node_modules/blockly" XMLDOM_TEST_PACKAGE="$PWD/security/node_modules/@xmldom/xmldom/lib/index.js" BLOCKLY_FIXTURES=/tmp/shieldio-block-fixtures.json node tests/arduino-blocks.test.mjs
+BLOCKLY_FIXTURES=/tmp/shieldio-block-fixtures.json node tests/arduino-distance.test.mjs
+node --test tests/code-stage-verification.test.cjs tests/release-isolation.test.mjs
 ```
+
+Začni testem upravené funkce; úplné sady následně provede CI. Generátory SEO a čitelných návodů mění lokální HTML a vytvářejí obrázky. Před commitem odděl jejich výstupy od zamýšlené změny a zkontroluj `git status`.
+
+[Postup větví, PR, CodeStage a vydání](release-isolation.md) určuje, kdy lze změnu sloučit a jak ověřit produkci. Pro Code používej interní větev `release/<téma>`; workflow už není vázané na číslo konkrétního vydání.
 
 Úplnou přípravu Blockly a skutečného AVR překladače uvádí [test-arduino.yml](../../.github/workflows/test-arduino.yml); simulační aplikace má vlastní testy. V částečné pracovní kopii nejprve zajisti soubory potřebné pro příslušný test. Tyto příkazy samy nic nenasazují.
 
