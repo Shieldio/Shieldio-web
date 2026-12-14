@@ -332,25 +332,43 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const state={type:'shieldio_setup',next:{block:{type:'shieldio_wait_seconds',inputs:{SECONDS:{shadow:{type:'math_number',fields:{NUM:7.25}}}},next:{block:{type:'shieldio_led'}}}}};
     const root=Blockly.serialization.blocks.append(state,ws);
     root.moveBy(90,80);
-    const block=root.getNextBlock(),r=block.getSvgRoot().getBoundingClientRect();
+    const block=root.getNextBlock();
     if(Number(block.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))!==7.25)throw Error("Invalid source copy fixture");
-    const surface=document.getElementById('blocklyDiv').getBoundingClientRect();
-    return {x:r.left+12,y:r.top+r.height/2,px:surface.left+surface.width*.7,py:surface.top+surface.height*.65};
+    return {id:block.id,rootId:root.id};
   });
-  await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
+  const sourcePoint=()=>page.evaluate(id=>{
+    const block=Blockly.getMainWorkspace().getBlockById(id);
+    const path=block.pathObject.svgPath,r=path.getBoundingClientRect();
+    for(const dy of [.5,.35,.65])for(const dx of [.12,.2,.3,.45,.6]){
+      const x=r.left+r.width*dx,y=r.top+r.height*dy,hit=document.elementFromPoint(x,y);
+      if(hit?.closest('[data-id]')?.getAttribute('data-id')===id)return {x,y};
+    }
+    throw Error("Source block not directly hit-testable: "+id+" "+JSON.stringify(r.toJSON()));
+  },copyFixture.id);
+  const pastePoint=()=>page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace(),r=document.getElementById('blocklyDiv').getBoundingClientRect();
+    for(const dy of [.65,.45,.75,.3])for(const dx of [.75,.6,.85,.5]){
+      const x=r.left+r.width*dx,y=r.top+r.height*dy,hit=document.elementFromPoint(x,y);
+      if(hit && !hit.closest('[data-id],.blocklyToolboxDiv,.blocklyFlyout,.blocklyScrollbarHandle,.blocklyTrash') && ws.getParentSvg().contains(hit))return {x,y};
+    }
+    throw Error("No empty workspace paste point");
+  });
+  const clickSource=async()=>{const p=await sourcePoint();await page.mouse.click(p.x,p.y,{button:'right'});};
+  const clickPastePoint=async()=>{const p=await pastePoint();await page.mouse.click(p.x,p.y,{button:'right'});};
+  await clickSource();
   await page.getByText('Kopírovat blok',{exact:true}).click();
   // Blockly dispatches menu callbacks after requestAnimationFrame + setTimeout.
   // Wait for the operation itself before opening a second context menu.
   await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Blok zkopírován.');
-  await page.mouse.click(copyFixture.px,copyFixture.py,{button:'right'});
+  await clickPastePoint();
   await page.getByText('Vložit bloky',{exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Bloky vloženy.');
   const pasted=await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_wait_seconds').map(b=>({next:b.getNextBlock()?.type||null,value:Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))})));
-  assert.ok(pasted.some(b=>b.next===null&&b.value===7.25),JSON.stringify({pasted,errors}));
-  await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
+  assert.ok(pasted.some(b=>b.next===null&&b.value===7.25),JSON.stringify({pasted,errors,all:await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).map(b=>({id:b.id,type:b.type,parent:b.getParent()?.id||null})))}));
+  await clickSource();
   await page.getByText('Kopírovat bloky',{exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Sestava zkopírována.');
-  await page.mouse.click(copyFixture.px,copyFixture.py-60,{button:'right'});
+  await clickPastePoint();
   await page.getByText('Vložit bloky',{exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Bloky vloženy.');
   const stack=await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_wait_seconds').map(b=>({next:b.getNextBlock()?.type||null,value:Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))})));
