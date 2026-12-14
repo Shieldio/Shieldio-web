@@ -17,7 +17,7 @@
   const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const invalid = detail => { throw new Error("Neplatný blokový projekt: " + detail); };
 
-  function validateProject(state, isKnownBlockType) {
+  function validateProject(state, isKnownBlockType, {localDraft = false} = {}) {
     if (!isObject(state)) invalid("očekává se objekt JSON.");
     // Early saved projects used the wrapper without a format tag.
     const wrapped = state.format === "shieldio-blocks-v1" || (!("format" in state) && isObject(state.workspace));
@@ -55,7 +55,7 @@
     if (!topBlocks.length || topBlocks.length > LIMITS.blocks) invalid("neplatný počet bloků.");
     const setups = topBlocks.filter(block => block?.type === "shieldio_setup");
     const loops = topBlocks.filter(block => block?.type === "shieldio_loop");
-    if (setups.length !== 1 || loops.length !== 1) invalid("je potřeba jeden blok Při spuštění a jeden Opakuj stále.");
+    if (localDraft ? (!setups.length || !loops.length) : (setups.length !== 1 || loops.length !== 1)) invalid("je potřeba jeden blok Při spuštění a jeden Opakuj stále.");
 
     let blockCount = 0;
     const remaining = [...topBlocks];

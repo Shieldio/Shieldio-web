@@ -88,3 +88,12 @@ test("accepts a 652-block project including shadows, while retaining safety limi
   for(let i=0;i<3;i++) oversized.blocks.blocks.push(...structuredClone(extra));
   assert.throws(()=>validate(oversized),/příliš mnoho bloků/);
 });
+
+test("local drafts preserve duplicate entry points without weakening import validation", () => {
+  const project = fresh();
+  project.blocks.blocks.push({type:"shieldio_loop", inputs:{LOOP:{block:{type:"shieldio_wait"}}}});
+  assert.equal(validateProject(project, type => allowed.has(type), {localDraft:true}).workspace, project);
+  assert.throws(() => validate(project), /Při spuštění a jeden Opakuj stále/);
+  project.blocks.blocks.push({type:"arbitrary_js"});
+  assert.throws(() => validateProject(project, type => allowed.has(type), {localDraft:true}), /neznámý nebo nepodporovaný blok/);
+});

@@ -715,19 +715,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
-    const generator = window.SHIELDIO_ARDUINO_GENERATOR;
-    const loose = workspace.getTopBlocks(false).filter(b => !["shieldio_setup","shieldio_loop"].includes(b.type) && !generator.isProcedureDefinition(b) && b.isDeletable());
-    const count = loose.reduce((sum,b)=>sum+b.getDescendants(false).filter(x=>!x.isShadow()).length,0);
-    if (!count) {workspace.cleanUp();fitWholeProgram();return;}
-    const message = L("Odstranit "+count+" nezařazených bloků? Připojený program a definice funkcí zůstanou. Změnu lze vrátit pomocí Ctrl/Cmd+Z.","Remove "+count+" disconnected blocks? Connected code and function definitions are kept. Undo with Ctrl/Cmd+Z.");
-    const clean = () => {
-      Blockly.Events.setGroup(true);
-      try {loose.forEach(b=>b.dispose(false));workspace.cleanUp();}
-      finally {Blockly.Events.setGroup(false);}
-      fitWholeProgram();
-    };
-    if (window.SHIELDIO_CONFIRM_EDITOR) window.SHIELDIO_CONFIRM_EDITOR(message,L("Uklidit pracovní plochu","Clean up workspace"),L("Odstranit nezařazené bloky","Remove disconnected blocks"),clean);
-    else if (window.confirm(message)) clean();
+    Blockly.Events.setGroup(true);
+    try { workspace.cleanUp(); }
+    finally { Blockly.Events.setGroup(false); }
+    fitWholeProgram();
   });
   new ResizeObserver(() => {
     Blockly.svgResize(workspace);
@@ -743,9 +734,9 @@ document.addEventListener("DOMContentLoaded", () => {
     (type === "shieldio_setup" || type === "shieldio_loop" ||
       typeof window.SHIELDIO_ARDUINO_GENERATOR?.forBlock?.[type] === "function")
   );
-  function checkedProject(state) {
+  function checkedProject(state, localDraft = false) {
     if (!validator) throw new Error("Kontrola projektu není dostupná. Obnov stránku.");
-    const checked = validator.validateProject(state, knownBlock);
+    const checked = validator.validateProject(state, knownBlock, {localDraft});
     upgradeDisplayBlocks(checked.workspace);
     return checked;
   }
@@ -757,7 +748,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const stored = localStorage.getItem(workspaceStorageKey);
       if (stored && stored.length <= validator?.LIMITS.bytes) {
         const saved = JSON.parse(stored);
-        const checked = checkedProject(saved);
+        const checked = checkedProject(saved, true);
         workspace.clear();Blockly.serialization.workspaces.load(checked.workspace, workspace);
         restoreProjectSettings(checked);
       }
@@ -794,7 +785,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const text = JSON.stringify(projectState());
       if (text.length > validator.LIMITS.bytes) throw new Error("Project exceeds restore limit");
-      checkedProject(JSON.parse(text));
+      checkedProject(JSON.parse(text), true);
       localStorage.setItem(workspaceStorageKey, text);
       lastObserved = text;
       dirty = false;
@@ -838,6 +829,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.SHIELDIO_EDITOR = {
     getBlockCounts: count => count(workspace, window.SHIELDIO_ARDUINO_GENERATOR.calledDefinition),
     getProjectState: projectState,
+    validateDraft: state => checkedProject(state, true),
     useWorkStorage: id => {
       clearTimeout(saveTimer);
       workspaceStorageKey = "shieldio-workspace-v1:work:" + id;
@@ -993,6 +985,75 @@ document.addEventListener("DOMContentLoaded", () => {
       globals.push((features.graphics ? "ShieldioCanvas" : "ShieldioDisplay") + " shieldioDisplay;");
       setup.push("shieldioDisplay.begin();");
     }
+    // The existing display library uses an 8x8 ASCII font. Wrap in generated
+    // firmware so exported sketches still work with the public library.
+    if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioPrintWrapped("))) {
+      helpers.push(String.raw`char shieldioTextGlyph(const char *&p) {
+  uint8_t c = (uint8_t)*p++;
+  if (c == '\r') { if (*p == '\n') ++p; return '\n'; }
+  if (c == '\n') return '\n';
+  if (c == '\t') return ' ';
+  if (c >= 32 && c <= 126) return (char)c;
+  uint16_t code = 0;
+  if (c >= 0xC2 && c <= 0xDF && ((uint8_t)*p & 0xC0) == 0x80) {
+    code = ((uint16_t)(c & 31) << 6) | ((uint8_t)*p++ & 63);
+  } else {
+    while (((uint8_t)*p & 0xC0) == 0x80) ++p;
+    return '?';
+  }
+  switch (code) {
+    case 0xC1: return 'A'; case 0xE1: return 'a';
+    case 0x10C: return 'C'; case 0x10D: return 'c';
+    case 0x10E: return 'D'; case 0x10F: return 'd';
+    case 0xC9: case 0x11A: return 'E'; case 0xE9: case 0x11B: return 'e';
+    case 0xCD: return 'I'; case 0xED: return 'i';
+    case 0x147: return 'N'; case 0x148: return 'n';
+    case 0xD3: return 'O'; case 0xF3: return 'o';
+    case 0x158: return 'R'; case 0x159: return 'r';
+    case 0x160: return 'S'; case 0x161: return 's';
+    case 0x164: return 'T'; case 0x165: return 't';
+    case 0xDA: case 0x16E: return 'U'; case 0xFA: case 0x16F: return 'u';
+    case 0xDD: return 'Y'; case 0xFD: return 'y';
+    case 0x17D: return 'Z'; case 0x17E: return 'z';
+    default: return '?';
+  }
+}
+void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value) {
+  if (!value || col >= 16 || row >= 8) return;
+  const uint8_t width = 16 - col;
+  while (*value && row < 8) {
+    char line[17];
+    uint8_t len = 0, breakLen = 0;
+    const char *breakAfter = nullptr;
+    bool newline = false;
+    while (*value && len < width) {
+      char c = shieldioTextGlyph(value);
+      if (c == '\n') { newline = true; break; }
+      if (c == ' ' && len > 0) { breakAfter = value; breakLen = len; }
+      line[len++] = c;
+    }
+    if (!newline && len == width && *value) {
+      const char *next = value;
+      char look = shieldioTextGlyph(next);
+      if (look == '\n') value = next;
+      else if (look == ' ') {
+        value = next;
+        while (*value == ' ' || *value == '\t') ++value;
+      } else if (breakAfter && row < 7) {
+        value = breakAfter;
+        len = breakLen;
+        while (*value == ' ' || *value == '\t') ++value;
+      }
+    }
+    if (row == 7 && *value) {
+      if (len < width) line[len++] = '>';
+      else line[width - 1] = '>';
+    }
+    line[len] = '\0';
+    shieldioDisplay.text(col, row++, line);
+  }
+}`);
+    }
     const numberText = [setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioNumberText("));
     if (numberText || [setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioFormatNumber("))) {
         includes.push("#include <stdlib.h>");
@@ -1100,8 +1161,16 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     let setupBody = "";
     let loopBody = "";
     try {
-      const setupRoot = workspace.getBlocksByType("shieldio_setup", false)[0];
-      const loopRoot = workspace.getBlocksByType("shieldio_loop", false)[0];
+      // Only a unique entry point can be executed. Keep duplicate roots editable
+      // so the learner can resolve the conflict without losing either stack.
+      const setups = workspace.getBlocksByType("shieldio_setup", false);
+      const loops = workspace.getBlocksByType("shieldio_loop", false);
+      for (const roots of [setups, loops]) for (const root of roots) root.setDeletable(roots.length > 1);
+      if (setups.length > 1 || loops.length > 1) {
+        throw new Error(L("Použij jen jeden blok Když deska nastartuje a jeden Opakuj pořád. Přesuň potřebné příkazy a nadbytečný hlavní blok smaž.", "Use just one When the board starts and one Repeat forever. Move any needed statements and delete the extra entry point."));
+      }
+      const setupRoot = setups[0];
+      const loopRoot = loops[0];
       if (setupRoot) {
         const setupStart = setupRoot.getInputTargetBlock("SETUP");
         setupBody = setupStart ? gen.blockToCode(setupStart) : "";
@@ -1122,9 +1191,14 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         gen.usedGlobalVariables(blocks));
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
-      if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("error"); }
+      if (statusEl) {
+        const loose = workspace.getTopBlocks(false).some(b => b !== setupRoot && b !== loopRoot && !gen.isProcedureDefinition(b) && !b.isShadow());
+        statusEl.textContent = loose ? L("Nepřipojené bloky se nevykonají. Připoj je k hlavnímu programu, pokud je chceš použít.", "Disconnected blocks will not run. Connect them to the main program if you want to use them.") : "";
+        statusEl.classList.remove("error");
+      }
     } catch (err) {
       generationError = err;
+      codeEl.textContent = "";
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) {
         statusEl.textContent = L("Chyba při generování kódu, zkus bloky poskládat jinak.", "Code generation failed. Try rearranging the blocks.") + " (" + err.message + ")";

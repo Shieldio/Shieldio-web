@@ -204,7 +204,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   if(search.includes('preset=morzeovka')) {
     fixtures.morseSOS=regenerate();
     assert.match(fixtures.morseSOS, /#define LED_GREEN 6/);
-    assert.match(fixtures.morseSOS, /shieldioDisplay.text\(0, 0, "SOS"\)/);
+    assert.match(fixtures.morseSOS, /shieldioPrintWrapped\(0, 0, "SOS"\)/);
     assert.equal((fixtures.morseSOS.match(/tone\(BUZZER, 660,/g) || []).length,3);
     assert.equal((fixtures.morseSOS.match(/delay\(240\);/g) || []).length,2);
     assert.match(fixtures.morseSOS, /delay\(360\);/);
@@ -455,7 +455,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   loop.getInput('LOOP').connection.connect(positioned.previousConnection);
   fixtures.positionedText=regenerate();
   assert.ok(fixtures.positionedText.includes('ShieldioDisplay shieldioDisplay;'));
-  assert.ok(fixtures.positionedText.includes('shieldioDisplay.text(constrain((int)(4), 0, 15), constrain((int)(2), 0, 7), "Ahoj");'));
+  assert.ok(fixtures.positionedText.includes('shieldioPrintWrapped(constrain((int)(4), 0, 15), constrain((int)(2), 0, 7), "Ahoj");'));
   assert.ok(fixtures.positionedText.includes('shieldioDisplay.render();'));
   assert.ok(!fixtures.positionedText.includes('shieldioDisplay.clear()'));
   assert.ok(!fixtures.positionedText.includes('ShieldioCanvas'));
@@ -476,9 +476,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   firstText.nextConnection.connect(secondText.previousConnection);
   secondText.nextConnection.connect(numberText.previousConnection);
   const multi=regenerate();fixtures.multiText=multi;
-  assert.ok(multi.includes('shieldioDisplay.text(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), "Vzdalenost:");'));
-  assert.ok(multi.includes('shieldioDisplay.text(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), "Zavora:");'));
-  assert.ok(multi.includes('shieldioDisplay.text(constrain((int)(8), 0, 15), constrain((int)(1), 0, 7), shieldioValue);'));
+  assert.ok(multi.includes('shieldioPrintWrapped(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), "Vzdalenost:");'));
+  assert.ok(multi.includes('shieldioPrintWrapped(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), "Zavora:");'));
+  assert.ok(multi.includes('shieldioPrintWrapped(constrain((int)(8), 0, 15), constrain((int)(1), 0, 7), shieldioValue);'));
   assert.ok(!multi.includes('shieldioDisplay.clear()'),'Positioned blocks preserve all other text');
 
   ({setup,loop}=roots());

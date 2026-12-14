@@ -179,6 +179,8 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/generate-readable-guides.mjs
+      - name: Install social preview image tools
+        run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
       - run: node scripts/generate-seo.mjs
       - run: node --test tests/site-seo.test.mjs
       - run: node --test tests/readable-guides.test.mjs
@@ -187,6 +189,7 @@ jobs:
       - run: node --test tests/auth-md-discovery.test.mjs
       - run: node --test tests/security-baseline.test.mjs
       - run: node --test tests/block-project-validation.test.mjs
+      - run: node --test tests/oled-wrap.test.mjs
       - run: node --test tests/project-sharing.test.mjs
       - run: node --test tests/site-ai-discovery.test.mjs
       - run: python3 tests/site-content.test.py
