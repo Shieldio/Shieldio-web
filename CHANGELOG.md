@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## Homepage 1.0.1 — 14. 12. 2026 (samostatná revize webu)
+- Nová hero sekce s důrazem na tvorbu, jasným vstupem do editoru a projektů a samostatným odkazem pro učitele.
+- Jeden responzivní prvek s existujícími produktovými fotografiemi, kompaktní mobilní rozložení, česká i anglická lokalizace, transparentní stav RED V4.
+- Verze editoru 1.0.5 a jeho funkční kód beze změny. Produkční nasazení podmíněno CI; vizuální kontrola dosud neprovedena.
+
 ## 1.0.5 — schválené vydání, podmíněné úspěšnou CI
 - Nezávislé programové větve, kooperativní scheduler a nové startovací události s migrací starších projektů; RED V4 tlačítka HIGH při stisku.
 - Nativní fullscreen, kompaktní dvě lišty, seskupení bloků, historie změn, kontextové kopírování a bezpečnější uklízení.
