@@ -50,7 +50,22 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       await p.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError());
       assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),1);
       const loose=await p.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_wait_seconds'},Blockly.getMainWorkspace()).id);
+      // Cleanup must preserve connected hats, all nested blocks, generated
+      // code, and zoom, even if detached blocks are present.
+      await p.evaluate(()=>{
+        const ws=Blockly.getMainWorkspace();
+        const hat=Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:"HIGH"},next:{block:{type:"shieldio_wait_seconds"}}}}}}}}},ws);
+        hat.moveBy(300,120);
+      });
+      const cleanupState=()=>p.evaluate(()=>{
+        const ws=Blockly.getMainWorkspace();
+        return {graph:ws.getAllBlocks(false).map(b=>[b.id,b.getParent()?.id||null,b.getNextBlock()?.id||null,b.inputList.map(i=>[i.name,i.connection?.targetBlock()?.id||null])]).sort((a,b)=>a[0].localeCompare(b[0])),code:window.SHIELDIO_EDITOR.getCode(),scale:ws.scale};
+      });
+      await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes("digitalWrite(LED_RED, HIGH)"));
+      const beforeCleanup=await cleanupState();
       await p.locator('#cleanupBlocksBtn').click();
+      await p.waitForTimeout(100);
+      assert.deepEqual(await cleanupState(),beforeCleanup,"Cleanup preserves graph, program semantics and zoom");
       assert.equal(await p.evaluate(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose),true);
       await p.setViewportSize({width:1366,height:768});
       await p.locator(".blocklyToolboxCategory").filter({hasText:/^Řízení$/}).click();
@@ -152,6 +167,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
     if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');
     assert.ok(layout.emptyFeedback,'empty feedback consumes no space');
+    assert.ok(await page.locator('#shareProjectBtn').evaluate(b=>parseFloat(getComputedStyle(b).fontSize)>0),'Share has a visible label');
     const commands=await page.evaluate(()=>{
       const upper=document.querySelector('.programming-utilitybar'),lower=document.querySelector('.programming-toolbar');
       const full=document.getElementById('nativeFullscreenBtn'),work=document.getElementById('workspaceCommandActions'),run=document.getElementById('uploadBtn');

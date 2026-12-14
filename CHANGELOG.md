@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.5-rc.12 — bezpečné uklízení a čitelné ovládání
+- Sdílet má trvale text a odlišnou ikonu propojených bodů. Zpět a Znovu jsou zrcadlové šipky, zpětná vazba kopírování nezabírá místo v liště.
+- Uklidit přesouvá výhradně celé kořenové sestavy, kontroluje spojení a pořadí vykonávání, při neočekávané změně obnovuje projekt. Zachovává zoom; Celý program zůstává samostatná akce.
+- Přidán browser regresní test zachování všech spojení, kódu a zoomu i při existenci volných bloků. Přesná příčina původního rozpojení zatím není potvrzena. Nutno ověřit CI a živou betu. Stable nezměněna.
+
 ## 1.0.5-rc.11 — kontextové kopírování a návrat z fullscreenu
 - Pravým tlačítkem přímo na bloku Kopírovat blok (včetně vnitřních hodnot), případně Kopírovat bloky pro navazující řetězec. Vložení z kontextové nabídky plochy nebo bloku, nativní schránka v rámci stránky.
 - Při ukončení fullscreenu obnovit běžný tok navigace a editoru, pozici stránky a přepočet Blockly. Horní webová navigace a lišty editoru se nemají překrývat.

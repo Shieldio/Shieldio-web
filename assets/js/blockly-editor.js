@@ -811,27 +811,62 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
-    // Pack independent roots left-to-right, wrapping into rows without overlap.
-    // Moving only the roots preserves every attached input and statement.
+    // Layout only: never connect, disconnect, recreate or resize individual
+    // blocks. Preserve the order used by the scheduler and every connection.
+    if(workspace.isDragging?.())return;
     workspace.getToolbox?.()?.clearSelection?.();
     Blockly.svgResize(workspace);
-    const view=workspace.getMetricsManager().getViewMetrics(true);
-    const gap=32, startX=view.left+gap, startY=view.top+gap;
     const roots=workspace.getTopBlocks(true);
-    const widest=Math.max(0,...roots.map(b=>b.getBoundingRectangle().getWidth()));
-    const width=Math.max(widest,view.width-2*gap);
+    if(!roots.length)return;
+    const graph=()=>JSON.stringify(workspace.getAllBlocks(false).map(b=>[
+      b.id,b.getParent()?.id||null,b.getNextBlock()?.id||null,
+      b.inputList.map(input=>[input.name,input.connection?.targetBlock()?.id||null])
+    ]).sort((a,b)=>a[0].localeCompare(b[0])));
+    const originalGraph=graph(), originalOrder=roots.map(b=>b.id).join("|");
+    const snapshot=Blockly.serialization.workspaces.save(workspace);
+    const view=workspace.getMetricsManager().getViewMetrics(true);
+    const gap=44,startX=view.left+gap,startY=view.top+gap;
+    const initial=roots.map(root=>({root,position:root.getRelativeToSurfaceXY(),bounds:root.getBoundingRectangle()}));
+    const width=Math.max(view.width-2*gap,...initial.map(({bounds})=>bounds.right-bounds.left));
     let x=startX,y=startY,rowHeight=0;
     const oldGroup=Blockly.Events.getGroup();
     Blockly.Events.setGroup(oldGroup||true);
     try {
-      for(const root of roots){
-        const bounds=root.getBoundingRectangle(),w=bounds.getWidth(),h=bounds.getHeight();
+      for(const {root,bounds} of initial){
+        const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
+        if(![w,h,x,y].every(Number.isFinite))throw Error("Invalid layout geometry");
         if(x>startX && x+w>startX+width){x=startX;y+=rowHeight+gap;rowHeight=0;}
-        root.moveBy(x-bounds.left,y-bounds.top);
+        if(root.getParent())throw Error("Root changed during layout");
+        const current=root.getBoundingRectangle();
+        root.moveBy(x-current.left,y-current.top,["cleanup"]);
         x+=w+gap;rowHeight=Math.max(rowHeight,h);
       }
+      // Coordinates influence getTopBlocks(true) and thus execution order.
+      // If a wide row changes it, use a single ordered column instead.
+      if(workspace.getTopBlocks(true).map(b=>b.id).join("|")!==originalOrder){
+        y=startY;
+        for(const {root} of initial){
+          const b=root.getBoundingRectangle();
+          root.moveBy(startX-b.left,y-b.top,["cleanup"]);
+          y+=b.bottom-b.top+gap;
+        }
+      }
+      if(graph()!==originalGraph||workspace.getTopBlocks(true).map(b=>b.id).join("|")!==originalOrder)throw Error("Cleanup must preserve the program");
+    } catch(error) {
+      // Restore only positions when possible; recover the full snapshot if
+      // an unexpected Blockly mutation actually changed connections.
+      if(graph()===originalGraph){
+        for(const {root,position} of initial){const p=root.getRelativeToSurfaceXY();root.moveBy(position.x-p.x,position.y-p.y,["cleanup"]);}
+      }else{
+        Blockly.Events.disable();
+        try {Blockly.serialization.workspaces.load(snapshot,workspace,{recordUndo:false});}
+        finally {Blockly.Events.enable();}
+        regenerate();autosave();
+      }
+      console.warn("Shieldio cleanup reverted",error);
     } finally { Blockly.Events.setGroup(oldGroup||false); }
-    fitWholeProgram();
+    // Keep the user's existing zoom. "Celý program" is the explicit fit action.
+    Blockly.svgResize(workspace);
   });
   new ResizeObserver(() => {
     Blockly.svgResize(workspace);
