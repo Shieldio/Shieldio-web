@@ -188,7 +188,7 @@
     init: function () {
       this.appendDummyInput().appendField(L("vzdálenost (cm)", "distance (cm)"));
       this.setOutput(true, "Number");
-      this.setStyle("shieldio_hardware");
+      this.setStyle("shieldio_timer");
       this.setTooltip(L("Vzdálenost v cm ze společného vzorku. Bez echa je neplatná (NAN); ověř platnost měření.", "Distance in cm from the shared sample. No echo returns an invalid reading (NaN); check measurement validity."));
     },
   };
@@ -197,7 +197,7 @@
     init: function () {
       this.appendDummyInput().appendField(document.documentElement.lang === "en" ? "distance measurement is valid" : "měření vzdálenosti je platné");
       this.setOutput(true, "Boolean");
-      this.setStyle("shieldio_hardware");
+      this.setStyle("shieldio_timer");
       this.setTooltip(document.documentElement.lang === "en" ? "False when no echo is received. Distance is sampled once per loop." : "Nepravda, když senzor nevrátí echo. Vzdálenost se měří jednou pro celý průchod.");
     },
   };
@@ -1065,7 +1065,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","shieldio_wait"]:[])])];
     if(profile === "red") {
       contents.push(category(L("LED a tlačítka","LEDs and buttons"),RED,[...modules.led,...modules.buttons]));
-      for (const key of Object.keys(modules).filter(key=>key!=="led" && key!=="buttons")) contents.push(category(names[key],RED,modules[key]));
+      for (const key of Object.keys(modules).filter(key=>key!=="led" && key!=="buttons" && key!=="distance")) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
         {kind:"label",text:L("Více textů a hodnot najednou","Multiple texts and values")},
         variant("shieldio_oled_value_at",{}, {X:0,Y:0}),
@@ -1078,7 +1078,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       ]});
     }
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin","arduino_pin_note"]));
-    contents.push(category(L("Čas","Time"),palette.timer,["shieldio_timer","shieldio_time_format","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
+    contents.push(category(L("Snímání","Sensing"),palette.timer,[...(profile==="red"?["shieldio_distance",...(pro?["shieldio_distance_valid"]:[])]:[]),"shieldio_timer","shieldio_time_format","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,[
       {kind:"label",text:L("Matematika","Math")},...["ADD","MINUS","MULTIPLY","DIVIDE"].map(OP=>variant("math_arithmetic",{OP})),
       "math_random_int","shieldio_round",...(pro?[variant("math_arithmetic",{OP:"POWER"}),"shieldio_modulo","shieldio_math_function"]:[]),
@@ -1096,7 +1096,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     }
     if (pro) {
       const order = [L("Řízení","Control"),L("Proměnné","Variables"),L("Operátory","Operators"),
-        L("Čas","Time"),L("LED a tlačítka","LEDs and buttons"),L("Displej","Display"),L("Vzdálenost","Distance"),L("Servo","Servo"),L("Zvuk","Sound"),L("Piny Arduino","Arduino pins"),L("Sériová linka","Serial"),L("Vlastní bloky","Custom blocks"),L("Pole","Arrays")];
+        L("Snímání","Sensing"),L("LED a tlačítka","LEDs and buttons"),L("Displej","Display"),L("Servo","Servo"),L("Zvuk","Sound"),L("Piny Arduino","Arduino pins"),L("Sériová linka","Serial"),L("Vlastní bloky","Custom blocks"),L("Pole","Arrays")];
       contents.sort((a,b) => order.indexOf(a.name)-order.indexOf(b.name));
     }
     return {kind:"categoryToolbox",contents};

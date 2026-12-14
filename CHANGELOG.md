@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.5-rc.4 — kandidát kontroly živého editoru
+- Opraven chybějící překlad tlačítka Zrušit v potvrzovacím dialogu.
+- Sjednoceny vzdálenost a čas do Snímání; platnost měření pouze Pro.
+- CodeStage označuje prostředí i SHA, odděluje cache podle buildu a ověřuje skutečně načtené skripty a základní funkce v živém Chromium. Produkční nasazení není součástí tohoto kandidáta.
+
 ## 1.0.5-rc.3 — kandidát opravy tlačítek a nabídky (nevydáno)
 - RED V4: tlačítka D11/D12 mají stisk HIGH podle hardwarové dokumentace, nikoli LOW.
 - Dvě ukázky LED (červená a zelená, zapnout) v jedné kategorii LED a tlačítka. Vypnutí zůstává dostupné v rozbalovací nabídce.

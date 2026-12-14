@@ -1,0 +1,48 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
+const crypto=require("node:crypto");
+const {chromium}=require(process.env.PLAYWRIGHT_TEST_PACKAGE||"../security/node_modules/playwright");
+const base="https://test.code.shieldio.cz";
+const sha=process.env.GITHUB_SHA;
+const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-version.json","utf8")).version;
+(async()=>{
+ const marker=await fetch(base+"/assets/data/deployed-build.json?verify="+sha,{cache:"no-store"});
+ assert.ok(marker.ok);
+ assert.deepEqual(await marker.json(),{sha,version:expected});
+ const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage({viewport:{width:1366,height:768}});
+  await page.addInitScript(()=>{localStorage.setItem("shieldio-analytics-choice-v1","off");localStorage.setItem("shieldio-lang","cs");});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(base+"/instructions/blokovy-editor.html?verify="+sha);
+  assert.equal(new URL(page.url()).origin,base,"must remain on CodeStage");
+  await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode(),{},{timeout:30000});
+  assert.equal(await page.locator("#softwareVersion").textContent(),"Shieldio Software "+expected);
+  assert.match(await page.locator("#codeStageLabel").textContent(),new RegExp(sha.slice(0,12)));
+  for(const name of ["Řízení","LED a tlačítka","Snímání"])assert.equal(await page.locator(".blocklyToolboxCategoryLabel").filter({hasText:new RegExp("^"+name+"$")}).count(),1);
+  assert.equal(await page.locator(".blocklyToolboxCategoryLabel").filter({hasText:/^Události$|^Tlačítka$|^Vzdálenost$|^Čas$/}).count(),0);
+  for(const file of ["shieldio-blocks.js","blockly-editor.js","block-project-validation.js","arduino-programming.mjs"]){
+    const src=await page.locator('script[src*="'+file+'"]').getAttribute("src");
+    const u=new URL(src,page.url());assert.equal(u.origin,base);
+    const response=await fetch(u,{cache:"no-store"});assert.ok(response.ok,file);
+    const local=await fs.readFile("assets/js/"+file);
+    const digest=b=>crypto.createHash("sha256").update(b).digest("hex");
+    assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(local),"live JS must match deployed commit: "+file);
+  }
+  await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace();
+    Blockly.serialization.blocks.append({type:"shieldio_loop",inputs:{LOOP:{block:{type:"shieldio_wait_seconds"}}}},ws);
+  });
+  await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError() && /shieldioTask_\d+\(\);/.test(window.SHIELDIO_EDITOR.getCode()));
+  await page.waitForFunction(()=>document.querySelector("#blockAutosaveStatus").textContent.includes("uloženy"));
+  await page.reload();
+  await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes("shieldioTask_"));
+  await page.evaluate(()=>document.querySelector("#newProjectBtn").click());
+  await page.locator("#editorConfirmDialog").waitFor({state:"visible"});
+  assert.equal(await page.locator("#editorConfirmCancel").textContent(),"Zrušit");
+  await page.locator("#editorConfirmAccept").click();
+  await page.waitForFunction(()=>window.SHIELDIO_EDITOR&&!window.SHIELDIO_EDITOR.hasContent()&&!window.SHIELDIO_EDITOR.getError());
+  assert.deepEqual(errors,[]);
+  console.log("Live CodeStage verified: origin, build SHA, JS hashes, categories, scheduler, autosave/reload and new project",expected,sha);
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

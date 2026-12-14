@@ -64,6 +64,7 @@ const messages = {
   usbInsecure: ["USB nahrávání vyžaduje zabezpečenou stránku HTTPS.", "USB upload requires a secure HTTPS page."],
   usbPermission: ["Přístup k sériovému portu nebyl povolen. Zkontroluj oprávnění a zkus znovu.", "Serial port access was not granted. Check permissions and retry."],
   usbPortBusy: ["USB port nelze otevřít. Zavři Arduino IDE a ostatní sériové monitory, ověř ovladač a kabel a zkus to znovu.", "Could not open the USB port. Close Arduino IDE and other serial monitors, check the driver and cable, then retry."],
+  cancel: ["Zrušit", "Cancel"],
   failure: ["Operace selhala", "Operation failed"],
   compileError: ["Chyba kompilace", "Compilation error"],
   errorsTitle: ["Chyba v programu", "Program error"],

@@ -60,8 +60,11 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.equal(inlineLiteral.inputList[0].fieldRow.length,1,'Text has only the editable field');
     inlineLiteral.dispose();
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_text'));
-    assert.ok(items('Čas').some(b=>b.type==='shieldio_timer_reset'));
-    assert.ok(items('Čas').some(b=>b.type==='shieldio_time_format'));
+    assert.ok(items('Snímání').some(b=>b.type==='shieldio_timer_reset'));
+    assert.ok(items('Snímání').some(b=>b.type==='shieldio_distance'));
+    assert.ok(!items('Snímání').some(b=>b.type==='shieldio_distance_valid'));
+    assert.ok(api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents.find(c=>c.name==='Snímání').contents.some(b=>b.type==='shieldio_distance_valid'));
+    assert.ok(items('Snímání').some(b=>b.type==='shieldio_time_format'));
     assert.ok(items('Operátory').some(b=>b.type==='shieldio_text_join'));
     assert.ok(!items('Operátory').some(b=>b.type==='math_number'||b.text==='Konstanty'),'Basic has no standalone constants');
     assert.ok(!categories.some(c=>['Vlastní bloky','Pole'].includes(c.name)));
@@ -72,9 +75,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
     const pro=api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents;
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
-    assert.deepEqual(Array.from(pro.slice(0,4),c=>c.name),['Řízení','Proměnné','Operátory','Čas']);
+    assert.deepEqual(Array.from(pro.slice(0,4),c=>c.name),['Řízení','Proměnné','Operátory','Snímání']);
     assert.ok(pro.some(c=>c.name==='Pole'));
-    assert.ok(pro.find(c=>c.name==='Čas').contents.some(b=>b.type==='shieldio_time_format'));
+    assert.ok(pro.find(c=>c.name==='Snímání').contents.some(b=>b.type==='shieldio_time_format'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='logic_boolean'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='math_number'),'Pro retains standalone numeric constants');
     for (const btn of ['BUTTON1','BUTTON2']) {
