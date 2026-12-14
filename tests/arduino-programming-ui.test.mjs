@@ -1,3 +1,4 @@
+import { redOledState, withRedOledOff } from "../assets/js/red-oled-transition.mjs";
 // Behavior tests using a minimal DOM model; no browser, hardware or network.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -30,7 +31,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     focus(){}
     querySelector(selector){
       assert.equal(this.id,'usbCompatibility');
-      assert.ok(['strong','p'].includes(selector));
+      assert.ok(['strong','p','summary'].includes(selector));
       this.queryChildren ??= new Map();
       if(!this.queryChildren.has(selector))this.queryChildren.set(selector,new Element(selector));
       return this.queryChildren.get(selector);
@@ -53,7 +54,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     MutationObserver:class{observe(){}},
     localStorage:{getItem:key=>storage.get(key) || null,setItem:(key,value)=>storage.set(key,value)},
     async fetch(url){fetches++;assert.match(String(url),/^https:\/\/shieldio.cz\/assets\/code\/(?:digitalni_metr|ultrazvukovy_radar|seriova_linka)\//);return {ok:!exampleFailure,text:async()=>exampleText};},
-    SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
+    redOledState,withRedOledOff,SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
     AbortController,URLSearchParams,Blob,console,setTimeout,clearTimeout,NANO_FLASH_BYTES:30720,UNO_FLASH_BYTES:32256,
     URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return 'blob:test';}static revokeObjectURL(){}},
     Worker:class {
@@ -514,4 +515,27 @@ console.log('Compact status: reconnect action and language switching passed.');
   assert.equal(m.get('programmingStudio').dataset.tools,'open');
   assert.equal(m.get('boardSelect').value,'nano');
   assert.equal(m.get('blockProfileSelect').value,'universal');
+}
+
+// Only the first known OLED -> no OLED upload in one RED USB session adds the command.
+{
+  const m=model({serial:true,flashSuccess:true});
+  const plain="void setup(){} void loop(){}";
+  m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
+  await m.get("uploadBtn").listeners.click();
+  m.setBlockSource(plain);
+  await m.get("compileBtn").listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,"ordinary compilation is unchanged");
+  await m.get("uploadBtn").listeners.click();
+  assert.match(m.buildMessages.at(-1).source,/void setup\(\)\s*\{ shOledOff\(\);/);
+  assert.match(m.buildMessages.at(-1).source,/shOledByte\(0xAE\)/);
+  assert.doesNotMatch(m.buildMessages.at(-1).source,/#include <(?:Wire|ShieldioDisplay)\.h>/);
+  await m.get("uploadBtn").listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,"subsequent upload has no OLED overhead");
+  m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
+  await m.get("uploadBtn").listeners.click();
+  await m.get("connectBoardBtn").listeners.click();
+  m.setBlockSource(plain);
+  await m.get("uploadBtn").listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,"unknown USB session does not inject a command");
 }

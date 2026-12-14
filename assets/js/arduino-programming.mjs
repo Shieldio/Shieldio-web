@@ -1,3 +1,4 @@
+import { redOledState, withRedOledOff } from "./red-oled-transition.mjs?v=1.0.5-rc8";
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
 import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-multichannel";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
@@ -102,6 +103,7 @@ function usbErrorKey(error) {
   return null;
 }
 let selectedPort = null, busy = false, cached = null, worker = null, controller = null, disconnected = false;
+let previousRedOLED = null; // Only the last verified upload in this USB session.
 let libraries = [], expanded = false, toolsOpen = false, importedProject = false, uploadRequested = false;
 let statusKey = "ready", statusError = false, statusPercent = null;
 let memorySnapshot = null;
@@ -812,6 +814,7 @@ async function selectPort(signal) {
   const port = await navigator.serial.requestPort();
   if (signal?.aborted) throw new Error("CANCELLED");
   selectedPort = port;
+  previousRedOLED = null;
   disconnected = false;
   if (!failedBuild) { $("compilerLog").textContent = ""; $("compilerDetails").hidden = true; $("compilerDetails").open = false; }
   status("connected");
@@ -823,7 +826,7 @@ async function toggleBoardConnection() {
     serialChanging = true; paintSerial();
     try { await boundedSerial(() => serialMonitor.stop(), { timeout: 3500 }); status("ready"); }
     catch (error) { serialStatusKey = "serialError"; showError(error, "connect"); }
-    finally { selectedPort = null; disconnected = false; serialChanging = false; paint(); }
+    finally { selectedPort = null; previousRedOLED = null; disconnected = false; serialChanging = false; paint(); }
     return;
   }
   setBusy(true); controller = new AbortController();
@@ -839,7 +842,7 @@ $("connectBoardBtn").addEventListener("click", toggleBoardConnection);
 $("reconnectBoardBtn").addEventListener("click", () => { if (!selectedPort && !busy && !serialChanging) return toggleBoardConnection(); });
 if (supported) navigator.serial.addEventListener("disconnect", event => {
   if ((event.port || event.target) !== selectedPort) return;
-  selectedPort = null; disconnected = true;
+  selectedPort = null; previousRedOLED = null; disconnected = true;
   serialStatusKey = "serialError";
   void serialMonitor.stop().catch(() => {}).finally(paintSerial);
   if (uploadRequested) controller?.abort();
@@ -860,27 +863,28 @@ function compileInWorker(text, signal) {
     worker.postMessage({ source: text, libraries, board: selectedBoard() });
   });
 }
-async function compile(signal, { reuseCached, onBuild }) {
+async function compile(signal, { reuseCached, onBuild, oledTransition=false }) {
   const text = source(), board = selectedBoard();
   lastCompile={source:text,mode:mode()};
   if (mode() === "blocks" && !window.SHIELDIO_EDITOR) throw new Error("codeUnavailable");
   if (mode() === "blocks" && window.SHIELDIO_EDITOR.getError()) throw new Error("errorGenerated");
   if (!text.trim()) throw new Error("HEX_EMPTY");
-  if (reuseCached && cached?.source === text && cached.board === board) {
+  if (!oledTransition && reuseCached && cached?.source === text && cached.board === board) {
     const result=cached.result,oled=result.oledBufferBytes??(/Adafruit_SSD1306\.h/.test(text)?1024:0);
     memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oled,oled};status("compiled");return result;
   }
   onBuild();
   status("compiling");
   $("uploadProgress").removeAttribute("value");
-  const result = await compileInWorker(text, signal);
+  const result = await compileInWorker(oledTransition ? withRedOledOff(text) : text, signal);
   if (!result.fitsTarget || result.flashBytes > flashLimit()) throw new Error("FLASH_OVERFLOW");
   const oledBytes = result.oledBufferBytes ?? (/Adafruit_SSD1306\.h/.test(text) ? 1024 : 0);
   if (result.ramBytes + oledBytes >= 2048) throw new Error("RAM_OVERFLOW");
   parseHex(result.hex, flashLimit());
   if (text !== source() || board !== selectedBoard()) throw new Error("codeChanged");
-  cached = { source: text, board, result };
-  $("downloadHexBtn").disabled = false;
+  // The transition-specific binary is not the normal exported program.
+  cached = oledTransition ? null : { source: text, board, result };
+  $("downloadHexBtn").disabled = oledTransition;
   memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oledBytes,oled:oledBytes};
   $("compilerLog").textContent = result.stderr.join("\n");
   $("compilerDetails").hidden = !$("compilerLog").textContent.trim();
@@ -927,8 +931,10 @@ async function run(upload) {
     }
     stage = "compile";
     attempt?.startPhase();
+    const nextRedOLED = redOledState(source(), $("boardSelect").value, mode());
+    const oledTransition = upload && previousRedOLED === true && nextRedOLED === false;
     const result = await compile(controller.signal, {
-      reuseCached: upload,
+      reuseCached: upload, oledTransition,
       onBuild: () => { freshBuild = true; },
     });
     if (freshBuild) attempt?.compileSucceeded();
@@ -973,6 +979,7 @@ async function run(upload) {
         }
       }
       uploaded = true;
+      previousRedOLED = nextRedOLED;
       attempt?.uploadSucceeded();
     }
   } catch (error) {
@@ -983,9 +990,11 @@ async function run(upload) {
         else analytics?.diagnostic(failure, "connect");
       } else attempt?.failed(failure, stage);
     } catch {}
+    // A failed flash may leave a partially changed firmware; do not guess.
+    if (upload && ["upload","reset","write","verify"].includes(stage)) previousRedOLED = null;
     // A disconnected or stalled USB session is no longer safe to reuse.
     if (upload && (disconnected || controller.signal.aborted || usbErrorKey(error) || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
-      selectedPort = null;
+      selectedPort = null; previousRedOLED = null;
     }
     showError(controller.signal.aborted && !disconnected ? failure : error, stage);
   } finally {

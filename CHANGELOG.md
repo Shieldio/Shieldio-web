@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.5-rc.8 — přechod z OLED programu (kandidát)
+- Při známém přechodu z generovaného RED programu s OLED na generovaný RED program bez OLED ve stejném USB spojení se do začátku setup() pouze pro toto nahrání vloží krátký příkaz SSD1306 DISPLAYOFF (0xAE na 0x3C). Bez Wire, framebufferu nebo OLED knihovny, s omezeným čekáním na I2C.
+- Standardní kompilace, export a následující nahrávání bez OLED zůstávají bez režie. Neznámé USB spojení a ručně psané C++ automaticky neupravujeme; stav po neúspěšném flashi je neznámý.
+- Přidány testy přechodu a AVR kompilace. Fyzické ověření OLED, přesná spotřeba flash a CI zatím neověřeny. Stable se nemění.
+
 ## 1.0.5-rc.7 — odolnější kompilace a diagnostika (kandidát)
 - Souběžné načítání hlaviček a objektů omezeno na osm souborů, krátké opakování přechodných síťových selhání, ověřený CDN fallback jen pro konkrétní nedostupný soubor a detail jeho cesty při selhání.
 - Pinned AVR toolchain v betě využívá immutable cache. Nové cache klíče pro worker a kompilátor.
