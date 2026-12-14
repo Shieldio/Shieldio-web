@@ -33,18 +33,16 @@ jobs:
           node scripts/prepare-avr-toolchain.mjs
           node scripts/build-code-app.mjs
           test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-      - name: Gate official 1.0.5 on the exact verified CodeStage candidate
+      - name: Gate every Code release on the exact verified CodeStage candidate
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           version=$(node -p 'require("./assets/data/software-version.json").version')
-          previous=$(git show HEAD^1:assets/data/software-version.json | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>console.log(JSON.parse(s).version))')
-          # A failed previous deployment does not mean the version is live.
-          # Compare the public deployment, not just the previous git version.
-          live_version=$(curl -fsS --max-time 15 https://code.shieldio.cz/assets/data/deployed-build.json | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>console.log(JSON.parse(s).version||"unknown"))' || true)
-          if [ "$previous" = "$version" ] && [ "$live_version" = "$version" ] && git diff --quiet HEAD^1 HEAD -- instructions/blokovy-editor.html assets/js/blockly-editor.js assets/js/shieldio-blocks.js assets/js/arduino-programming.mjs assets/js/red-oled-transition.mjs assets/css/arduino-programming.css scripts/build-code-app.mjs; then exit 0; fi
+          node -e 'const b=require("./assets/data/software-version.json");if(b.channel!=="stable"||!/^\d+\.\d+\.\d+$/.test(b.version))process.exit(1)'
+          # No bypass based on previous version or unrelated Web commits.
+          # An approved merge must match the verified CodeStage tree.
           candidate=$(git rev-parse HEAD^2)
           test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse "$candidate^{tree}")"
           for attempt in $(seq 1 36); do

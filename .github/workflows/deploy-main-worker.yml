@@ -66,6 +66,32 @@ on:
       - '.assetsignore'
       - '_redirects'
       - '.github/workflows/deploy-main-worker.yml'
+      - '!instructions/blokovy-editor.html'
+      - '!moje-vytvory/**'
+      - '!arduino-online-editor/**'
+      - '!assets/js/arduino-*.mjs'
+      - '!assets/js/avr-compiler.mjs'
+      - '!assets/js/blockly*.js'
+      - '!assets/js/shieldio-blocks.js'
+      - '!assets/js/red-oled-transition.mjs'
+      - '!assets/js/block-project-validation.js'
+      - '!assets/js/project-shar*.mjs'
+      - '!assets/css/arduino-programming.css'
+      - '!assets/arduino/**'
+      - '!assets/code/**'
+      - '!assets/data/software-version.json'
+      - '!tests/arduino-*'
+      - '!tests/block-project-validation.test.mjs'
+      - '!tests/oled-wrap.test.mjs'
+      - '!workers/code-*.mjs'
+      - '!wrangler.code*.jsonc'
+      - '!scripts/build-code-app.mjs'
+      - '!scripts/verify-live-editor.mjs'
+      - '!scripts/verify-code-stage-live.cjs'
+      - '!.github/workflows/test-arduino.yml'
+      - '!.github/workflows/deploy-code-stage.yml'
+      - '!.github/workflows/deploy-code-release.yml'
+      - '!.github/workflows/deploy-platform-apps.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,17 +102,12 @@ concurrency:
 jobs:
   security:
     uses: ./.github/workflows/security.yml
-  editor_tests:
+  web_tests:
     if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/test-arduino.yml
-  code:
-    if: github.ref == 'refs/heads/main'
-    needs: [security, editor_tests]
-    uses: ./.github/workflows/deploy-code-release.yml
-    secrets: inherit
+    uses: ./.github/workflows/test-web.yml
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [security, editor_tests, code]
+    needs: [security, web_tests]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -153,11 +174,6 @@ jobs:
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
           node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
-      - name: Verify Code release before routing public traffic
-        run: |
-          if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
-            node scripts/verify-platform.mjs code "$GITHUB_SHA"
-          fi
       - name: Nasadit hlavní web
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
@@ -362,21 +378,3 @@ jobs:
             grep -q '^## Součástky a vybavení' /tmp/shieldio-guide.md || { echo "::error::Markdown neobsahuje součástky: $slug"; exit 1; }
           done
 
-  release_1_0:
-    if: github.ref == 'refs/heads/main'
-    needs: [deploy]
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Publish stable release after live verification
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version=$(node -p 'require("./assets/data/software-version.json").version')
-          test "$version" = "1.0.0" || exit 0
-          if gh release view v1.0.0 >/dev/null 2>&1; then exit 0; fi
-          node -e 'fetch("https://code.shieldio.cz/assets/data/deployed-build.json",{cache:"no-store"}).then(r=>r.json()).then(x=>{if(x.sha!==process.env.GITHUB_SHA||x.version!=="1.0.0")process.exit(1)}).catch(()=>process.exit(1))'
-          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Shieldio Software 1.0" --notes "Stable two-application software release: shieldio.cz and code.shieldio.cz. Verified editor, project sharing, guided classroom content and live deployment. Real-board USB verification remains a separate hardware acceptance test."

@@ -1,0 +1,71 @@
+name: Test Shieldio Web
+on:
+  pull_request:
+    paths:
+      - '**'
+      - '!instructions/blokovy-editor.html'
+      - '!moje-vytvory/**'
+      - '!arduino-online-editor/**'
+      - '!assets/js/arduino-*.mjs'
+      - '!assets/js/avr-compiler.mjs'
+      - '!assets/js/blockly*.js'
+      - '!assets/js/shieldio-blocks.js'
+      - '!assets/js/red-oled-transition.mjs'
+      - '!assets/js/block-project-validation.js'
+      - '!assets/js/project-shar*.mjs'
+      - '!assets/css/arduino-programming.css'
+      - '!assets/arduino/**'
+      - '!assets/code/**'
+      - '!assets/data/software-version.json'
+      - '!tests/arduino-*'
+      - '!tests/block-project-validation.test.mjs'
+      - '!tests/oled-wrap.test.mjs'
+      - '!workers/code-*.mjs'
+      - '!wrangler.code*.jsonc'
+      - '!scripts/build-code-app.mjs'
+      - '!scripts/verify-live-editor.mjs'
+      - '!scripts/verify-code-stage-live.cjs'
+      - '!.github/workflows/test-arduino.yml'
+      - '!.github/workflows/deploy-code-stage.yml'
+      - '!.github/workflows/deploy-code-release.yml'
+      - '!.github/workflows/deploy-platform-apps.yml'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      JSDOM_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/jsdom
+      KATEX_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/katex
+      XMLDOM_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/@xmldom/xmldom/lib/index.js
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
+      - run: node scripts/generate-readable-guides.mjs
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
+      - run: node scripts/generate-seo.mjs
+      - run: node --test tests/site-seo.test.mjs
+      - run: node --test tests/readable-guides.test.mjs
+      - run: node --test tests/subdomain-seo.test.mjs
+      - run: node --test tests/main-web-markdown.test.mjs
+      - run: node --test tests/auth-md-discovery.test.mjs
+      - run: node --test tests/site-ai-discovery.test.mjs
+      - run: python3 tests/site-content.test.py
+      - run: python3 tests/zemepisny-kviz.test.py
+      - run: python3 tests/legal-guardrails.py
+      - run: node tests/site-search.test.mjs
+      - run: node --check assets/js/guide-engine.js
+      - run: node tests/esp32-studio.test.mjs
+      - run: python3 -m unittest discover -s services/esp32-compiler -p 'test_*.py'
+      - run: node tests/site-interactions.test.mjs
+      - run: node tests/site-learning.test.mjs
+      - run: node tests/site-journeys.test.mjs
+      - run: node --test tests/security-baseline.test.mjs tests/platform-split.test.mjs tests/editor-analytics.test.mjs tests/release-isolation.test.mjs
+      - run: node --test tests/project-assembly.test.mjs tests/project-sharing.test.mjs
+      - run: node tests/site-creative-model.test.mjs
