@@ -83,6 +83,7 @@ function start() {
         try { localStorage.setItem("shieldio-guide-work:parkovani", id); } catch {}
       }
       record = next;
+      notify.textContent = t("Uloženo", "Saved");
       return true;
     } catch {
       notify.textContent = t("Uložení se nezdařilo. Zkus stáhnout program přes Soubor v editoru.", "Saving failed. Download your program from the editor’s File menu.");
@@ -93,6 +94,7 @@ function start() {
   function scheduleSave() {
     if (params.has("share") || (!record && !entry.id)) return;
     clearTimeout(timer);
+    notify.textContent = t("Ukládám…", "Saving…");
     timer = setTimeout(() => { timer = null; persist(); }, 300);
   }
   for (const event of ["shieldio:code-change", "shieldio:work-change", "shieldio:project-import"]) {
