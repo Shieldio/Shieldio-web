@@ -167,7 +167,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   await m.get('compileBtn').listeners.click();
   assert.equal(m.buildMessages.at(-1).libraries[0].name,'MyLib');
   assert.equal(m.buildMessages.at(-1).libraries[0].files.length,2);
-  m.get('focusEditorBtn').listeners.click();assert.equal(m.get('focusEditorBtn').getAttribute('aria-pressed'),'true');
+  assert.equal(m.get('focusEditorBtn').hidden,true,'Obsolete focus action remains hidden');
   m.windowEvents.keydown({key:'Escape'});assert.equal(m.get('focusEditorBtn').getAttribute('aria-pressed'),'false');
   m.get('arduinoSource').value='test';m.get('arduinoSource').selectionStart=4;m.get('arduinoSource').selectionEnd=4;
   m.get('arduinoSource').listeners.keydown({key:'Tab',shiftKey:false,preventDefault(){}});

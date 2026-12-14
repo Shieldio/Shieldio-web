@@ -54,7 +54,9 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       // code, and zoom, even if detached blocks are present.
       await p.evaluate(()=>{
         const ws=Blockly.getMainWorkspace();
-        const hat=Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:"HIGH"},next:{block:{type:"shieldio_wait_seconds"}}}}}}}}},ws);
+        const led={type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:"HIGH"},next:{block:{type:"shieldio_wait_seconds"}}};
+        const loop={type:"shieldio_loop",inputs:{LOOP:{block:led}}};
+        const hat=Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:loop}},ws);
         hat.moveBy(300,120);
       });
       const cleanupState=()=>p.evaluate(()=>{
@@ -167,6 +169,14 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
     if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');
     assert.ok(layout.emptyFeedback,'empty feedback consumes no space');
+    const idle=await page.evaluate(()=>{
+      const studio=document.getElementById("programmingStudio"),footer=document.querySelector(".shieldio-editor-identity"),panel=document.querySelector(".programming-status");
+      return {busy:studio.dataset.busy,panel:panel.getBoundingClientRect().height,footer:footer.getBoundingClientRect().height,
+        articleChrome:[...document.querySelectorAll(".scroll-progress-track,.back-to-top")].some(n=>n.getClientRects().length),
+        detail:["memoryUsage","compilerErrors","projectNext"].some(id=>!document.getElementById(id).hidden)};
+    });
+    assert.equal(idle.articleChrome,false,"No article progress bar");
+    if(idle.busy!=="true"&&!idle.detail){assert.equal(idle.panel,0,"Idle build panel is collapsed");if(width>=1024)assert.ok(idle.footer<=30,"Single compact footer");}
     assert.ok(await page.locator('#shareProjectBtn').evaluate(b=>parseFloat(getComputedStyle(b).fontSize)>0),'Share has a visible label');
     const commands=await page.evaluate(()=>{
       const upper=document.querySelector('.programming-utilitybar'),lower=document.querySelector('.programming-toolbar');

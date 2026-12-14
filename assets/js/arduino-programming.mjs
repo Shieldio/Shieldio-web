@@ -538,7 +538,7 @@ function paint() {
   $("reloadEditorBtn").title=t("reloadHint");
   $("uploadPercent").textContent=statusPercent===null?"":Math.round(statusPercent)+" %";
   $("uploadPercent").hidden=statusPercent===null;
-  $("uploadProgress").hidden=false;
+  $("uploadProgress").hidden=!busy;
   const running=busy && ["compiling","reset","bootloaderFallback","exampleLoading"].includes(statusKey);
   if(running) $("uploadProgress").removeAttribute("value");
   else if(statusPercent!==null) $("uploadProgress").value=statusPercent;
@@ -595,7 +595,7 @@ function setBusy(value) {
   blocksPanel.inert = value;
   codePanel.inert = value;
   $("compilerErrors").inert = value;
-  $("uploadProgress").hidden = false;
+  $("uploadProgress").hidden = !value;
   $("programmingStudio").dataset.busy = String(value);
   paintSerial();
   paintProject();

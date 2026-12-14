@@ -1,5 +1,11 @@
 # Shieldio Software
 
+## 1.0.5-rc.13 — kompaktní okraje editoru
+- Odstraněn webový duhový indikátor scrollování a návrat nahoru z editoru. Skutečný progress kompilace/nahrávání zůstává.
+- V nečinnosti je panel průběhu zcela skrytý, pokud nejsou výsledky nebo chyby; připravenost, deska a verze v kompaktní patičce. Číslo verze v HTML při sestavení pochází z jednoho JSON zdroje, verze nemá být ořezána.
+- Živý test otevře běžnou adresu bez .html a bez query, ověří footer a identitu buildu. Opravena syntaxe fixture uklízení a zastaralý test skrytého focus tlačítka. Přidána přednasazovací kontrola syntaxe.
+- Příčina nesouladu čísla verze na screenshotu není zatím prokázána. CI, Edge a živý kandidát nutno ověřit. Stable nezměněna.
+
 ## 1.0.5-rc.12 — bezpečné uklízení a čitelné ovládání
 - Sdílet má trvale text a odlišnou ikonu propojených bodů. Zpět a Znovu jsou zrcadlové šipky, zpětná vazba kopírování nezabírá místo v liště.
 - Uklidit přesouvá výhradně celé kořenové sestavy, kontroluje spojení a pořadí vykonávání, při neočekávané změně obnovuje projekt. Zachovává zoom; Celý program zůstává samostatná akce.

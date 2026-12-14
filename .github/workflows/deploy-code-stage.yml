@@ -26,6 +26,9 @@ jobs:
           node --check assets/js/blockly-editor.js
           node --check assets/js/shieldio-blocks.js
           node --check assets/js/arduino-programming.mjs
+          node --check tests/arduino-blocks-browser.test.cjs
+          node --check scripts/verify-code-stage-live.cjs
+          node --check scripts/build-code-app.mjs
           node --test tests/block-project-validation.test.mjs
           node scripts/generate-script-policy.mjs
           node scripts/prepare-avr-toolchain.mjs

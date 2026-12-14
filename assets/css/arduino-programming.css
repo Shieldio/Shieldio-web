@@ -1139,3 +1139,16 @@
 .programming-page #programmingStudio #shareProjectBtn {font-size:12px;width:auto;min-width:0;padding:4px 8px;gap:6px;white-space:nowrap;}
 .programming-page #programmingStudio #shareProjectBtn::before {border:0;border-radius:0;box-shadow:none;margin:0;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cpath d='m8.6 10.5 6.8-4m-6.8 7 6.8 4'/%3E%3C/svg%3E") center/contain no-repeat;}
 .programming-page #programmingStudio :is(#copyBlocksStatus,#nativeFullscreenHint) {position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+
+/* rc.13: no article chrome in the editor, and no empty build panel at rest. */
+.programming-page :is(.scroll-progress-track,.back-to-top){display:none!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-stages {display:none!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) #uploadProgress {display:none!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-status:not(:has(#memoryUsage:not([hidden]),#compilerErrors:not([hidden]),#projectNext:not([hidden]))) {display:none!important;}
+.programming-page #programmingStudio[data-busy="true"] .programming-status {grid-template-rows:auto auto;gap:4px;}
+.programming-page #programmingStudio[data-busy="true"] #uploadProgress {grid-row:2;}
+.programming-page #programmingStudio .shieldio-editor-identity {flex:0 0 auto;min-height:24px;padding:2px 8px;max-width:100%;box-sizing:border-box;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#uploadPercent,#reconnectBoardBtn,#feedbackAfterError)[hidden] {display:none!important;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#softwareVersion,#codeStageLabel) {flex:0 0 auto;white-space:nowrap;overflow:visible;}
+.programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {flex:1 1 0;min-width:0;}
+@media (max-width:700px){.programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;}}

@@ -30,11 +30,19 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
     assert.ok(result.result.flashBytes>0);
     console.log("Real compile",label,result.result.flashBytes,result.result.ramBytes);
   }
-  await page.goto(base+"/instructions/blokovy-editor.html?verify="+sha);
+  await page.goto(base+"/instructions/blokovy-editor");
   assert.equal(new URL(page.url()).origin,base,"must remain on CodeStage");
   await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode(),{},{timeout:30000});
   assert.equal(await page.locator("#softwareVersion").textContent(),"Shieldio Software "+expected);
   assert.match(await page.locator("#codeStageLabel").textContent(),new RegExp(sha.slice(0,12)));
+  const idle=await page.evaluate(()=>{
+    const v=document.getElementById("softwareVersion"),r=v.getBoundingClientRect();
+    return {panel:document.querySelector(".programming-status").getBoundingClientRect().height,
+      footer:document.querySelector(".shieldio-editor-identity").getBoundingClientRect().height,
+      chrome:[...document.querySelectorAll(".scroll-progress-track,.back-to-top")].some(n=>n.getClientRects().length),
+      versionFits:r.left>=0&&r.right<=innerWidth+1};
+  });
+  assert.equal(idle.panel,0);assert.ok(idle.footer<=30);assert.equal(idle.chrome,false);assert.ok(idle.versionFits,"Build version is fully visible");
   for(const name of ["Řízení","LED a tlačítka","Snímání"])assert.equal(await page.locator(".blocklyToolboxCategoryLabel").filter({hasText:new RegExp("^"+name+"$")}).count(),1);
   assert.equal(await page.locator(".blocklyToolboxCategoryLabel").filter({hasText:/^Události$|^Tlačítka$|^Vzdálenost$|^Čas$/}).count(),0);
   for(const file of ["shieldio-blocks.js","blockly-editor.js","block-project-validation.js","arduino-programming.mjs"]){
