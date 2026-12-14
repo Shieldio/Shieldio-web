@@ -715,19 +715,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
-    const generator = window.SHIELDIO_ARDUINO_GENERATOR;
-    const loose = workspace.getTopBlocks(false).filter(b => !["shieldio_setup","shieldio_loop"].includes(b.type) && !generator.isProcedureDefinition(b) && b.isDeletable());
-    const count = loose.reduce((sum,b)=>sum+b.getDescendants(false).filter(x=>!x.isShadow()).length,0);
-    if (!count) {workspace.cleanUp();fitWholeProgram();return;}
-    const message = L("Odstranit "+count+" nezařazených bloků? Připojený program a definice funkcí zůstanou. Změnu lze vrátit pomocí Ctrl/Cmd+Z.","Remove "+count+" disconnected blocks? Connected code and function definitions are kept. Undo with Ctrl/Cmd+Z.");
-    const clean = () => {
-      Blockly.Events.setGroup(true);
-      try {loose.forEach(b=>b.dispose(false));workspace.cleanUp();}
-      finally {Blockly.Events.setGroup(false);}
-      fitWholeProgram();
-    };
-    if (window.SHIELDIO_CONFIRM_EDITOR) window.SHIELDIO_CONFIRM_EDITOR(message,L("Uklidit pracovní plochu","Clean up workspace"),L("Odstranit nezařazené bloky","Remove disconnected blocks"),clean);
-    else if (window.confirm(message)) clean();
+    Blockly.Events.setGroup(true);
+    try { workspace.cleanUp(); }
+    finally { Blockly.Events.setGroup(false); }
+    fitWholeProgram();
   });
   new ResizeObserver(() => {
     Blockly.svgResize(workspace);
@@ -743,9 +734,9 @@ document.addEventListener("DOMContentLoaded", () => {
     (type === "shieldio_setup" || type === "shieldio_loop" ||
       typeof window.SHIELDIO_ARDUINO_GENERATOR?.forBlock?.[type] === "function")
   );
-  function checkedProject(state) {
+  function checkedProject(state, localDraft = false) {
     if (!validator) throw new Error("Kontrola projektu není dostupná. Obnov stránku.");
-    const checked = validator.validateProject(state, knownBlock);
+    const checked = validator.validateProject(state, knownBlock, {localDraft});
     upgradeDisplayBlocks(checked.workspace);
     return checked;
   }
@@ -757,7 +748,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const stored = localStorage.getItem(workspaceStorageKey);
       if (stored && stored.length <= validator?.LIMITS.bytes) {
         const saved = JSON.parse(stored);
-        const checked = checkedProject(saved);
+        const checked = checkedProject(saved, true);
         workspace.clear();Blockly.serialization.workspaces.load(checked.workspace, workspace);
         restoreProjectSettings(checked);
       }
@@ -794,7 +785,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const text = JSON.stringify(projectState());
       if (text.length > validator.LIMITS.bytes) throw new Error("Project exceeds restore limit");
-      checkedProject(JSON.parse(text));
+      checkedProject(JSON.parse(text), true);
       localStorage.setItem(workspaceStorageKey, text);
       lastObserved = text;
       dirty = false;
@@ -1100,8 +1091,16 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     let setupBody = "";
     let loopBody = "";
     try {
-      const setupRoot = workspace.getBlocksByType("shieldio_setup", false)[0];
-      const loopRoot = workspace.getBlocksByType("shieldio_loop", false)[0];
+      // Only a unique entry point can be executed. Keep duplicate roots editable
+      // so the learner can resolve the conflict without losing either stack.
+      const setups = workspace.getBlocksByType("shieldio_setup", false);
+      const loops = workspace.getBlocksByType("shieldio_loop", false);
+      for (const roots of [setups, loops]) for (const root of roots) root.setDeletable(roots.length > 1);
+      if (setups.length > 1 || loops.length > 1) {
+        throw new Error(L("Použij jen jeden blok Když deska nastartuje a jeden Opakuj pořád. Přesuň potřebné příkazy a nadbytečný hlavní blok smaž.", "Use just one When the board starts and one Repeat forever. Move any needed statements and delete the extra entry point."));
+      }
+      const setupRoot = setups[0];
+      const loopRoot = loops[0];
       if (setupRoot) {
         const setupStart = setupRoot.getInputTargetBlock("SETUP");
         setupBody = setupStart ? gen.blockToCode(setupStart) : "";
@@ -1122,9 +1121,14 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         gen.usedGlobalVariables(blocks));
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
-      if (statusEl) { statusEl.textContent = ""; statusEl.classList.remove("error"); }
+      if (statusEl) {
+        const loose = workspace.getTopBlocks(false).some(b => b !== setupRoot && b !== loopRoot && !gen.isProcedureDefinition(b) && !b.isShadow());
+        statusEl.textContent = loose ? L("Nepřipojené bloky se nevykonají. Připoj je k hlavnímu programu, pokud je chceš použít.", "Disconnected blocks will not run. Connect them to the main program if you want to use them.") : "";
+        statusEl.classList.remove("error");
+      }
     } catch (err) {
       generationError = err;
+      codeEl.textContent = "";
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) {
         statusEl.textContent = L("Chyba při generování kódu, zkus bloky poskládat jinak.", "Code generation failed. Try rearranging the blocks.") + " (" + err.message + ")";
