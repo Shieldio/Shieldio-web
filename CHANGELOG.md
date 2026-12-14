@@ -1,5 +1,11 @@
 # Shieldio Software
 
+### 1.0.5 — oprava před prvním úspěšným vydáním (nový build)
+- Test OLED nyní vychází ze skutečné výchozí hodnoty výběru desky RED v HTML; fyzicky ověřený algoritmus zůstává beze změny.
+- Kontextová schránka udržuje vlastní serializovaný stav bloku nezávisle na interní schránce Blockly; test skutečně ověřuje vložení samostatného bloku i celé větve.
+- CodeStage provádí UI a browser regresi ještě před nasazením. Produkční brána kontroluje živé číslo verze, ne pouze předchozí commit, a při změně editoru požaduje totožný ověřený beta build. Všechny buildy mají unikátní klíče assetů.
+- Finální číslo 1.0.5 zatím nebylo úspěšně publikováno; nový build identifikuje SHA. Produkční oprava vyžaduje zelené CI a CodeStage před merge.
+
 ## 1.0.5 — schválené vydání, podmíněné úspěšnou CI
 - Nezávislé programové větve, kooperativní scheduler a nové startovací události s migrací starších projektů; RED V4 tlačítka HIGH při stisku.
 - Nativní fullscreen, kompaktní dvě lišty, seskupení bloků, historie změn, kontextové kopírování a bezpečnější uklízení.

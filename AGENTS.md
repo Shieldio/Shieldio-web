@@ -164,6 +164,8 @@ které tvrdily víc, než je pravda. Než napíšeš jakékoli tvrzení, ověř 
 
 ## Git
 
+- Vydání Code: nikdy neslučovat kandidáta do main před úspěchem úplné CI a skutečného živého CodeStage pro stejný SHA. Zelená dílčí validace ani samotný údaj o verzi nestačí. Při blokované publikaci zkontrolovat živý build, nikoli odvozovat vydanou verzi z main. Každou reprodukovanou chybu pokrýt regresním testem skutečného výsledku. Po schválení vydání použít merge commit se stejným stromem jako ověřený kandidát.
+
 - Každá změna Shieldio Software musí mít novou verzi SemVer, konzistentní v editoru, build metadatech (`scripts/build-code-app.mjs`) a `CHANGELOG.md`. Opravy zvyšují patch, nové zpětně kompatibilní funkce minor a nekompatibilní změny major. Verzi ověř při nasazení; samotný commit není důkaz produkčního vydání.
 
 - Commit zprávy **česky**, popisují *proč*, ne jen *co*.

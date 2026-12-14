@@ -33,6 +33,12 @@ jobs:
           node scripts/generate-script-policy.mjs
           node scripts/prepare-avr-toolchain.mjs
           SHIELDIO_STAGE=1 node scripts/build-code-app.mjs
+      - name: Ověřit regresní testy před nasazením bety
+        run: |
+          node tests/arduino-programming-ui.test.mjs
+          npm ci --prefix security --ignore-scripts --no-audit --no-fund
+          node security/node_modules/playwright/cli.js install --with-deps chromium
+          BLOCKLY_TEST_DIR="$PWD/security/node_modules/blockly" PLAYWRIGHT_TEST_PACKAGE="$PWD/security/node_modules/playwright" node tests/arduino-blocks-browser.test.cjs
       - name: Nasadit pouze testovací Worker
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
         with:
@@ -49,6 +55,4 @@ jobs:
           exit 1
       - name: Otestovat živý editor v Chromium
         run: |
-          npm ci --prefix security --ignore-scripts --no-audit --no-fund
-          node security/node_modules/playwright/cli.js install --with-deps chromium
           node scripts/verify-code-stage-live.cjs

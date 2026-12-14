@@ -155,30 +155,28 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("shieldio-lang-change",paintHistory);
   paintHistory();
 
-  // Native Blockly copy/paste retains nested expressions and variable metadata.
-  // Right-click Copy takes the selected block and the attached following stack;
-  // right-click Paste places it at the workspace location, with native undo.
+  // Context actions own their snapshot: a menu/focus change must not erase
+  // it. Native keyboard clipboard integration is optional, not a prerequisite.
   const menuRegistry=Blockly.ContextMenuRegistry?.registry;
   const scopeType=Blockly.ContextMenuRegistry?.ScopeType;
-  const clipboard=Blockly.clipboard;
-  if(menuRegistry && scopeType && clipboard?.paste) {
+  let contextCopy=null;
+  if(menuRegistry && scopeType) {
     const copyable=scope=>scope.block?.workspace===workspace && !scope.block.isInFlyout && !scope.block.isShadow();
     function copyBlock(block, includeNext) {
-      const data=block.toCopyData(includeNext);
-      if(!data)return;
-      // Use explicit serialization to preserve all nested input values and
-      // distinguish one block from its subsequent statement chain.
-      data.blockState=Blockly.serialization.blocks.save(block,{
+      const state=Blockly.serialization.blocks.save(block,{
         addCoordinates:true,addInputBlocks:true,addNextBlocks:includeNext,saveIds:false
       });
-      if(!data.blockState)return;
-      if(!includeNext)delete data.blockState.next;
-      clipboard.setLastCopiedData(data);
-      clipboard.setLastCopiedWorkspace(workspace);
-      clipboard.setLastCopiedLocation(block.getRelativeToSurfaceXY());
+      if(!state)return;
+      if(!includeNext)delete state.next;
+      contextCopy=structuredClone(state);
+      const native=Blockly.clipboard;
+      const data=block.toCopyData?.(includeNext);
+      if(data&&native?.setLastCopiedData){
+        native.setLastCopiedData({...data,blockState:structuredClone(state)});
+        native.setLastCopiedWorkspace?.(workspace);
+        native.setLastCopiedLocation?.(block.getRelativeToSurfaceXY());
+      }
     }
-    // A single block includes its nested inputs, but not unrelated following
-    // statements. The separate stack action also copies subsequent statements.
     menuRegistry.register({
       id:"shieldioCopyBlock",scopeType:scopeType.BLOCK,weight:0.9,
       displayText:()=>document.documentElement.lang==="en"?"Copy block":"Kopírovat blok",
@@ -195,22 +193,25 @@ document.addEventListener("DOMContentLoaded", () => {
       menuRegistry.register({
         id,scopeType:type,weight:1.2,
         displayText:()=>document.documentElement.lang==="en"?"Paste blocks":"Vložit bloky",
-        preconditionFn:scope=>(scope.block?.workspace||scope.workspace)!==workspace?"hidden":clipboard.getLastCopiedData()?"enabled":"disabled",
+        preconditionFn:scope=>(scope.block?.workspace||scope.workspace)!==workspace?"hidden":contextCopy?"enabled":"disabled",
         callback:(scope,openEvent,selectEvent,location)=>{
-          const data=clipboard.getLastCopiedData();
-          if(!data)return;
+          if(!contextCopy)return;
+          const state=structuredClone(contextCopy);
           const point=location&&Blockly.utils.svgMath?.screenToWsCoordinates
             ?Blockly.utils.svgMath.screenToWsCoordinates(workspace,location):undefined;
-          if(data.blockState){
-            const state=structuredClone(data.blockState);
-            if(point){state.x=point.x;state.y=point.y;}
-            else {state.x=(Number(state.x)||0)+32;state.y=(Number(state.y)||0)+32;}
-            if(!workspace.isCapacityAvailable(data.typeCounts||{}))return;
-            const oldGroup=Blockly.Events.getGroup();
-            Blockly.Events.setGroup(oldGroup||true);
-            try {Blockly.serialization.blocks.append(state,workspace,{recordUndo:true});}
-            finally {Blockly.Events.setGroup(oldGroup||false);}
-          }else clipboard.paste(structuredClone(data),workspace,point);
+          state.x=point?.x??((Number(state.x)||0)+32);
+          state.y=point?.y??((Number(state.y)||0)+32);
+          const counts={};
+          function count(node){if(!node)return;counts[node.type]=(counts[node.type]||0)+1;
+            for(const input of Object.values(node.inputs||{}))count(input.block||input.shadow);
+            count(node.next?.block);
+          }
+          count(state);
+          if(workspace.isCapacityAvailable && !workspace.isCapacityAvailable(counts))return;
+          const group=Blockly.Events.getGroup();
+          Blockly.Events.setGroup(group||true);
+          try {Blockly.serialization.blocks.append(state,workspace,{recordUndo:true});}
+          finally {Blockly.Events.setGroup(group||false);}
         }
       });
     }
