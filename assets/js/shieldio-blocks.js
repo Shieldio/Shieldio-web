@@ -430,13 +430,13 @@
     const text = arduino.valueToCode(block, "TEXT", arduino.ORDER_NONE) || '\"\"';
     // Text literals need no allocation. Numeric expressions use a bounded stack buffer (AVR float max: 39 integer digits).
     const input = block.getInputTargetBlock("TEXT");
-    if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, String(${text}).c_str());\nshieldioDisplay.render();\n`;
-    if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, ${text});\nshieldioDisplay.render();\n`;
-    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${text}), shieldioValue);\n  shieldioDisplay.clear();\n  shieldioDisplay.text(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
+    if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, String(${text}).c_str());\nshieldioDisplay.render();\n`;
+    if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, ${text});\nshieldioDisplay.render();\n`;
+    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${text}), shieldioValue);\n  shieldioDisplay.clear();\n  shieldioPrintWrapped(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock["shieldio_oled_text"] = function (block) {
     const quoted = arduino.forBlock["text"](block)[0];
-    return `shieldioDisplay.clear();\nshieldioDisplay.text(0, 0, ${quoted});\nshieldioDisplay.render();\n`;
+    return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, ${quoted});\nshieldioDisplay.render();\n`;
   };
   arduino.forBlock.shieldio_oled_face = b => {
     const animal = ["Cat","Dog","Lion"].includes(b.getFieldValue("ANIMAL")) ? b.getFieldValue("ANIMAL") : "Cat";
@@ -450,16 +450,16 @@
     const quoted = arduino.forBlock["text"](b)[0];
     const x = coord(b, "X");
     const y = coord(b, "Y");
-    return draw(`shieldioDisplay.text(constrain((int)(${x}), 0, 15), constrain((int)(${y}), 0, 7), ${quoted})`);
+    return draw(`shieldioPrintWrapped(constrain((int)(${x}), 0, 15), constrain((int)(${y}), 0, 7), ${quoted})`);
   };
   arduino.forBlock.shieldio_oled_value_at = b => {
     const code = coord(b,"TEXT",'""');
     const input = b.getInputTargetBlock("TEXT");
     const x = `constrain((int)(${coord(b,"X")}), 0, 15)`;
     const y = `constrain((int)(${coord(b,"Y")}), 0, 7)`;
-    if (!input || input.type === "text") return draw(`shieldioDisplay.text(${x}, ${y}, ${code})`);
-    if (input.outputConnection?.getCheck()?.includes("String")) return draw(`shieldioDisplay.text(${x}, ${y}, String(${code}).c_str())`);
-    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  shieldioDisplay.text(${x}, ${y}, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
+    if (!input || input.type === "text") return draw(`shieldioPrintWrapped(${x}, ${y}, ${code})`);
+    if (input.outputConnection?.getCheck()?.includes("String")) return draw(`shieldioPrintWrapped(${x}, ${y}, String(${code}).c_str())`);
+    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  shieldioPrintWrapped(${x}, ${y}, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock.shieldio_oled_pixel = b => draw(`shieldioDisplay.pixel(${coord(b,"X")}, ${coord(b,"Y")})`);
   arduino.forBlock.shieldio_oled_line = b => draw(`shieldioDisplay.line(${coord(b,"X")}, ${coord(b,"Y")}, ${coord(b,"X2")}, ${coord(b,"Y2")})`);
