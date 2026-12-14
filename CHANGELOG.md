@@ -1,5 +1,12 @@
 # Shieldio Software
 
+## 1.0.5-rc.1 — stabilizační kandidát (nevydáno)
+- Duplicity hlavních bloků jsou označeny jako chyba generování a lze je odstranit; místní koncept zachovává i rozpracovanou neplatnou kombinaci.
+- Uklidit uspořádá skupiny bez mazání. Nepřipojené bloky jsou výslovně označeny jako nevykonávané.
+- Stav ukládání výtvoru a bloků se synchronizuje po úspěšném zápisu; chyby připojení mají bezpečnější opakování.
+- ImageMagick a potřebné fonty jsou explicitní závislostí testů a deploymentu.
+- Kandidát musí projít CI a živou kontrolou před vydáním; fyzická deska, Edge a školní PC nejsou zatím ověřeny.
+
 ## 1.0.4 — aktuální náhledy sdílených odkazů
 - Samostatné verzované JPEG náhledy pro RED, výukové stránky a Code s oficiální fotografií a logem.
 - Centrální generátor přepisuje zastaralá Open Graph a Twitter metadata na všech veřejných stránkách.
