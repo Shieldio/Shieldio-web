@@ -829,6 +829,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.SHIELDIO_EDITOR = {
     getBlockCounts: count => count(workspace, window.SHIELDIO_ARDUINO_GENERATOR.calledDefinition),
     getProjectState: projectState,
+    validateDraft: state => checkedProject(state, true),
     useWorkStorage: id => {
       clearTimeout(saveTimer);
       workspaceStorageKey = "shieldio-workspace-v1:work:" + id;
