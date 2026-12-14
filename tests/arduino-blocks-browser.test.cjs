@@ -214,7 +214,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   for(const [width,height] of [[1024,768],[1366,768],[1920,1080]]) {
     await page.setViewportSize({width,height});
     await page.locator('#nativeFullscreenBtn').click();
-    assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('programming-focus')),true);
+    await page.waitForFunction(()=>Boolean(document.fullscreenElement)&&document.body.classList.contains('programming-focus')&&document.getElementById('nativeFullscreenBtn').getAttribute('aria-pressed')==='true');
     const layout=await page.evaluate(()=>({nav:document.querySelector('.topbar').getBoundingClientRect().height,workspace:document.querySelector('.programming-workspace').getBoundingClientRect().height,footer:document.querySelector('.shieldio-editor-identity').getBoundingClientRect().height}));
     assert.equal(layout.nav,0); assert.ok(layout.workspace>=height-2); assert.ok(layout.footer<=30);
     await page.locator('#nativeFullscreenBtn').click();

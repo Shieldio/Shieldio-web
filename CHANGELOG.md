@@ -1,5 +1,9 @@
 # Shieldio Software
 
+## 1.0.5-rc.14 — ověření nativní celé obrazovky
+- Uživatel schválil vydání rc.13, živý CodeStage test prošel, úplná CI však selhala na dvou fullscreen testech. V produkci se nic nemění, dokud neprojde úplná CI.
+- Browser test čeká na skutečnou změnu nativního fullscreen stavu a aria-pressed, nikoli pouze na návrat click(). Unit test modeluje fullscreenchange a testuje skutečné tlačítko místo odstraněného focus režimu. Funkční kód editoru zůstává stejný.
+
 ## 1.0.5-rc.13 — kompaktní okraje editoru
 - Odstraněn webový duhový indikátor scrollování a návrat nahoru z editoru. Skutečný progress kompilace/nahrávání zůstává.
 - V nečinnosti je panel průběhu zcela skrytý, pokud nejsou výsledky nebo chyby; připravenost, deska a verze v kompaktní patičce. Číslo verze v HTML při sestavení pochází z jednoho JSON zdroje, verze nemá být ořezána.

@@ -63,6 +63,18 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     },
     parseHex(){},async flashArduino(port,hex,options){if(flashOverride)return flashOverride(port,hex,options,serialEvents);assert.ok(!port.readable?.locked,'Monitor reader must release the port before upload');assert.ok(!port.opened,'Monitor must close the port before upload');if(!flashSuccess)throw Error('Discovery must not flash hardware');uploads++;for(const [phase,percent] of [['reset',0],['write',50],['write',100],['verify',0],['verify',100],['done',100]]){options.onProgress(phase,percent);progressStates.push({phase,value:get('uploadProgress').value,label:get('uploadPercent').textContent});}}
   });
+  // Model the native fullscreen API, including its asynchronous change event.
+  context.document.fullscreenEnabled=true;
+  context.document.fullscreenElement=null;
+  context.document.documentElement.requestFullscreen=async()=>{
+    context.document.fullscreenElement=context.document.documentElement;
+    documentEvents.fullscreenchange?.();
+  };
+  context.document.exitFullscreen=async()=>{
+    context.document.fullscreenElement=null;
+    documentEvents.fullscreenchange?.();
+  };
+  context.document.querySelector=selector=>selector==='.programming-workspace'?get('programmingStudio'):null;
   vm.runInContext(source,context,{filename:'arduino-programming.mjs'});
   return {get,progressStates,downloads,buildMessages,windowEvents,storage,editorModes,editorBoards,setLanguage(lang){context.document.documentElement.lang=lang;documentEvents["shieldio-lang-change"]?.();},setBlockSource(value){blockSource=value;},actions:()=>({cleared,persisted,reloads,confirmations}),counts:()=>({portRequests,compilations,fetches,uploads})};
 }
@@ -168,7 +180,11 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   assert.equal(m.buildMessages.at(-1).libraries[0].name,'MyLib');
   assert.equal(m.buildMessages.at(-1).libraries[0].files.length,2);
   assert.equal(m.get('focusEditorBtn').hidden,true,'Obsolete focus action remains hidden');
-  m.windowEvents.keydown({key:'Escape'});assert.equal(m.get('focusEditorBtn').getAttribute('aria-pressed'),'false');
+  assert.equal(m.get('nativeFullscreenBtn').getAttribute('aria-pressed'),'false');
+  await m.get('nativeFullscreenBtn').listeners.click();
+  assert.equal(m.get('nativeFullscreenBtn').getAttribute('aria-pressed'),'true');
+  await m.get('nativeFullscreenBtn').listeners.click();
+  assert.equal(m.get('nativeFullscreenBtn').getAttribute('aria-pressed'),'false');
   m.get('arduinoSource').value='test';m.get('arduinoSource').selectionStart=4;m.get('arduinoSource').selectionEnd=4;
   m.get('arduinoSource').listeners.keydown({key:'Tab',shiftKey:false,preventDefault(){}});
   assert.equal(m.get('arduinoSource').value,'test  ');
