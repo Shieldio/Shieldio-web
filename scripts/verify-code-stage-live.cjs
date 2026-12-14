@@ -66,6 +66,26 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
   const source=await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode());
   assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
   assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
+  // A real test share must remain within the isolated CodeStage origin.
+  await page.locator("#shareProjectBtn").click();
+  await page.locator("#createShareBtn").click();
+  await page.waitForFunction(()=>document.querySelector("#shareUrl")?.value.includes("/s/"));
+  const link=await page.locator("#shareUrl").inputValue();
+  assert.equal(new URL(link).origin,base);
+  const id=new URL(link).pathname.split("/").pop();
+  const snapshot=await page.request.get(base+"/api/project-shares/"+id);
+  assert.equal(snapshot.status(),200);
+  assert.equal((await snapshot.json()).version,1);
+  const copy=await browser.newPage();
+  try{
+    await copy.goto(link);
+    await copy.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes("shieldioTask_"));
+    assert.equal(new URL(copy.url()).origin,base);
+  }finally{await copy.close();}
+  page.once("dialog",d=>d.accept());
+  await page.locator("#shareRevoke").click();
+  await page.waitForFunction(()=>document.querySelector("#shareStatus").textContent.includes("zrušen"));
+  assert.equal((await page.request.get(base+"/api/project-shares/"+id)).status(),404);
   assert.deepEqual(errors,[]);
   console.log("Live CodeStage verified: origin, build SHA, JS hashes, categories, scheduler, autosave/reload and new project",expected,sha);
  }finally{await browser.close();}

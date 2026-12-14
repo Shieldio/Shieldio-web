@@ -44,7 +44,7 @@ function boot(){
   const label=()=>{try{return readWork(localStorage,workId)?.title||tr("Můj projekt","My project");}catch{return tr("Můj projekt","My project");}};
   const render=()=>{
     renderHistory();result.hidden=!active;if(!active)return;
-    const url=(location.hostname==="code.shieldio.cz"?"https://code.shieldio.cz":"https://shieldio.cz")+"/s/"+active.id;
+    const url=(location.hostname==="test.code.shieldio.cz"?location.origin:location.hostname==="code.shieldio.cz"?"https://code.shieldio.cz":"https://shieldio.cz")+"/s/"+active.id;
     $("shareCurrentName").textContent=active.title||"Shieldio";$("shareUrl").value=url;$("shareOpen").href=url;
     $("shareMail").href="mailto:?subject="+encodeURIComponent(active.title||"Shieldio")+"&body="+encodeURIComponent(url);
     $("shareNative").hidden=typeof navigator.share!=="function";

@@ -15,5 +15,31 @@
       "pattern": "test.code.shieldio.cz",
       "custom_domain": true
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PROJECT_SHARES",
+        "class_name": "ProjectShareStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "stage-shares-v1",
+      "new_sqlite_classes": [
+        "ProjectShareStore"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "PROJECT_SHARE_LIMIT",
+      "namespace_id": "711256",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
   ]
 }

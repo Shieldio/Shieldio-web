@@ -7,7 +7,7 @@
 
 <title>Arduino editor v prohlížeči: pracovní plocha | Shieldio</title>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.5-rc5">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.5-rc6">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -175,7 +175,7 @@
         <button type="button" id="openSerialPlotter" aria-controls="serialPlotterPanel" aria-expanded="false" class="programming-aux-button programming-expert" data-i18n="programming.serialPlotter">Sériový plotter</button>
         <button type="button" id="openCompilerDetails" aria-controls="compilerDetails" aria-expanded="false" class="programming-aux-button" data-i18n="programming.details">Technické podrobnosti</button>
       </div>
-              <button type="button" id="focusEditorBtn" class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.focus">Zvětšit editor</button>
+              <button type="button" id="focusEditorBtn" hidden class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.focus">Zvětšit editor</button>
               <button type="button" id="nativeFullscreenBtn" class="blockly-toggle-code" aria-pressed="false" aria-describedby="nativeFullscreenHint">Celá obrazovka</button><span id="nativeFullscreenHint" class="visually-hidden" role="status"></span>
         </div>
         <div class="programming-run">
@@ -205,8 +205,9 @@
         <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Rozšířená sada bloků</span></label>
       </div>
       <div class="blockly-workspace-actions">
-        <button type="button" id="undoBlocksBtn" class="blockly-toggle-code" title="Krok zpět (Ctrl/Cmd+Z)">↶ Zpět</button>
-        <button type="button" id="redoBlocksBtn" class="blockly-toggle-code" title="Obnovit krok (Ctrl/Cmd+Shift+Z)">↷ Znovu</button>
+        <button type="button" id="undoBlocksBtn" class="blockly-toggle-code" aria-label="Zpět" title="Krok zpět (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10 4 5m0 0v5h5M4 5h9a7 7 0 0 1 0 14h-3"/></svg></button>
+        <button type="button" id="redoBlocksBtn" class="blockly-toggle-code" aria-label="Znovu" title="Obnovit krok (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 10 5-5m0 0v5h-5m5-5h-9a7 7 0 0 0 0 14h3"/></svg></button>
+        <button type="button" id="copyBlocksBtn" class="blockly-toggle-code" aria-label="Kopírovat bloky" title="Kopírovat všechny bloky jako JSON"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><span id="copyBlocksStatus" class="visually-hidden" role="status" aria-live="polite"></span>
         <button type="button" id="cleanupBlocksBtn" class="blockly-toggle-code" data-i18n="programming.cleanup">Uklidit</button>
         <button type="button" id="fitBlocksBtn" class="blockly-toggle-code" data-i18n="programming.fitBlocks">Celý program</button>
         <button type="button" id="toggleCodeBtn" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
@@ -275,7 +276,7 @@
         <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
         <button type="button" id="reconnectBoardBtn" class="programming-status-action programming-reconnect" hidden>Připojit znovu</button>
         <button type="button" id="feedbackAfterError" class="programming-status-action programming-report" hidden data-i18n="analytics.related">Nahlásit tuto chybu</button>
-      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Software 1.0.5-rc.5</span></div>
+      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Software 1.0.5-rc.6</span></div>
     <details class="programming-serial programming-aux-window" id="serialMonitorPanel" name="shieldio-serial">
       <summary data-i18n="programming.serialMonitor">Sériový monitor</summary>
       <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
@@ -500,12 +501,12 @@
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261212-share1"></script>
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
-<script src="../assets/js/shieldio-blocks.js?v=1.0.5-rc5"></script>
-<script src="../assets/js/block-project-validation.js?v=1.0.5-rc5"></script>
-<script src="../assets/js/blockly-editor.js?v=1.0.5-rc5"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.5-rc5"></script>
-<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.5-rc5"></script>
-<script type="module" src="../assets/js/project-sharing.mjs?v=20261212-share-layout2"></script>
+<script src="../assets/js/shieldio-blocks.js?v=1.0.5-rc6"></script>
+<script src="../assets/js/block-project-validation.js?v=1.0.5-rc6"></script>
+<script src="../assets/js/blockly-editor.js?v=1.0.5-rc6"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.5-rc6"></script>
+<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.5-rc6"></script>
+<script type="module" src="../assets/js/project-sharing.mjs?v=1.0.5-rc6"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
 <script src="../assets/js/theme.js?v=20261212-preferences2"></script>

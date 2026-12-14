@@ -1,5 +1,13 @@
 # Shieldio Software
 
+## 1.0.5-rc.6 — zpětná vazba z beta testu (nevydáno)
+- Editovatelné číselné a textové vstupy v nabídce bloků vedle existujících dropdownů; test opakovaného vložení změněné hodnoty.
+- Samostatné úložiště sdílení CodeStage, vlastní odkazy a test vytvoření, načtení a zrušení odkazu bez produkčních dat.
+- Jediné tlačítko celé obrazovky, kompaktnější horní lišty, nové ikony historie, kopírování celé blokové struktury jako JSON, výraznější nápověda USB.
+- Uklidit rozmisťuje celé větve do řad, zachovává připojení a skupinovou historii.
+- Vzhled a sémantika startovacího bloku vyžadují samostatný návrh migrace starých projektů, zatím nezměněny.
+- Kandidát musí projít CI, ověřením živé bety a fyzickým testem. Produkce se nemění.
+
 ## 1.0.5-rc.5 — mazání a ověření startovacích větví
 - Levá nabídka bloků rozšiřuje nativní zónu mazání; využívá nativní zvuk a historii Blockly.
 - Viditelné Zpět/Znovu, připojitelný Opakuj pořád bez eventové čepičky.

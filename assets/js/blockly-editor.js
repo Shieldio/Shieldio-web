@@ -140,12 +140,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const en = document.documentElement.lang === "en";
     if (undoBtn) {
       undoBtn.disabled = !(workspace.getUndoStack?.().length);
-      undoBtn.textContent = en ? "↶ Undo" : "↶ Zpět";
+      undoBtn.setAttribute("aria-label",en ? "Undo" : "Zpět");
       undoBtn.title = en ? "Undo (Ctrl/Cmd+Z)" : "Krok zpět (Ctrl/Cmd+Z)";
     }
     if (redoBtn) {
       redoBtn.disabled = !(workspace.getRedoStack?.().length);
-      redoBtn.textContent = en ? "↷ Redo" : "↷ Znovu";
+      redoBtn.setAttribute("aria-label",en ? "Redo" : "Znovu");
       redoBtn.title = en ? "Redo (Ctrl/Cmd+Shift+Z)" : "Obnovit krok (Ctrl/Cmd+Shift+Z)";
     }
   }
@@ -316,10 +316,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // A dropdown in the palette is an editor, not a request to create a block.
   // Blockly normally disables field interaction in an auto-closing category flyout.
   const clickableInFlyout = Blockly.Field.prototype.isClickableInFlyout;
-  Blockly.FieldDropdown.prototype.isClickableInFlyout = function(autoClosingFlyout) {
-    if (this.getSourceBlock()?.workspace === workspace.getFlyout?.()?.getWorkspace()) return true;
-    return clickableInFlyout.call(this, autoClosingFlyout);
-  };
+  for (const FieldType of [Blockly.FieldDropdown, Blockly.FieldTextInput, Blockly.FieldNumber]) {
+    if (!FieldType?.prototype) continue;
+    const nativeClickable = FieldType.prototype.isClickableInFlyout || clickableInFlyout;
+    FieldType.prototype.isClickableInFlyout = function(autoClosingFlyout) {
+      if (this.getSourceBlock()?.workspace === workspace.getFlyout?.()?.getWorkspace()) return true;
+      return nativeClickable.call(this, autoClosingFlyout);
+    };
+  }
 
   // A click adds a block to a free, visible position. Dragging still follows the
   // native pointer path. The source palette can have a different scale.
@@ -751,9 +755,26 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
-    Blockly.Events.setGroup(true);
-    try { workspace.cleanUp(); }
-    finally { Blockly.Events.setGroup(false); }
+    // Pack independent roots left-to-right, wrapping into rows without overlap.
+    // Moving only the roots preserves every attached input and statement.
+    workspace.getToolbox?.()?.clearSelection?.();
+    Blockly.svgResize(workspace);
+    const view=workspace.getMetricsManager().getViewMetrics(true);
+    const gap=32, startX=view.left+gap, startY=view.top+gap;
+    const roots=workspace.getTopBlocks(true);
+    const widest=Math.max(0,...roots.map(b=>b.getBoundingRectangle().getWidth()));
+    const width=Math.max(widest,view.width-2*gap);
+    let x=startX,y=startY,rowHeight=0;
+    const oldGroup=Blockly.Events.getGroup();
+    Blockly.Events.setGroup(oldGroup||true);
+    try {
+      for(const root of roots){
+        const bounds=root.getBoundingRectangle(),w=bounds.getWidth(),h=bounds.getHeight();
+        if(x>startX && x+w>startX+width){x=startX;y+=rowHeight+gap;rowHeight=0;}
+        root.moveBy(x-bounds.left,y-bounds.top);
+        x+=w+gap;rowHeight=Math.max(rowHeight,h);
+      }
+    } finally { Blockly.Events.setGroup(oldGroup||false); }
     fitWholeProgram();
   });
   new ResizeObserver(() => {
@@ -1405,6 +1426,17 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
   regenerate();
   // Ignore queued initialization events: never overwrite a recovered/shared draft with a starter.
   lastObserved = JSON.stringify(projectState());
+
+  document.getElementById("copyBlocksBtn")?.addEventListener("click", async () => {
+    const button=document.getElementById("copyBlocksBtn"), status=document.getElementById("copyBlocksStatus");
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(projectState(),null,2));
+      if(status) status.textContent=L("Bloky zkopírovány.","Blocks copied.");
+      button.title=L("Bloky zkopírovány jako JSON.","Blocks copied as JSON.");
+    } catch {
+      if(status) status.textContent=L("Kopírování se nezdařilo. Použij Soubor → Uložit bloky.","Copy failed. Use File → Save blocks.");
+    }
+  });
 
   document.getElementById("copyCodeBtn")?.addEventListener("click", () => {
     navigator.clipboard.writeText(codeEl.textContent).then(() => {

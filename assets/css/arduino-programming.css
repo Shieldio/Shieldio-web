@@ -1067,3 +1067,14 @@
 
 .programming-page #programmingStudio :is(#undoBlocksBtn,#redoBlocksBtn){min-height:32px;padding:4px 8px;white-space:nowrap;font-size:12px;line-height:1.2;}
 .programming-page #programmingStudio :is(#undoBlocksBtn,#redoBlocksBtn):disabled{opacity:.42;}
+
+/* rc.6: one fullscreen action, compact commands and stronger browser help. */
+.programming-page #programmingStudio #focusEditorBtn {display:none!important;}
+.programming-page #programmingStudio :is(#undoBlocksBtn,#redoBlocksBtn,#copyBlocksBtn){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:30px;min-height:30px;padding:4px;line-height:1;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar{padding:3px 8px;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar button{min-height:28px;padding-block:3px;}
+.programming-page #programmingStudio .programming-block-actions{padding:2px 6px;min-height:0;gap:3px;}
+.programming-page #programmingStudio .blockly-workspace-actions{gap:4px;}
+.programming-page #programmingStudio .programming-compatibility:not([hidden]){padding:5px 8px;gap:4px 10px;border-left:3px solid #d97706;}
+.programming-page #programmingStudio .programming-browser-help summary{font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
+.programming-page #programmingStudio .programming-browser-help p a{font-weight:650;text-decoration:underline;}

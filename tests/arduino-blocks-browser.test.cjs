@@ -144,8 +144,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const layout=await page.evaluate(()=>{
       const rect=id=>document.getElementById(id).getBoundingClientRect();
       const icon=id=>getComputedStyle(document.getElementById(id),'::before');
-      const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('focusEditorBtn'), fit=rect('fitBlocksBtn');
-      return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('focusEditorBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('focusEditorBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
+      const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('nativeFullscreenBtn'), fit=rect('fitBlocksBtn');
+      return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('nativeFullscreenBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('nativeFullscreenBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
     });
     assert.equal(layout.version,`Shieldio Software ${JSON.parse(await fs.readFile(path.join(root,'assets/data/software-version.json'),'utf8')).version}`);
     assert.ok(layout.footerBelow,`${width}/${mode} version below workspace`);
@@ -179,12 +179,12 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   // Focus mode is distinct from native fullscreen and preserves the workspace.
   for(const [width,height] of [[1024,768],[1366,768],[1920,1080]]) {
     await page.setViewportSize({width,height});
-    await page.locator('#focusEditorBtn').click();
+    await page.locator('#nativeFullscreenBtn').click();
     assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('programming-focus')),true);
     const layout=await page.evaluate(()=>({nav:document.querySelector('.topbar').getBoundingClientRect().height,workspace:document.querySelector('.programming-workspace').getBoundingClientRect().height,footer:document.querySelector('.shieldio-editor-identity').getBoundingClientRect().height}));
     assert.equal(layout.nav,0); assert.ok(layout.workspace>=height-2); assert.ok(layout.footer<=30);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('programming-focus')),false);
+    await page.locator('#nativeFullscreenBtn').click();
+    await page.waitForFunction(()=>!document.body.classList.contains('programming-focus'));
   }
   // Simulate the changing visibility of footer children without requiring USB.
   for (const width of [390,768,1366]) {
@@ -253,6 +253,13 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   // Keep the same category open for repeated insertions by click and drag.
   const controlCategory=page.locator('.blocklyToolboxCategory').filter({hasText:/^Řízení$/});
   await controlCategory.click();
+  const editable=await page.evaluate(()=>{
+    const fly=Blockly.getMainWorkspace().getFlyout(), block=fly.getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0], field=block.getInputTargetBlock('SECONDS').getField('NUM');
+    const r=field.getSvgRoot().getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};
+  });
+  await page.mouse.click(editable.x,editable.y);
+  await page.locator('.blocklyHtmlInput').fill('2.5');await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>Number(Blockly.getMainWorkspace().getFlyout().getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0].getInputTargetBlock('SECONDS').getFieldValue('NUM'))),2.5);
   const paletteBlock=()=>page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace(),fly=ws.getFlyout();
     const block=fly.getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0];
@@ -271,6 +278,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     }
     await page.waitForFunction(count=>Blockly.getMainWorkspace().getBlocksByType('shieldio_wait_seconds',false).length===count+1,p.count);
     assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),true,'Repeated insertion keeps the category open');
+    assert.ok(await page.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_wait_seconds',false).some(b=>Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))===2.5)),'Edited palette value copied');
   }
   await controlCategory.click();
   assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),false,'Clicking the same category closes it');
@@ -521,7 +529,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.setViewportSize({width:1366,height:900});
   await page.locator('#blocksTab').click();
   assert.ok(await page.locator('#openSerialMonitor').isVisible());
-  assert.ok(await page.locator('#focusEditorBtn').isVisible());
+  assert.ok(await page.locator('#nativeFullscreenBtn').isVisible());assert.ok(!(await page.locator('#focusEditorBtn').isVisible()));
   await page.locator('#basicModeBtn').click();
   assert.ok(await page.locator('#libraryManager').isHidden());
   await page.locator('#toggleToolsBtn').click();

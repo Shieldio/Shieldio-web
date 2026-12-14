@@ -563,11 +563,14 @@ function paint() {
   const compatibility = $("usbCompatibility");
   compatibility.hidden = supported && !blocked;
   compatibility.querySelector("strong").textContent = t(blocked ? "usbBlockedTitle" : !window.isSecureContext ? "usbInsecure" : "usbBrowserTitle");
-  compatibility.querySelector("p").textContent = t(blocked ? "usbBlockedHelp" : "usbBrowserHelp");
+  compatibility.querySelector("p").textContent = blocked ? t("usbBlockedHelp") : (en ? "You can create, edit and save programs here. To upload over USB, open this editor in desktop Chrome or Edge on Windows, macOS or Linux, using a data-capable USB cable. USB support depends on browser and device permissions." : "Programy zde můžeš vytvářet, upravovat a ukládat. Pro nahrání přes USB otevři editor v desktopovém Chrome nebo Edge na Windows, macOS či Linuxu a použij datový USB kabel. Podpora závisí také na oprávnění prohlížeče a zařízení."); 
+  const browserHelp=compatibility.querySelector("summary");
+  if(browserHelp) browserHelp.textContent=en?"How to upload via USB":"Jak nahrávat přes USB";
   $("uploadBtn").title = supported ? "" : t("unsupported");
   $("uploadBtn").setAttribute("aria-describedby",compatibility.hidden ? "uploadStatus" : "usbCompatibility uploadStatus");
   $("focusEditorBtn").textContent = t(expanded ? "unfocus" : "focus");
   const fullscreen=Boolean(document.fullscreenElement);
+  $("focusEditorBtn").hidden=true;
   $("focusEditorBtn").disabled=fullscreen;
   $("nativeFullscreenBtn").textContent=en ? (fullscreen?"Exit fullscreen":"Fullscreen") : (fullscreen?"Ukončit celou obrazovku":"Celá obrazovka");
   $("nativeFullscreenBtn").setAttribute("aria-pressed",String(fullscreen));
