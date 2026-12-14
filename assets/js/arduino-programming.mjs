@@ -796,10 +796,13 @@ function renderCompilerErrors() {
   renderedLineCount=0;updateSourcePosition();
 }
 
-async function selectPort() {
+async function selectPort(signal) {
   if (!supported) throw new Error("unsupported");
-  selectedPort = await navigator.serial.requestPort();
+  const port = await navigator.serial.requestPort();
+  if (signal?.aborted) throw new Error("CANCELLED");
+  selectedPort = port;
   disconnected = false;
+  if (!failedBuild) { $("compilerLog").textContent = ""; $("compilerDetails").hidden = true; $("compilerDetails").open = false; }
   status("connected");
   return true;
 }
@@ -807,15 +810,16 @@ async function toggleBoardConnection() {
   if (busy || serialChanging) return;
   if (selectedPort) {
     serialChanging = true; paintSerial();
-    try { await serialMonitor.stop(); selectedPort = null; status("ready"); }
-    catch { serialStatusKey = "serialError"; }
-    finally { serialChanging = false; paintSerial(); }
+    try { await boundedSerial(() => serialMonitor.stop(), { timeout: 3500 }); status("ready"); }
+    catch (error) { serialStatusKey = "serialError"; showError(error, "connect"); }
+    finally { selectedPort = null; disconnected = false; serialChanging = false; paint(); }
     return;
   }
   setBusy(true); controller = new AbortController();
-  try { await selectPort(); }
+  try { await selectPort(controller.signal); }
   catch (error) {
     if (error.name === "NotFoundError") status("noPort");
+    else if (error.message === "CANCELLED") status("cancelled");
     else { try { analytics?.diagnostic(error, "connect"); } catch {} showError(error, "connect"); }
   }
   finally { setBusy(false); controller = null; }
@@ -907,7 +911,7 @@ async function run(upload) {
   $("compilerDetails").hidden = true;
   try {
     if (upload && !selectedPort) {
-      try { if (!await selectPort()) return; }
+      try { if (!await selectPort(controller.signal)) return; }
       catch (error) { if (error.name === "NotFoundError") { status("noPort"); return; } throw error; }
     }
     stage = "compile";
@@ -969,7 +973,7 @@ async function run(upload) {
       } else attempt?.failed(failure, stage);
     } catch {}
     // A disconnected or stalled USB session is no longer safe to reuse.
-    if (upload && (disconnected || controller.signal.aborted || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
+    if (upload && (disconnected || controller.signal.aborted || usbErrorKey(error) || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
       selectedPort = null;
     }
     showError(controller.signal.aborted && !disconnected ? failure : error, stage);
