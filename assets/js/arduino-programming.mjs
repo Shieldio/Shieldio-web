@@ -1133,12 +1133,29 @@ $("libraryFolderInput").addEventListener("change", async event => {
   } catch(error) {$("libraryStatus").textContent=t(error.message)+(error.details ? " "+error.details : "");}
   finally {event.target.value="";setBusy(false);}
 });
+let wasFullscreen=false;
 function syncEditorView() {
   const full=Boolean(document.fullscreenElement);
-  document.body.classList.toggle("programming-focus",expanded || full);
-  $("focusEditorBtn").setAttribute("aria-pressed",String(expanded));
+  const leaving=wasFullscreen&&!full;
+  wasFullscreen=full;
+  // There is no longer a separate focus mode. A native fullscreen exit
+  // (Escape, browser UI or button) must always restore the normal layout.
+  if(leaving)expanded=false;
+  document.body.classList.toggle("programming-focus",full);
+  $("focusEditorBtn").setAttribute("aria-pressed",String(full));
+  if(leaving) {
+    window.scrollTo?.(0,0);
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+    const viewport=document.querySelector(".programming-workspace");
+    if(viewport)viewport.scrollTop=0;
+  }
   paint();window.SHIELDIO_EDITOR?.resize();
-  window.requestAnimationFrame?.(()=>window.SHIELDIO_EDITOR?.resize());
+  window.requestAnimationFrame?.(()=>{
+    if(leaving&&!document.fullscreenElement)window.scrollTo?.(0,0);
+    window.SHIELDIO_EDITOR?.resize();
+    window.requestAnimationFrame?.(()=>window.SHIELDIO_EDITOR?.resize());
+  });
 }
 $("focusEditorBtn").addEventListener("click", () => {expanded=!expanded;syncEditorView();});
 $("nativeFullscreenBtn").addEventListener("click", async () => {

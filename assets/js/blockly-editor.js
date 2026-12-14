@@ -162,24 +162,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const scopeType=Blockly.ContextMenuRegistry?.ScopeType;
   const clipboard=Blockly.clipboard;
   if(menuRegistry && scopeType && clipboard?.paste) {
+    const copyable=scope=>scope.block?.workspace===workspace && !scope.block.isInFlyout && !scope.block.isShadow();
+    function copyBlock(block, includeNext) {
+      const data=block.toCopyData(includeNext);
+      if(!data)return;
+      clipboard.setLastCopiedData(data);
+      clipboard.setLastCopiedWorkspace(workspace);
+      clipboard.setLastCopiedLocation(block.getRelativeToSurfaceXY());
+    }
+    // A single block includes its nested inputs, but not unrelated following
+    // statements. The separate stack action also copies subsequent statements.
+    menuRegistry.register({
+      id:"shieldioCopyBlock",scopeType:scopeType.BLOCK,weight:0.9,
+      displayText:()=>document.documentElement.lang==="en"?"Copy block":"Kopírovat blok",
+      preconditionFn:scope=>copyable(scope)?"enabled":"hidden",
+      callback:scope=>copyBlock(scope.block,false)
+    });
     menuRegistry.register({
       id:"shieldioCopyStack",scopeType:scopeType.BLOCK,weight:1.1,
       displayText:()=>document.documentElement.lang==="en"?"Copy blocks":"Kopírovat bloky",
-      preconditionFn:scope=>scope.block?.workspace===workspace&&!scope.block.isInFlyout&&!scope.block.isShadow()?"enabled":"hidden",
-      callback:scope=>{
-        const data=scope.block.toCopyData(true);
-        if(data){
-          clipboard.setLastCopiedData(data);
-          clipboard.setLastCopiedWorkspace(workspace);
-          clipboard.setLastCopiedLocation(scope.block.getRelativeToSurfaceXY());
-        }
-      }
+      preconditionFn:scope=>copyable(scope)&&scope.block.getNextBlock()?"enabled":"hidden",
+      callback:scope=>copyBlock(scope.block,true)
     });
     for(const [id,type] of [["shieldioPasteWorkspace",scopeType.WORKSPACE],["shieldioPasteBlock",scopeType.BLOCK]]){
       menuRegistry.register({
         id,scopeType:type,weight:1.2,
         displayText:()=>document.documentElement.lang==="en"?"Paste blocks":"Vložit bloky",
-        preconditionFn:scope=>(scope.workspace||scope.block?.workspace)!==workspace?"hidden":clipboard.getLastCopiedData()?"enabled":"disabled",
+        preconditionFn:scope=>(scope.block?.workspace||scope.workspace)!==workspace?"hidden":clipboard.getLastCopiedData()?"enabled":"disabled",
         callback:(scope,openEvent,selectEvent,location)=>{
           const data=clipboard.getLastCopiedData();
           if(!data)return;

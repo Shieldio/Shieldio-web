@@ -192,7 +192,16 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const layout=await page.evaluate(()=>({nav:document.querySelector('.topbar').getBoundingClientRect().height,workspace:document.querySelector('.programming-workspace').getBoundingClientRect().height,footer:document.querySelector('.shieldio-editor-identity').getBoundingClientRect().height}));
     assert.equal(layout.nav,0); assert.ok(layout.workspace>=height-2); assert.ok(layout.footer<=30);
     await page.locator('#nativeFullscreenBtn').click();
-    await page.waitForFunction(()=>!document.body.classList.contains('programming-focus'));
+    await page.waitForFunction(()=>{
+      if(document.fullscreenElement||document.body.classList.contains('programming-focus'))return false;
+      const nav=document.querySelector('.topbar').getBoundingClientRect();
+      const bar=document.querySelector('.shieldio-commandbar').getBoundingClientRect();
+      const upper=document.querySelector('.programming-utilitybar').getBoundingClientRect();
+      const lower=document.querySelector('.programming-toolbar').getBoundingClientRect();
+      const b=document.getElementById('nativeFullscreenBtn'), r=b.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return nav.height>0&&bar.top>=nav.bottom-1&&lower.top>=upper.bottom-1&&b.contains(hit)&&window.scrollY===0;
+    });
   }
   // Simulate the changing visibility of footer children without requiring USB.
   for (const width of [390,768,1366]) {
@@ -290,6 +299,30 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
   await controlCategory.click();
   assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),false,'Clicking the same category closes it');
+  // Use real right clicks: copy a block with its value, paste it elsewhere,
+  // then copy the entire following stack. No native browser context menu.
+  const copyFixture=await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace();ws.clear();
+    const state={type:'shieldio_setup',next:{block:{type:'shieldio_wait_seconds',inputs:{SECONDS:{shadow:{type:'math_number',fields:{NUM:7.25}}}},next:{block:{type:'shieldio_led'}}}}};
+    const root=Blockly.serialization.blocks.append(state,ws);
+    root.moveBy(90,80);
+    const block=root.getNextBlock(),r=block.getSvgRoot().getBoundingClientRect();
+    const surface=document.getElementById('blocklyDiv').getBoundingClientRect();
+    return {x:r.left+12,y:r.top+r.height/2,px:surface.left+surface.width*.7,py:surface.top+surface.height*.65};
+  });
+  await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
+  await page.getByText('Kopírovat blok',{exact:true}).click();
+  await page.mouse.click(copyFixture.px,copyFixture.py,{button:'right'});
+  await page.getByText('Vložit bloky',{exact:true}).click();
+  await page.waitForFunction(()=>{
+    const ws=Blockly.getMainWorkspace();
+    return ws.getTopBlocks(false).some(b=>b.type==='shieldio_wait_seconds'&&!b.getNextBlock()&&Number(b.getInputTargetBlock('SECONDS').getFieldValue('NUM'))===7.25);
+  });
+  await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
+  await page.getByText('Kopírovat bloky',{exact:true}).click();
+  await page.mouse.click(copyFixture.px,copyFixture.py-60,{button:'right'});
+  await page.getByText('Vložit bloky',{exact:true}).click();
+  await page.waitForFunction(()=>Blockly.getMainWorkspace().getTopBlocks(false).some(b=>b.type==='shieldio_wait_seconds'&&b.getNextBlock()?.type==='shieldio_led'));
   // Drag from the variable name (not only the adjacent handle), while a click
   // still opens its native dropdown. The source change block must not move.
   const variableFixture=await page.evaluate(()=>{

@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.5-rc.11 — kontextové kopírování a návrat z fullscreenu
+- Pravým tlačítkem přímo na bloku Kopírovat blok (včetně vnitřních hodnot), případně Kopírovat bloky pro navazující řetězec. Vložení z kontextové nabídky plochy nebo bloku, nativní schránka v rámci stránky.
+- Při ukončení fullscreenu obnovit běžný tok navigace a editoru, pozici stránky a přepočet Blockly. Horní webová navigace a lišty editoru se nemají překrývat.
+- Přidán skutečný browser test pravého kliknutí a geometrie/kliknutelnosti po ukončení fullscreenu. Nutno ověřit CI a živou betu. Stable nezměněna.
+
 ## 1.0.5-rc.10 — logické řazení dvou lišt
 - Horní řada: Soubor, Deska, Knihovny, Nastavení, Nápověda; vpravo sériové nástroje a úplně vpravo celá obrazovka.
 - Dolní řada: režim, projekt, bloky/C++, společná skupina nástrojů bloků a akce kompilace/nahrání. Rozšířená sada bloků v Nastavení. Kompaktní ikony na menších desktopových obrazovkách.

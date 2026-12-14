@@ -1125,3 +1125,12 @@
   .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {flex-wrap:wrap;}
   .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .programming-run {flex:1 1 auto;}
 }
+
+/* rc.11: editor and site navigation must occupy distinct layout rows. */
+.programming-page:not(.programming-focus) > .topbar {position:relative;top:auto;flex:0 0 auto;}
+.programming-page:not(.programming-focus) #programmingStudio .programming-workspace {position:relative;inset:auto;z-index:auto;width:100%;height:100%;min-height:0;max-height:none;}
+.programming-page #programmingStudio .shieldio-commandbar {position:relative;top:auto;flex:0 0 auto;}
+@media (min-width:701px){
+ .programming-page:not(.programming-focus) {height:100dvh;min-height:0;overflow:hidden;}
+ .programming-page:not(.programming-focus):has(#programmingStudio) .programming-studio {flex:1 1 0;height:auto;min-height:0;}
+}
