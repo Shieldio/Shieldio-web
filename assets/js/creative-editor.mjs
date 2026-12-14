@@ -72,18 +72,19 @@ function start() {
       if (blockState && JSON.stringify(blockState).length > window.SHIELDIO_BLOCK_PROJECT.LIMITS.bytes) {
         throw Error("Blocks exceed the editor’s import limit");
       }
+      if (blockState) blocks?.validateDraft?.(blockState);
       saveWork(localStorage, next, blockState, snapshot.source);
       if (!entry.id) {
         history.replaceState(null, "", workHref(next));
         entry.id = id;
-        blocks?.useWorkStorage(id);
         adapter.useWorkStorage(id);
       }
+      blocks?.useWorkStorage(id);
       if (context.project === "parkovani") {
         try { localStorage.setItem("shieldio-guide-work:parkovani", id); } catch {}
       }
       record = next;
-      notify.textContent = t("Uloženo", "Saved");
+      notify.textContent = t("Výtvor uložen", "Creation saved");
       return true;
     } catch {
       notify.textContent = t("Uložení se nezdařilo. Zkus stáhnout program přes Soubor v editoru.", "Saving failed. Download your program from the editor’s File menu.");
