@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   stage:
-    if: github.ref == 'refs/heads/release/1.0.5-scheduler-fullscreen'
-    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -21,15 +21,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Ověřit a sestavit testovací verzi
+          cache: npm
+          cache-dependency-path: security/package-lock.json
+      - name: Sestavit testovací verzi po úspěšných kontrolách
         run: |
-          node --check workers/code-stage.mjs
-          node --check assets/js/blockly-editor.js
-          node --check assets/js/shieldio-blocks.js
-          node --check assets/js/arduino-programming.mjs
-          node --check tests/arduino-blocks-browser.test.cjs
-          node --check scripts/verify-code-stage-live.cjs
-          node --check scripts/build-code-app.mjs
           node scripts/generate-script-policy.mjs
           node scripts/prepare-avr-toolchain.mjs
           SHIELDIO_STAGE=1 node scripts/build-code-app.mjs
@@ -44,13 +39,6 @@ jobs:
           accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
           wranglerVersion: '4.158.0'
           command: deploy --config wrangler.code-stage.jsonc
-      - name: Ověřit živý build
-        run: |
-          for attempt in 1 2 3 4 5; do
-            if curl -fsS https://test.code.shieldio.cz/assets/data/deployed-build.json -o /tmp/code-stage-build.json && node -e 'const b=require("/tmp/code-stage-build.json");if(b.sha!==process.env.GITHUB_SHA)process.exit(1);console.log(b)' && curl -fsSL https://test.code.shieldio.cz/instructions/blokovy-editor.html -o /tmp/stage-editor.html && grep -q 'Shieldio Software 1.0.5' /tmp/stage-editor.html; then exit 0; fi
-            sleep 5
-          done
-          exit 1
       - name: Otestovat živý editor v Chromium
         run: |
           node scripts/verify-code-stage-live.cjs

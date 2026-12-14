@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   programming:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       BLOCKLY_TEST_DIR: ${{ github.workspace }}/security/node_modules/blockly
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: security/package-lock.json
       - run: node scripts/generate-readable-guides.mjs
       - name: Install social preview image tools
         run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
@@ -28,7 +30,7 @@ jobs:
       - run: node --test tests/block-project-validation.test.mjs
       - run: node --test tests/oled-wrap.test.mjs
       - run: node --test tests/project-sharing.test.mjs
-      - run: node --check workers/code-web.mjs && node --check assets/js/creative-editor.mjs
+      - run: node --check workers/code-web.mjs && node --check workers/code-stage.mjs && node --check assets/js/creative-editor.mjs
       - run: node --check assets/js/arduino-programming.mjs
       - run: node --check assets/js/arduino-compiler-worker.mjs
       - run: node --check assets/js/shieldio-blocks.js
@@ -43,6 +45,7 @@ jobs:
       - run: node tests/arduino-compiler-worker.test.mjs
       - name: Install headless Blockly test dependencies
         run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
+      - run: node --test tests/code-stage-verification.test.cjs
       - run: node tests/arduino-blocks.test.mjs
       - run: node --test tests/project-assembly.test.mjs
       - run: node tests/site-creative-model.test.mjs
@@ -51,7 +54,7 @@ jobs:
       - run: node --test tests/arduino-compiler.test.mjs
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
       BLOCKLY_TEST_DIR: ${{ github.workspace }}/security/node_modules/blockly
@@ -61,6 +64,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: security/package-lock.json
       - run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
       - run: node ${{ github.workspace }}/security/node_modules/playwright/cli.js install --with-deps chromium
       - run: node tests/arduino-blocks-browser.test.cjs

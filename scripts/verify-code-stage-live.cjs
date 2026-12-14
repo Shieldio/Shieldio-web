@@ -1,14 +1,30 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
 const crypto=require("node:crypto");
-const {chromium}=require(process.env.PLAYWRIGHT_TEST_PACKAGE||"../security/node_modules/playwright");
 const base="https://test.code.shieldio.cz";
 const sha=process.env.GITHUB_SHA;
 const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-version.json","utf8")).version;
-(async()=>{
- const marker=await fetch(base+"/assets/data/deployed-build.json?verify="+sha,{cache:"no-store"});
- assert.ok(marker.ok);
- assert.deepEqual(await marker.json(),{sha,version:expected});
+async function verifyBuildMarker(retryDelay=5000){
+ let lastError;
+ for(let attempt=0;attempt<5;attempt++){
+  try{
+   const marker=await fetch(base+"/assets/data/deployed-build.json?verify="+sha,{
+    cache:"no-store",headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(20000),
+   });
+   assert.equal(marker.status,200,"CodeStage build marker must be available");
+   assert.deepEqual(await marker.json(),{sha,version:expected},"CodeStage must serve this candidate and version");
+   return;
+  }catch(error){
+   lastError=error;
+   if(attempt<4)await new Promise(resolve=>setTimeout(resolve,retryDelay));
+  }
+ }
+ throw lastError;
+}
+module.exports={verifyBuildMarker};
+if(require.main===module)(async()=>{
+ await verifyBuildMarker();
+ const {chromium}=require(process.env.PLAYWRIGHT_TEST_PACKAGE||"../security/node_modules/playwright");
  const browser=await chromium.launch({headless:true});
  try {
   const page=await browser.newPage({viewport:{width:1366,height:768}});
@@ -30,7 +46,7 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
     assert.ok(result.result.flashBytes>0);
     console.log("Real compile",label,result.result.flashBytes,result.result.ramBytes);
   }
-  await page.goto(base+"/instructions/blokovy-editor");
+  await page.goto(base+"/instructions/blokovy-editor?build="+sha);
   assert.equal(new URL(page.url()).origin,base,"must remain on CodeStage");
   await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode(),{},{timeout:30000});
   assert.equal(await page.locator("#softwareVersion").textContent(),"Shieldio Software "+expected);

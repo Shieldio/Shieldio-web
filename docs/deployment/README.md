@@ -31,9 +31,14 @@ Příprava pro autentizované MCP rozhraní přes Cloudflare Access Managed OAut
 | [deploy-flight360.yml](../../.github/workflows/deploy-flight360.yml) | Push na `main`, pokud změna odpovídá `experiments/flight360/**`, `workers/flight360.mjs`, `wrangler.flight360.jsonc`, `tests/flight360-embed.test.mjs` nebo `.github/workflows/deploy-flight360.yml` | `workflow_dispatch`; test embed směrování a hlaviček → Worker Flight360 |
 | [retire-learn.yml](../../.github/workflows/retire-learn.yml) | Změny vyřazovacího Workeru, konfigurací a testů na `main` | Testy a bezpečnostní kontroly → odpověď 410 na Learn i stagingu, bez assets a beta API |
 | [deploy-luxmaxing.yml](../../.github/workflows/deploy-luxmaxing.yml) | Push na `main`, pokud změna odpovídá `luxmaxing/**`, `wrangler.luxmaxing.jsonc` nebo `.github/workflows/deploy-luxmaxing.yml` | `workflow_dispatch`; Worker Luxmaxing |
-| [test-arduino.yml](../../.github/workflows/test-arduino.yml) | Push na `main` či `codex/site-audit-fixes-20261103` a událost `pull_request`, vždy s filtry `paths` uvedenými ve workflow | Pouze testy obsahu, navigace, UI, Blockly a AVR; bez nasazení |
+| [deploy-main-worker.yml](../../.github/workflows/deploy-main-worker.yml) | Relevantní Web změny na `main` | Bezpečnost + Web testy → hlavní Web → živé ověření |
+| [test-web.yml](../../.github/workflows/test-web.yml) | Relevantní Web PR; také voláno z Web deploymentu | Úplná sada Web testů bez nasazení |
+| [deploy-platform-apps.yml](../../.github/workflows/deploy-platform-apps.yml) | Relevantní Code změny na `main`, `release/**` a PR | Bezpečnost + Code testy → na release větvi CodeStage, na main ověřené produkční vydání Code |
+| [test-arduino.yml](../../.github/workflows/test-arduino.yml) | Voláno z Code pipeline | `workflow_dispatch`; úplné funkční, browser a AVR testy bez nasazení |
+| [deploy-code-stage.yml](../../.github/workflows/deploy-code-stage.yml) | Voláno Code pipeline po kontrolách interní release větve | Izolovaný CodeStage a skutečný živý test |
+| [deploy-code-release.yml](../../.github/workflows/deploy-code-release.yml) | Voláno Code pipeline na main po kontrolách | Pouze stejný strom jako ověřený CodeStage kandidát → Code → živé ověření |
 
-Při úpravě spouštěčů aktualizuj tuto tabulku. Úplný seznam cest testovacího workflow udržuj přímo v jeho `on.push.paths` a `on.pull_request.paths`.
+Při úpravě spouštěčů aktualizuj tuto tabulku. Filtry Code cest udržuj v `deploy-platform-apps.yml`; vlastní testy v `test-arduino.yml`. Praktický postup popisuje [vývoj a vydávání Web/Code](../development/release-isolation.md).
 
 Cloudflare workflow potřebují secret `CLOUDFLARE_API_TOKEN`. Luxmaxing, Simulation a Flight360 používají stejné Cloudflare Account ID uvedené ve svých workflows. Learn má vlastní [vyřazovací workflow](../../.github/workflows/retire-learn.yml) pro vyřazení služby a zamezení opětovnému zveřejnění obsahu; Light nemá samostatný deploy workflow a nasazuje se níže uvedeným příkazem.
 
