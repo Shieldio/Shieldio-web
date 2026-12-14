@@ -29,7 +29,32 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
   assert.equal(await page.locator('#moduleHelp').count(),0);
   assert.equal(await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).count(),0);
-  // UI contract: the share dialog must fit a real viewport before and after creating
+  // A beginner can create an extra root, but it must never compile silently.
+   {
+    const p = await browser.newPage();
+    try {
+      await p.addInitScript(()=>localStorage.setItem('shieldio-analytics-choice-v1','off'));
+      await p.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
+      await p.goto(url);await p.waitForFunction(()=>window.SHIELDIO_EDITOR);
+      const duplicate=await p.evaluate(()=>{
+        const ws=Blockly.getMainWorkspace();
+        return Blockly.serialization.blocks.append({type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}},ws).id;
+      });
+      await p.waitForFunction(()=>!!window.SHIELDIO_EDITOR.getError());
+      assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getCode()),'');
+      assert.equal(await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).isDeletable(),duplicate),true);
+      await p.waitForFunction(()=>document.querySelector('#blockAutosaveStatus').textContent.includes('uloženy') || document.querySelector('#blockAutosaveStatus').textContent.includes('saved'));
+      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getError());
+      assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),2);
+      await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).dispose(false),duplicate);
+      await p.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError());
+      assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),1);
+      const loose=await p.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_wait_seconds'},Blockly.getMainWorkspace()).id);
+      await p.locator('#cleanupBlocksBtn').click();
+      assert.equal(await p.evaluate(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose),true);
+    } finally { await p.close(); }
+   }
+   // UI contract: the share dialog must fit a real viewport before and after creating
   // a link, regardless of site-wide CSS, language or theme. Use an isolated page.
   {
     const sharePage=await browser.newPage();
