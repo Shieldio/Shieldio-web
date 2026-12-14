@@ -1061,3 +1061,6 @@
 .programming-page #blocklyDiv .shieldio-disconnected-block {opacity:.55;}
 @media (min-width:701px) { .programming-page {height:100dvh;min-height:0;overflow:hidden;} .programming-page .shieldio-footer {display:none;} .programming-page:has(#programmingStudio) .programming-studio {flex:1 1 0;height:auto;min-height:0;} }
 @media (max-width:700px) { .programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;gap:2px 8px;} .programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {flex:1 1 100%;} }
+
+/* Fullscreen must override the Pro viewport rules, including their ID specificity. */
+.programming-page.programming-focus #programmingStudio .programming-workspace {position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-height:none;box-sizing:border-box;flex:none;}

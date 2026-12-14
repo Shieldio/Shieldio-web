@@ -42,14 +42,17 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   {
     const categories=api.SHIELDIO_CREATE_TOOLBOX({advanced:false}).contents;
     const items=name=>categories.find(c=>c.name===name).contents;
-    assert.deepEqual(Array.from(items('Tlačítka'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
-    assert.deepEqual(Array.from(items('LED'),b=>b.fields.COLOR),['LED_RED','LED_GREEN','LED_RED','LED_GREEN']);
+    assert.deepEqual(Array.from(items('LED a tlačítka').filter(b=>b.type==='shieldio_button'),b=>b.fields.BTN),['BUTTON1','BUTTON2']);
+    const ledItems=items('LED a tlačítka').filter(b=>b.type==='shieldio_led');
+    assert.deepEqual(Array.from(ledItems,b=>b.fields.COLOR),['LED_RED','LED_GREEN']);
+    assert.ok(ledItems.every(b=>b.fields.STATE==='HIGH'));
     assert.deepEqual(Array.from(items('Servo'),b=>b.type),['shieldio_barrier_open','shieldio_barrier_close','shieldio_barrier_angle','shieldio_servo','shieldio_servo_slow']);
     const angleCommands=items('Servo').filter(b=>b.inputs?.ANGLE);
     assert.deepEqual(Array.from(angleCommands,b=>b.inputs.ANGLE.shadow.fields.NUM),[90,90]);
     assert.equal(angleCommands[1].inputs.SECONDS.shadow.fields.NUM,1);
     assert.deepEqual(Array.from(items('Zvuk'),b=>b.type),['shieldio_buzzer_seconds','shieldio_buzzer_melody','shieldio_buzzer_note']);
-    assert.deepEqual(Array.from(items('Události'),b=>b.type),['shieldio_setup','shieldio_loop']);
+    assert.deepEqual(Array.from(items('Řízení').slice(0,2),b=>b.type),['shieldio_setup','shieldio_loop']);
+    assert.equal(items('Řízení').filter(b=>b.type==='shieldio_loop').length,1);
     const valueBlock=items('Displej').find(b=>b.type==='shieldio_oled_print');
     assert.equal(valueBlock.inputs.TEXT.shadow.type,'text');
     assert.equal(valueBlock.inputs.TEXT.shadow.fields.TEXT,'Ahoj!');
@@ -69,14 +72,14 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(!items('Displej').some(b=>b.type==='shieldio_oled_line'));
     const pro=api.SHIELDIO_CREATE_TOOLBOX({pro:true}).contents;
     assert.equal(pro.find(c=>c.name==='Vlastní bloky').custom,'SHIELDIO_PROCEDURES');
-    assert.deepEqual(Array.from(pro.slice(0,4),c=>c.name),['Události','Řízení','Proměnné','Operátory']);
+    assert.deepEqual(Array.from(pro.slice(0,4),c=>c.name),['Řízení','Proměnné','Operátory','Čas']);
     assert.ok(pro.some(c=>c.name==='Pole'));
     assert.ok(pro.find(c=>c.name==='Čas').contents.some(b=>b.type==='shieldio_time_format'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='logic_boolean'));
     assert.ok(pro.find(c=>c.name==='Operátory').contents.some(b=>b.type==='math_number'),'Pro retains standalone numeric constants');
     for (const btn of ['BUTTON1','BUTTON2']) {
       const b=workspace.newBlock('shieldio_button'); b.setFieldValue(btn,'BTN');
-      assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(b)[0],new RegExp('digitalRead\\(' + btn + '\\) == LOW')); b.dispose();
+      assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(b)[0],new RegExp('digitalRead\\(' + btn + '\\) == HIGH')); b.dispose();
     }
     const comparison=make('logic_compare'), nestedComparison=make('logic_compare');
     const logic=make('logic_operation'), distance=make('shieldio_distance'), numericVariable=make('variables_get'), literal=make('text');
@@ -99,8 +102,8 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     for (const item of category.contents || []) {
       if(item.kind !== "block") continue;
       const block=workspace.newBlock(item.type);
-      // The forever root also appears under Events but retains its Control color.
-      const expectedColour = item.type === "shieldio_loop" && category.name === "Události" ? api.SHIELDIO_BLOCK_PALETTE.control : category.colour;
+      // Startup retains its gold event color in the unified control category.
+      const expectedColour = item.type === "shieldio_setup" ? api.SHIELDIO_BLOCK_PALETTE.start : category.colour;
       assert.equal(theme.blockStyles[block.getStyleName()].colourPrimary,expectedColour,`${item.type} matches its toolbox category`);
       block.dispose();
     }
@@ -121,7 +124,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
         Blockly.BlockSvg.prototype.setStyle.call(rendered,style);
         assert.equal(rendered.hat,"cap",type+" keeps its hat on style refresh");
       }
-      assert.equal(root.previousConnection,null);
+      if(type==='shieldio_setup') assert.equal(root.previousConnection,null); else assert.ok(root.previousConnection);
       assert.equal(root.nextConnection,null);
       root.dispose();
     }
@@ -278,7 +281,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(fixtures.dice,/randomSeed\(/);
     assert.match(fixtures.dice,/return shieldioRandomInt\(1, 6\);/);
     assert.match(fixtures.dice,/shieldioDisplay.begin\(\)/);
-    assert.match(fixtures.dice,/while \(\(digitalRead\(BUTTON1\) == LOW\)\)/);
+    assert.match(fixtures.dice,/while \(\(digitalRead\(BUTTON1\) == HIGH\)\)/);
   }
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
@@ -390,7 +393,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const count=workspace.getAllBlocks(false).length;get('moduleSelect').value='servo';await get('moduleSelect').emit('change');
   assert.equal(workspace.getAllBlocks(false).length,count,'Module selection preserves the program');
   assert.ok(toolbox.contents.find(c=>c.name==='Servo').contents.some(b=>b.type==='shieldio_servo'));
-  assert.ok(toolbox.contents.some(c=>c.name==='LED'),'Categories expose all RED modules without a duplicate filter');
+  assert.ok(toolbox.contents.some(c=>c.name==='LED a tlačítka'),'Categories expose all RED modules without a duplicate filter');
   for (const unavailable of ['yellow','pro']) {get('moduleSelect').value=unavailable;await get('moduleSelect').emit('change');assert.equal(get('moduleSelect').value,'red');}
   get('blockProfileSelect').value='universal';await get('blockProfileSelect').emit('change');assert.equal(get('moduleField').hidden,true);assert.equal(workspace.getAllBlocks(false).length,count);
   assert.ok(!toolbox.contents.some(c=>c.name==='Servo'));

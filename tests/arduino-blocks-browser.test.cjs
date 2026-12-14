@@ -456,7 +456,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   const quizCode = await page.evaluate(() => window.SHIELDIO_EDITOR.getCode());
   assert.match(quizCode, /Volba A/);
   assert.match(quizCode, /Volba B/);
-  assert.match(quizCode, /digitalRead\(BUTTON1\) == LOW/);
+  assert.match(quizCode, /digitalRead\(BUTTON1\) == HIGH/);
 
   await page.goto(url + '?preset=kostka');
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
@@ -538,7 +538,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.notEqual(await plotter.getAttribute('open'), null);
   await page.keyboard.press('Escape');
   assert.equal(await plotter.getAttribute('open'), null);
-  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == LOW'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
+  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == HIGH'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
     await page.evaluate(preset=>localStorage.removeItem('shieldio-workspace-v1:lesson:first:'+preset),preset);
     await page.goto(url + '?preset=' + preset + '&lesson=first');
     await page.waitForFunction(() => !!window.SHIELDIO_EDITOR);

@@ -1,5 +1,12 @@
 # Shieldio Software
 
+## 1.0.5-rc.3 — kandidát opravy tlačítek a nabídky (nevydáno)
+- RED V4: tlačítka D11/D12 mají stisk HIGH podle hardwarové dokumentace, nikoli LOW.
+- Dvě ukázky LED (červená a zelená, zapnout) v jedné kategorii LED a tlačítka. Vypnutí zůstává dostupné v rozbalovací nabídce.
+- Startovací blok, nekonečný cyklus a ostatní řízení mají jedinou kategorii Řízení.
+- Přesnější CSS pravidlo pro maximální výšku editoru v Pro.
+- Kandidát musí projít CI a fyzickým ověřením; produkce se tímto nemění.
+
 ## 1.0.5-rc.2 — kandidát souběžných větví a pracovní plochy (nevydáno)
 - Nezávislé startovací větve a cykly využívají kooperativní stavové automaty, jeden krok na větev v každém průchodu loop(). Původní jednoduchý projekt s jedním startem a jedním samostatným cyklem zachovává dosavadní generátor.
 - Podpora nativní celé obrazovky, kompaktního stavového řádku, zachování starých projektů a vizuálního odlišení nepřipojených bloků.

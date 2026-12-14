@@ -406,7 +406,7 @@
 
   arduino.forBlock["shieldio_button"] = function (block) {
     const btn = block.getFieldValue("BTN");
-    return [`(digitalRead(${btn}) == LOW)`, arduino.ORDER_ATOMIC];
+    return [`(digitalRead(${btn}) == HIGH)`, arduino.ORDER_ATOMIC];
   };
 
   arduino.forBlock["shieldio_distance"] = function (block) {
@@ -1049,7 +1049,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       return {...base, fields, inputs:{...base.inputs,...Object.fromEntries(Object.entries(inputs).map(([name,n]) => [name,{shadow:number(n)}]))}};
     };
     const modules = {
-      led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_RED",STATE:"LOW"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"LOW"})],
+      led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"})],
       buttons:[variant("shieldio_button",{BTN:"BUTTON1"}),variant("shieldio_button",{BTN:"BUTTON2"})],
       distance:["shieldio_distance","shieldio_distance_valid"],
       servo:["shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle",
@@ -1060,9 +1060,12 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
         ...(advanced ? ["shieldio_buzzer"] : [])]
     };
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
-    const contents = [category(L("Události","Events"),GOLD,["shieldio_setup","shieldio_loop"])];
+    const contents = [category(L("Řízení","Control"),ORANGE,["shieldio_setup","shieldio_loop","shieldio_wait_seconds","controls_repeat_ext",
+      "shieldio_if","shieldio_if_else","controls_whileUntil",...(pro?["shieldio_for"]:[]),
+      ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","shieldio_wait"]:[])])];
     if(profile === "red") {
-      for (const key of Object.keys(modules)) contents.push(category(names[key],RED,modules[key]));
+      contents.push(category(L("LED a tlačítka","LEDs and buttons"),RED,[...modules.led,...modules.buttons]));
+      for (const key of Object.keys(modules).filter(key=>key!=="led" && key!=="buttons")) contents.push(category(names[key],RED,modules[key]));
       contents.push({kind:"category",name:L("Displej","Display"),colour:RED,contents:[
         {kind:"label",text:L("Více textů a hodnot najednou","Multiple texts and values")},
         variant("shieldio_oled_value_at",{}, {X:0,Y:0}),
@@ -1075,9 +1078,6 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       ]});
     }
     if(profile === "universal" || advanced) contents.push(category(L("Piny Arduino","Arduino pins"),SENSE_BLUE,["arduino_pin_mode","arduino_digital_write","arduino_digital_read","arduino_analog_read","arduino_pwm","arduino_pin","arduino_pin_note"]));
-    contents.push(category(L("Řízení","Control"),ORANGE,["shieldio_loop","shieldio_wait_seconds","controls_repeat_ext",
-      "shieldio_if","shieldio_if_else","controls_whileUntil",...(pro?["shieldio_for"]:[]),
-      ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","shieldio_wait"]:[])]));
     contents.push(category(L("Čas","Time"),palette.timer,["shieldio_timer","shieldio_time_format","shieldio_timer_reset",...(pro?["arduino_millis"]:[])]));
     contents.push(category(L("Operátory","Operators"),OPERATOR_GREEN,[
       {kind:"label",text:L("Matematika","Math")},...["ADD","MINUS","MULTIPLY","DIVIDE"].map(OP=>variant("math_arithmetic",{OP})),
@@ -1095,8 +1095,8 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       contents.push(category(L("Sériová linka","Serial"),palette.serial,["arduino_serial_begin","arduino_serial_print","arduino_serial_pair","arduino_serial_available","arduino_serial_read"]));
     }
     if (pro) {
-      const order = [L("Události","Events"),L("Řízení","Control"),L("Proměnné","Variables"),L("Operátory","Operators"),
-        L("Čas","Time"),L("LED","LEDs"),L("Tlačítka","Buttons"),L("Displej","Display"),L("Vzdálenost","Distance"),L("Servo","Servo"),L("Zvuk","Sound"),L("Piny Arduino","Arduino pins"),L("Sériová linka","Serial"),L("Vlastní bloky","Custom blocks"),L("Pole","Arrays")];
+      const order = [L("Řízení","Control"),L("Proměnné","Variables"),L("Operátory","Operators"),
+        L("Čas","Time"),L("LED a tlačítka","LEDs and buttons"),L("Displej","Display"),L("Vzdálenost","Distance"),L("Servo","Servo"),L("Zvuk","Sound"),L("Piny Arduino","Arduino pins"),L("Sériová linka","Serial"),L("Vlastní bloky","Custom blocks"),L("Pole","Arrays")];
       contents.sort((a,b) => order.indexOf(a.name)-order.indexOf(b.name));
     }
     return {kind:"categoryToolbox",contents};

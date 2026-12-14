@@ -1113,7 +1113,7 @@ void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value) {
     [["BUTTON1", 11], ["BUTTON2", 12]].forEach(([name, pin]) => {
       if (features.buttons.has(name)) {
         defines.push(`#define ${name} ${pin}`);
-        setup.push(`pinMode(${name}, INPUT); // externí pull-up na desce RED`);
+        setup.push(`pinMode(${name}, INPUT); // RED V4: externí pull-down, stisk = HIGH`);
       }
     });
 
