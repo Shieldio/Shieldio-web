@@ -152,6 +152,14 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
     if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');
     assert.ok(layout.emptyFeedback,'empty feedback consumes no space');
+    const commands=await page.evaluate(()=>{
+      const upper=document.querySelector('.programming-utilitybar'),lower=document.querySelector('.programming-toolbar');
+      const full=document.getElementById('nativeFullscreenBtn'),work=document.getElementById('workspaceCommandActions'),run=document.getElementById('uploadBtn');
+      return {upperFullscreen:upper.contains(full),lowerWorkspace:lower.contains(work),lowerUpload:lower.contains(run),fullscreenLast:full.getBoundingClientRect().right>=upper.querySelector('#helpMenu').getBoundingClientRect().right,
+        rowsFit:[upper,lower].every(el=>el.scrollWidth<=el.clientWidth+2)};
+    });
+    assert.ok(commands.upperFullscreen&&commands.lowerWorkspace&&commands.lowerUpload&&commands.fullscreenLast,'global and workspace actions in logical rows');
+    if(width>=1024)assert.ok(commands.rowsFit,`${width}/${mode} toolbar fits`);
     const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
     for (const category of [0,6,7]) {
      await page.locator('.blocklyToolboxCategory').nth(category).click();

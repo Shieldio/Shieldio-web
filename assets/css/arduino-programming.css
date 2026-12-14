@@ -1099,3 +1099,29 @@
   .programming-page #programmingStudio #workspaceCommandActions {flex-wrap:nowrap;}
   .programming-page #programmingStudio #workspaceCommandActions .blockly-workspace-actions {flex-wrap:nowrap;}
 }
+
+/* rc.10: global commands above, project/workspace commands below. */
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-inline-start:auto;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools .programming-aux-actions {display:flex;align-items:center;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools #nativeFullscreenBtn {margin-inline-start:6px;flex:none;}
+.programming-page #programmingStudio .shieldio-commandbar #workspaceCommandActions {flex:0 0 auto;margin:0;padding:0;border:0;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar {gap:6px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .shieldio-project-tools {flex:1 1 auto;min-width:0;gap:5px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .programming-run {flex:0 0 auto;margin-inline-start:auto;}
+.programming-page #programmingStudio .shieldio-commandbar #projectFiles .programming-block-filter {width:100%;padding:4px 8px;box-sizing:border-box;}
+.programming-page #programmingStudio .shieldio-commandbar .blockly-workspace-actions {border-inline-start:1px solid var(--line);padding-inline-start:6px;}
+.programming-page #programmingStudio #toggleCodeBtn::before {content:"";width:15px;height:15px;flex:0 0 15px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18'/%3E%3C/svg%3E") center/contain no-repeat;}
+@media (min-width:1024px) {
+  .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar,
+  .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .shieldio-project-tools {flex-wrap:nowrap;}
+  .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools .programming-aux-actions {flex-wrap:nowrap;}
+}
+@media (min-width:1024px) and (max-width:1550px) {
+  .programming-page #programmingStudio .shieldio-commandbar :is(#cleanupBlocksBtn,#fitBlocksBtn,#toggleCodeBtn,#compileBtn,#openSerialMonitor,#openSerialPlotter,#shareProjectBtn) {font-size:0;gap:0;min-width:32px;width:32px;padding:4px;}
+  .programming-page #programmingStudio .shieldio-commandbar .creative-desktop-save {max-width:110px;}
+  .programming-page #programmingStudio .shieldio-commandbar .creative-edit-status[data-save-state="saved"] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+}
+@media (max-width:1023px) {
+  .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {flex-wrap:wrap;}
+  .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .programming-run {flex:1 1 auto;}
+}

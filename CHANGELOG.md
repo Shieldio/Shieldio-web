@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.5-rc.10 — logické řazení dvou lišt
+- Horní řada: Soubor, Deska, Knihovny, Nastavení, Nápověda; vpravo sériové nástroje a úplně vpravo celá obrazovka.
+- Dolní řada: režim, projekt, bloky/C++, společná skupina nástrojů bloků a akce kompilace/nahrání. Rozšířená sada bloků v Nastavení. Kompaktní ikony na menších desktopových obrazovkách.
+- Přidána kontrola příslušnosti ovládacích prvků k řadám a šířky. Nutno ověřit CI a živou betu. Produkce nezměněna.
+
 ## 1.0.5-rc.9 — události, historie a kompaktní editor (kandidát)
 - Startovací blok má tvar události bez vnitřní dutiny; příkazy se připojují zespodu. Staré uložené SETUP vstupy se při načtení převádějí na next spojení, zachovávají bloky a jejich ID. Generátor zachovává scheduler.
 - Pravé tlačítko: Kopírovat bloky a Vložit bloky na ploše, nativní schránka Blockly v rámci stránky.
