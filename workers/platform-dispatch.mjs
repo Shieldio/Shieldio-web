@@ -1,6 +1,7 @@
 import {origins,owner,retired,assetPath,platformHref} from "../assets/js/platform-routes.mjs";
 import {legacyContentPath} from "../assets/js/seo-routes.mjs";
 import seoPaths from "./seo-paths.generated.mjs";
+import webVersion from "../assets/data/web-version.json" with {type:"json"};
 const safe={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'","Strict-Transport-Security":"max-age=31536000"};
 const redirect=(url,status=302)=>{const headers=new Headers({...safe,Location:url});if(status===301)headers.delete("X-Robots-Tag");return new Response(null,{status,headers});};
 const plain=(status,body="Not found")=>new Response(body,{status,headers:{...safe,"Content-Type":"text/plain; charset=utf-8"}});
@@ -18,11 +19,20 @@ function metadata(r,app,enabled){
 }
 function transform(response,request,app,enabled){
  const headers=new Headers(response.headers);
+ if(app==="web") headers.set("X-Shieldio-Web-Version",webVersion.version);
  if(!enabled&&app!=="web")headers.set("X-Robots-Tag","noindex, nofollow");
  if(request.method==="HEAD"||!globalThis.HTMLRewriter)return new Response(request.method==="HEAD"?null:response.body,{status:response.status,headers});
  for(const key of ["Content-Length","Content-Encoding","ETag","Last-Modified"])headers.delete(key);
  const base=request.url;
- return new HTMLRewriter().on("html",{element(el){el.setAttribute("data-platform-split","true");}})
+ let rewriter=new HTMLRewriter();
+ if(app==="web") {
+  let marked=false;
+  const label=`Shieldio Web ${webVersion.version}`;
+  rewriter=rewriter.on("head",{element(el){el.append(`<meta name="shieldio-web-version" content="${webVersion.version}">`,{html:true});}})
+   .on("footer",{element(el){if(!marked){marked=true;el.append(`<small class="shieldio-web-version" style="display:block;text-align:center;padding:6px;color:inherit;opacity:.7">${label}</small>`,{html:true});}}})
+   .on("body",{element(el){el.onEndTag(tag=>{if(!marked)tag.before(`<small class="shieldio-web-version" style="display:block;text-align:center;padding:6px">${label}</small>`,{html:true});});}});
+ }
+ return rewriter.on("html",{element(el){el.setAttribute("data-platform-split","true");}})
  .on("a[href]",{element(el){const href=el.getAttribute("href");el.setAttribute("href",platformHref(href,base,true));}})
  .on('link[rel="canonical"]',{element(el){const href=el.getAttribute("href");if(enabled&&href)el.setAttribute("href",new URL(platformHref(href,base,true),base).href);}})
  .on('meta[property="og:url"]',{element(el){const href=el.getAttribute("content");if(enabled&&href)el.setAttribute("content",new URL(platformHref(href,base,true),base).href);}})

@@ -151,7 +151,7 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           test "$latest" = "$GITHUB_SHA" || { echo "::error::main se mezitím změnil; starší build nesmí do produkce"; exit 1; }
-          node -e 'require("node:fs").writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA})+"\n")'
+          node -e 'const fs=require("node:fs");const {name,version}=JSON.parse(fs.readFileSync("assets/data/web-version.json","utf8"));fs.writeFileSync("assets/data/deployed-build.json",JSON.stringify({sha:process.env.GITHUB_SHA,name,version})+"\n")'
       - name: Verify Code release before routing public traffic
         run: |
           if node -e 'process.exit(JSON.parse(require("node:fs").readFileSync("wrangler.jsonc")).vars?.PLATFORM_SPLIT==="true"?0:1)'; then
