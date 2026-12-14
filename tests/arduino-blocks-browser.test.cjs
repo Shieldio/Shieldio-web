@@ -333,22 +333,28 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const root=Blockly.serialization.blocks.append(state,ws);
     root.moveBy(90,80);
     const block=root.getNextBlock(),r=block.getSvgRoot().getBoundingClientRect();
+    if(Number(block.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))!==7.25)throw Error("Invalid source copy fixture");
     const surface=document.getElementById('blocklyDiv').getBoundingClientRect();
     return {x:r.left+12,y:r.top+r.height/2,px:surface.left+surface.width*.7,py:surface.top+surface.height*.65};
   });
   await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
   await page.getByText('Kopírovat blok',{exact:true}).click();
+  // Blockly dispatches menu callbacks after requestAnimationFrame + setTimeout.
+  // Wait for the operation itself before opening a second context menu.
+  await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Blok zkopírován.');
   await page.mouse.click(copyFixture.px,copyFixture.py,{button:'right'});
   await page.getByText('Vložit bloky',{exact:true}).click();
-  await page.waitForFunction(()=>{
-    const ws=Blockly.getMainWorkspace();
-    return ws.getTopBlocks(false).some(b=>b.type==='shieldio_wait_seconds'&&!b.getNextBlock()&&Number(b.getInputTargetBlock('SECONDS').getFieldValue('NUM'))===7.25);
-  });
+  await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Bloky vloženy.');
+  const pasted=await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_wait_seconds').map(b=>({next:b.getNextBlock()?.type||null,value:Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))})));
+  assert.ok(pasted.some(b=>b.next===null&&b.value===7.25),JSON.stringify({pasted,errors}));
   await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
   await page.getByText('Kopírovat bloky',{exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Sestava zkopírována.');
   await page.mouse.click(copyFixture.px,copyFixture.py-60,{button:'right'});
   await page.getByText('Vložit bloky',{exact:true}).click();
-  await page.waitForFunction(()=>Blockly.getMainWorkspace().getTopBlocks(false).some(b=>b.type==='shieldio_wait_seconds'&&b.getNextBlock()?.type==='shieldio_led'));
+  await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Bloky vloženy.');
+  const stack=await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_wait_seconds').map(b=>({next:b.getNextBlock()?.type||null,value:Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))})));
+  assert.ok(stack.some(b=>b.next==='shieldio_led'&&b.value===7.25),JSON.stringify({stack,errors}));
   // Drag from the variable name (not only the adjacent handle), while a click
   // still opens its native dropdown. The source change block must not move.
   const variableFixture=await page.evaluate(()=>{

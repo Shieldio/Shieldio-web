@@ -160,6 +160,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuRegistry=Blockly.ContextMenuRegistry?.registry;
   const scopeType=Blockly.ContextMenuRegistry?.ScopeType;
   let contextCopy=null;
+  const contextStatus=document.getElementById("copyBlocksStatus");
+  function contextFeedback(cs,en){
+    if(contextStatus)contextStatus.textContent=document.documentElement.lang==="en"?en:cs;
+  }
   if(menuRegistry && scopeType) {
     const copyable=scope=>scope.block?.workspace===workspace && !scope.block.isInFlyout && !scope.block.isShadow();
     function copyBlock(block, includeNext) {
@@ -169,6 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if(!state)return;
       if(!includeNext)delete state.next;
       contextCopy=structuredClone(state);
+      contextFeedback("Blok zkopírován.","Block copied.");
       const native=Blockly.clipboard;
       const data=block.toCopyData?.(includeNext);
       if(data&&native?.setLastCopiedData){
@@ -187,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id:"shieldioCopyStack",scopeType:scopeType.BLOCK,weight:1.1,
       displayText:()=>document.documentElement.lang==="en"?"Copy blocks":"Kopírovat bloky",
       preconditionFn:scope=>copyable(scope)&&scope.block.getNextBlock()?"enabled":"hidden",
-      callback:scope=>copyBlock(scope.block,true)
+      callback:scope=>{copyBlock(scope.block,true);contextFeedback("Sestava zkopírována.","Stack copied.");}
     });
     for(const [id,type] of [["shieldioPasteWorkspace",scopeType.WORKSPACE],["shieldioPasteBlock",scopeType.BLOCK]]){
       menuRegistry.register({
@@ -210,8 +215,14 @@ document.addEventListener("DOMContentLoaded", () => {
           if(workspace.isCapacityAvailable && !workspace.isCapacityAvailable(counts))return;
           const group=Blockly.Events.getGroup();
           Blockly.Events.setGroup(group||true);
-          try {Blockly.serialization.blocks.append(state,workspace,{recordUndo:true});}
-          finally {Blockly.Events.setGroup(group||false);}
+          try {
+            const inserted=Blockly.serialization.blocks.append(state,workspace,{recordUndo:true});
+            if(!inserted)throw Error("No block pasted");
+            contextFeedback("Bloky vloženy.","Blocks pasted.");
+          } catch(error) {
+            contextFeedback("Vložení se nezdařilo.","Paste failed.");
+            console.error("Shieldio context paste",error);
+          } finally {Blockly.Events.setGroup(group||false);}
         }
       });
     }

@@ -6,6 +6,14 @@
 - CodeStage provádí UI a browser regresi ještě před nasazením. Produkční brána kontroluje živé číslo verze, ne pouze předchozí commit, a při změně editoru požaduje totožný ověřený beta build. Všechny buildy mají unikátní klíče assetů.
 - Finální číslo 1.0.5 zatím nebylo úspěšně publikováno; nový build identifikuje SHA. Produkční oprava vyžaduje zelené CI a CodeStage před merge.
 
+### 1.0.5 — synchronizace kontextových akcí
+- Kontextová nabídka Blockly dokončuje operace asynchronně. Kopírování a vložení nyní oznamují dokončení přes status; regresní test čeká na skutečnou akci a ověřuje hodnotu i navazující blok. Převzat nejnovější main bez ztráty změn homepage.
+
+## Homepage 1.0.1 — 14. 12. 2026 (samostatná revize webu)
+- Nová hero sekce s důrazem na tvorbu, jasným vstupem do editoru a projektů a samostatným odkazem pro učitele.
+- Jeden responzivní prvek s existujícími produktovými fotografiemi, kompaktní mobilní rozložení, česká i anglická lokalizace, transparentní stav RED V4.
+- Verze editoru 1.0.5 a jeho funkční kód beze změny. Produkční nasazení podmíněno CI; vizuální kontrola dosud neprovedena.
+
 ## 1.0.5 — schválené vydání, podmíněné úspěšnou CI
 - Nezávislé programové větve, kooperativní scheduler a nové startovací události s migrací starších projektů; RED V4 tlačítka HIGH při stisku.
 - Nativní fullscreen, kompaktní dvě lišty, seskupení bloků, historie změn, kontextové kopírování a bezpečnější uklízení.
