@@ -14,6 +14,6 @@ test("Web and Code test and publish independently; shared safety remains",()=>{
   assert.match(codeTests,/tests\/arduino-blocks-browser\.test\.cjs/);
   for(const s of [webTests,codeTests])assert.match(s,/tests\/security-baseline\.test\.mjs tests\/platform-split\.test\.mjs/);
   for(const s of [web,code])assert.match(s,/uses: \.\/\.github\/workflows\/security\.yml/);
-  assert.match(release,/deploy-code-stage\.yml\/runs/);
+  assert.match(release,/deploy-platform-apps\.yml\/runs/);
   assert.match(release,/git rev-parse HEAD\^\{tree\}/);
 });

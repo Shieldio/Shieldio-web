@@ -128,7 +128,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
         if(type==="shieldio_setup") assert.equal(rendered.hat,"cap",type+" keeps its hat on style refresh"); else assert.notEqual(rendered.hat,"cap","connectable forever has no event hat");
       }
       if(type==='shieldio_setup') {assert.equal(root.previousConnection,null);assert.ok(root.nextConnection);assert.equal(root.getInput('SETUP'),null);} else assert.ok(root.previousConnection);
-      assert.equal(root.nextConnection,null);
+      assert.equal(Boolean(root.nextConnection),type==='shieldio_setup','Only startup connects to the following stack');
       root.dispose();
     }
     const control = toolbox.contents.find(category=>category.name==="Řízení");

@@ -26,7 +26,6 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
       - name: Validate and build Code
         run: |
-          node --test tests/platform-split.test.mjs
           node scripts/generate-readable-guides.mjs
           node scripts/generate-seo.mjs
           node scripts/generate-script-policy.mjs
@@ -46,7 +45,7 @@ jobs:
           candidate=$(git rev-parse HEAD^2)
           test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse "$candidate^{tree}")"
           for attempt in $(seq 1 36); do
-            result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-code-stage.yml/runs" -f head_sha="$candidate" -f event=push --jq '.workflow_runs[0].conclusion // ""')
+            result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-platform-apps.yml/runs" -f head_sha="$candidate" -f event=push --jq '.workflow_runs[0].conclusion // ""')
             if [ "$result" = "success" ]; then
               curl -fsS --max-time 20 https://test.code.shieldio.cz/assets/data/deployed-build.json -o /tmp/stage-release.json
               CANDIDATE="$candidate" VERSION="$version" node -e 'const b=require("/tmp/stage-release.json");if(b.sha!==process.env.CANDIDATE||b.version!==process.env.VERSION)process.exit(1)'

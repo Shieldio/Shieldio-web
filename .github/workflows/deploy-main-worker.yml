@@ -123,44 +123,12 @@ jobs:
         run: |
           node scripts/generate-seo.mjs
           git diff --exit-code -- sitemap.xml workers/seo-paths.generated.mjs
-          node --test tests/site-seo.test.mjs
-          python3 tests/site-content.test.py
-      - name: Ověřit úplnost textových návodů
-        run: node --test tests/readable-guides.test.mjs
-      - name: Ověřit Markdown pro AI agenty
-        run: node --test tests/main-web-markdown.test.mjs
-      - name: Ověřit WebMCP nástroje pro agenty
-        run: node --test tests/webmcp.test.mjs
-      - name: Ověřit Agent Skills Discovery v0.2.0 a SHA-256
-        run: node --test tests/agent-skills-discovery.test.mjs
-      - name: Ověřit Auth.md pro AI agenty
-        run: node --test tests/auth-md-discovery.test.mjs
-      - name: Ověřit MCP Server Card a veřejný MCP endpoint
-        run: node --test tests/mcp-server.test.mjs
-      - name: Ověřit autentizaci přes Cloudflare Access a validaci OAuth discovery
-        run: node --test tests/access-oauth.test.mjs tests/oauth-discovery.test.mjs
-      - name: Ověřit API katalog RFC 9727
-        run: node --test tests/api-catalog.test.mjs
-      - name: Ověřit popisy pro vyhledávače a AI
-        run: node --test tests/site-ai-discovery.test.mjs
       - name: Připravit CSP pro inline skripty
         run: node scripts/generate-script-policy.mjs
-      - name: Ověřit bezpečnostní hlavičky a routování
-        run: node --test tests/security-baseline.test.mjs
-      - name: Ověřit validaci blokových projektů
-        run: node --test tests/block-project-validation.test.mjs
-      - name: Ověřit zdroje editoru
-        run: |
-          node --check assets/js/block-project-validation.js
-          node --check assets/js/blockly-editor.js
-          node --check assets/js/arduino-programming.mjs
-          python3 -c "import json; json.load(open('assets/data/i18n.json'))"
       - name: Připravit ověřený AVR GCC
         run: |
           node scripts/prepare-avr-toolchain.mjs
           git diff --exit-code -- workers/avr-toolchain.generated.mjs
-      - name: Ověřit analytiku a autentizaci Control Centre
-        run: node --test tests/editor-analytics.test.mjs
       - name: Bezpečně převést otisk do Cloudflare Secret
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

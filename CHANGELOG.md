@@ -1,5 +1,9 @@
 # Shieldio Software
 
+### 1.0.5 — dokončení produkčního vydání
+- Opraven protichůdný test výstupního spojení startovacího bloku. Diagnostika neúspěšného porovnání celého grafu Blockly vyčerpávala paměť a ukončovala CI. Test nyní ověřuje přítomnost spojení pro každý typ bloku.
+- Jeden Code workflow provádí úplné funkční a bezpečnostní kontroly před CodeStage i produkcí. Odstraněny souběžné kopie testů a dílčí validační job; Web si zachovává vlastní vydávání.
+
 ### 1.0.5 — oprava před prvním úspěšným vydáním (nový build)
 - Test OLED nyní vychází ze skutečné výchozí hodnoty výběru desky RED v HTML; fyzicky ověřený algoritmus zůstává beze změny.
 - Kontextová schránka udržuje vlastní serializovaný stav bloku nezávisle na interní schránce Blockly; test skutečně ověřuje vložení samostatného bloku i celé větve.

@@ -69,3 +69,5 @@ jobs:
       - run: node --test tests/security-baseline.test.mjs tests/platform-split.test.mjs tests/editor-analytics.test.mjs tests/release-isolation.test.mjs
       - run: node --test tests/project-assembly.test.mjs tests/project-sharing.test.mjs
       - run: node tests/site-creative-model.test.mjs
+      - run: node --test tests/webmcp.test.mjs tests/agent-skills-discovery.test.mjs tests/mcp-server.test.mjs tests/access-oauth.test.mjs tests/oauth-discovery.test.mjs tests/api-catalog.test.mjs tests/block-project-validation.test.mjs
+      - run: node --check assets/js/block-project-validation.js && node --check assets/js/blockly-editor.js && node --check assets/js/arduino-programming.mjs

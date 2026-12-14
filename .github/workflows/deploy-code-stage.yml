@@ -1,8 +1,9 @@
 name: Nasadit izolovaný CodeStage
 on:
-  push:
-    branches: [release/1.0.5-scheduler-fullscreen]
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -29,16 +30,13 @@ jobs:
           node --check tests/arduino-blocks-browser.test.cjs
           node --check scripts/verify-code-stage-live.cjs
           node --check scripts/build-code-app.mjs
-          node --test tests/block-project-validation.test.mjs
           node scripts/generate-script-policy.mjs
           node scripts/prepare-avr-toolchain.mjs
           SHIELDIO_STAGE=1 node scripts/build-code-app.mjs
-      - name: Ověřit regresní testy před nasazením bety
+      - name: Připravit prohlížeč pro živý test
         run: |
-          node tests/arduino-programming-ui.test.mjs
           npm ci --prefix security --ignore-scripts --no-audit --no-fund
           node security/node_modules/playwright/cli.js install --with-deps chromium
-          BLOCKLY_TEST_DIR="$PWD/security/node_modules/blockly" PLAYWRIGHT_TEST_PACKAGE="$PWD/security/node_modules/playwright" node tests/arduino-blocks-browser.test.cjs
       - name: Nasadit pouze testovací Worker
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
         with:

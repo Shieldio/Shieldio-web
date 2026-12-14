@@ -1,7 +1,7 @@
 name: Nasadit Shieldio Code
 on:
   push:
-    branches: [main]
+    branches: [main, release/1.0.5-scheduler-fullscreen]
     paths:
       - 'instructions/blokovy-editor.html'
       - 'moje-vytvory/**'
@@ -130,19 +130,15 @@ jobs:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/security.yml
   editor_tests:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.head_ref != 'release/1.0.5-scheduler-fullscreen'
     uses: ./.github/workflows/test-arduino.yml
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22'
-      - run: node --test tests/platform-split.test.mjs tests/release-isolation.test.mjs
-      - run: node --check workers/code-web.mjs && node --check assets/js/creative-editor.mjs
+  stage:
+    needs: [security, editor_tests]
+    if: github.ref == 'refs/heads/release/1.0.5-scheduler-fullscreen' && github.event_name == 'push'
+    uses: ./.github/workflows/deploy-code-stage.yml
+    secrets: inherit
   deploy:
-    needs: [security, editor_tests, validate]
+    needs: [security, editor_tests]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     uses: ./.github/workflows/deploy-code-release.yml
     secrets: inherit
