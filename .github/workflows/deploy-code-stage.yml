@@ -1,0 +1,46 @@
+name: Nasadit izolovaný CodeStage
+on:
+  push:
+    branches: [release/1.0.5-scheduler-fullscreen]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shieldio-code-stage
+  cancel-in-progress: true
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/release/1.0.5-scheduler-fullscreen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Ověřit a sestavit testovací verzi
+        run: |
+          node --check workers/code-stage.mjs
+          node --check assets/js/blockly-editor.js
+          node --check assets/js/shieldio-blocks.js
+          node --check assets/js/arduino-programming.mjs
+          node --test tests/block-project-validation.test.mjs
+          node scripts/generate-script-policy.mjs
+          node scripts/prepare-avr-toolchain.mjs
+          node scripts/build-code-app.mjs
+      - name: Nasadit pouze testovací Worker
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 59bdd3e4bfcd4d55e96cfdf4dc879fc4
+          wranglerVersion: '4.158.0'
+          command: deploy --config wrangler.code-stage.jsonc
+      - name: Ověřit živý build
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS https://test.code.shieldio.cz/assets/data/deployed-build.json -o /tmp/code-stage-build.json && node -e 'const b=require("/tmp/code-stage-build.json");if(b.sha!==process.env.GITHUB_SHA)process.exit(1);console.log(b)' && curl -fsSL https://test.code.shieldio.cz/instructions/blokovy-editor.html -o /tmp/stage-editor.html && grep -q 'Shieldio Software 1.0.5' /tmp/stage-editor.html; then exit 0; fi
+            sleep 5
+          done
+          exit 1
