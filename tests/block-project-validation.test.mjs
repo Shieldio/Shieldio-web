@@ -30,13 +30,13 @@ test("accepts raw Blockly workspaces and Shieldio wrapper format", () => {
   assert.ok(validate(legacy).workspace,"Older project exports must still load");
 });
 
-test("rejects unknown block types, duplicate roots and unsupported files", () => {
+test("rejects unknown block types and unsupported files; accepts independent roots", () => {
   const unknown=fresh();
   unknown.blocks.blocks.push({type:"arbitrary_js",x:0,y:0});
   assert.throws(()=>validate(unknown),/neznámý nebo nepodporovaný blok/);
   const root=fresh();
   root.blocks.blocks.push({type:"shieldio_loop"});
-  assert.throws(()=>validate(root),/Při spuštění a jeden Opakuj stále/);
+  assert.equal(validate(root).workspace,root);
   assert.throws(()=>validate({format:"experimental",workspace:fresh()}),/nepodporovaný formát/);
   assert.throws(()=>validate({blocks:{blocks:[]}}),/neplatný počet bloků/);
 });
@@ -64,12 +64,14 @@ test("rejects prototype poisoning keys anywhere in project data", () => {
   assert.throws(()=>validate(mutated),/nepovolený název položky/);
 });
 
-test("rejects malformed inputs and raw projects without both roots", () => {
+test("rejects malformed inputs and raw projects without any entry point", () => {
   const broken=fresh();
   broken.blocks.blocks[1].inputs.LOOP.block.inputs={MS:{block:42}};
   assert.throws(()=>validate(broken),/neznámý nebo nepodporovaný blok/);
   const noSetup=fresh();noSetup.blocks.blocks.shift();
-  assert.throws(()=>validate(noSetup),/Při spuštění a jeden Opakuj stále/);
+  assert.equal(validate(noSetup).workspace,noSetup);
+  const noEntry={blocks:{blocks:[{type:"shieldio_wait"}]}};
+  assert.throws(()=>validate(noEntry),/alespoň jeden startovací blok/);
 });
 
 function largeProject() {
@@ -89,11 +91,11 @@ test("accepts a 652-block project including shadows, while retaining safety limi
   assert.throws(()=>validate(oversized),/příliš mnoho bloků/);
 });
 
-test("local drafts preserve duplicate entry points without weakening import validation", () => {
+test("local drafts and imports preserve independent entry points without weakening type validation", () => {
   const project = fresh();
   project.blocks.blocks.push({type:"shieldio_loop", inputs:{LOOP:{block:{type:"shieldio_wait"}}}});
   assert.equal(validateProject(project, type => allowed.has(type), {localDraft:true}).workspace, project);
-  assert.throws(() => validate(project), /Při spuštění a jeden Opakuj stále/);
+  assert.equal(validate(project).workspace,project);
   project.blocks.blocks.push({type:"arbitrary_js"});
   assert.throws(() => validateProject(project, type => allowed.has(type), {localDraft:true}), /neznámý nebo nepodporovaný blok/);
 });

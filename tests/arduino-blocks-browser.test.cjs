@@ -29,7 +29,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
   assert.equal(await page.locator('#moduleHelp').count(),0);
   assert.equal(await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).count(),0);
-  // A beginner can create an extra root, but it must never compile silently.
+  // Independent branches must generate separate scheduler tasks and survive reload.
    {
     const p = await browser.newPage();
     try {
@@ -40,18 +40,49 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
         const ws=Blockly.getMainWorkspace();
         return Blockly.serialization.blocks.append({type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}},ws).id;
       });
-      await p.waitForFunction(()=>!!window.SHIELDIO_EDITOR.getError());
-      assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getCode()),'');
+      await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_2();'));
+      assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null);
       assert.equal(await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).isDeletable(),duplicate),true);
       await p.waitForFunction(()=>document.querySelector('#blockAutosaveStatus').textContent.includes('uloženy') || document.querySelector('#blockAutosaveStatus').textContent.includes('saved'));
-      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getError());
+      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes('shieldioTask_2();'));
       assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),2);
       await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).dispose(false),duplicate);
       await p.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError());
       assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),1);
       const loose=await p.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_wait_seconds'},Blockly.getMainWorkspace()).id);
+      // Cleanup must preserve connected hats, all nested blocks, generated
+      // code, and zoom, even if detached blocks are present.
+      await p.evaluate(()=>{
+        const ws=Blockly.getMainWorkspace();
+        const led={type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:"HIGH"},next:{block:{type:"shieldio_wait_seconds"}}};
+        const loop={type:"shieldio_loop",inputs:{LOOP:{block:led}}};
+        const hat=Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:loop}},ws);
+        hat.moveBy(300,120);
+      });
+      const cleanupState=()=>p.evaluate(()=>{
+        const ws=Blockly.getMainWorkspace();
+        return {graph:ws.getAllBlocks(false).map(b=>[b.id,b.getParent()?.id||null,b.getNextBlock()?.id||null,b.inputList.map(i=>[i.name,i.connection?.targetBlock()?.id||null])]).sort((a,b)=>a[0].localeCompare(b[0])),code:window.SHIELDIO_EDITOR.getCode(),scale:ws.scale};
+      });
+      await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes("digitalWrite(LED_RED, HIGH)"));
+      const beforeCleanup=await cleanupState();
       await p.locator('#cleanupBlocksBtn').click();
+      await p.waitForTimeout(100);
+      assert.deepEqual(await cleanupState(),beforeCleanup,"Cleanup preserves graph, program semantics and zoom");
       assert.equal(await p.evaluate(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose),true);
+      await p.setViewportSize({width:1366,height:768});
+      await p.locator(".blocklyToolboxCategory").filter({hasText:/^Řízení$/}).click();
+      const drag=await p.evaluate(id=>{
+        const ws=Blockly.getMainWorkspace(),block=ws.getBlockById(id),div=document.getElementById("blocklyDiv").getBoundingClientRect();
+        const m=ws.getMetrics();const targetX=div.left+m.absoluteLeft+m.viewWidth*.6,targetY=div.top+m.absoluteTop+m.viewHeight*.55;
+        let rect=block.getSvgRoot().getBoundingClientRect();
+        block.moveBy((targetX-rect.left)/ws.scale,(targetY-rect.top)/ws.scale);rect=block.getSvgRoot().getBoundingClientRect();
+        const palette=ws.getFlyout().getWorkspace().getBlocksByType("shieldio_wait_seconds",false)[0].getSvgRoot().getBoundingClientRect();
+        return {x:rect.left+12,y:rect.top+rect.height/2,tx:palette.left+12,ty:palette.top+palette.height/2};
+      },loose);
+      await p.mouse.move(drag.x,drag.y);await p.mouse.down();await p.mouse.move(drag.tx,drag.ty,{steps:20});await p.mouse.up();
+      await p.waitForFunction(id=>!Blockly.getMainWorkspace().getBlockById(id),loose);
+      await p.locator("#undoBlocksBtn").click();await p.waitForFunction(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose);
+      await p.locator("#redoBlocksBtn").click();await p.waitForFunction(id=>!Blockly.getMainWorkspace().getBlockById(id),loose);
     } finally { await p.close(); }
    }
    // UI contract: the share dialog must fit a real viewport before and after creating
@@ -122,7 +153,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
   // Open/close categories and resize without changing a single saved block coordinate.
   let previousFont=0;
-  for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
+  for (const [width,height] of [[390,844],[768,1024],[1024,600],[1024,768],[1366,768],[1920,1080],[2560,1440]]) {
    await page.setViewportSize({width,height});
    for (const mode of ['closed','open']) {
     if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
@@ -130,14 +161,31 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const layout=await page.evaluate(()=>{
       const rect=id=>document.getElementById(id).getBoundingClientRect();
       const icon=id=>getComputedStyle(document.getElementById(id),'::before');
-      const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('focusEditorBtn'), fit=rect('fitBlocksBtn');
-      return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('focusEditorBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('focusEditorBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
+      const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('nativeFullscreenBtn'), fit=rect('fitBlocksBtn');
+      return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('nativeFullscreenBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('nativeFullscreenBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
     });
     assert.equal(layout.version,`Shieldio Software ${JSON.parse(await fs.readFile(path.join(root,'assets/data/software-version.json'),'utf8')).version}`);
     assert.ok(layout.footerBelow,`${width}/${mode} version below workspace`);
     assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
     if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');
     assert.ok(layout.emptyFeedback,'empty feedback consumes no space');
+    const idle=await page.evaluate(()=>{
+      const studio=document.getElementById("programmingStudio"),footer=document.querySelector(".shieldio-editor-identity"),panel=document.querySelector(".programming-status");
+      return {busy:studio.dataset.busy,panel:panel.getBoundingClientRect().height,footer:footer.getBoundingClientRect().height,
+        articleChrome:[...document.querySelectorAll(".scroll-progress-track,.back-to-top")].some(n=>n.getClientRects().length),
+        detail:["memoryUsage","compilerErrors","projectNext"].some(id=>!document.getElementById(id).hidden)};
+    });
+    assert.equal(idle.articleChrome,false,"No article progress bar");
+    if(idle.busy!=="true"&&!idle.detail){assert.equal(idle.panel,0,"Idle build panel is collapsed");if(width>=1024)assert.ok(idle.footer<=30,"Single compact footer");}
+    assert.ok(await page.locator('#shareProjectBtn').evaluate(b=>parseFloat(getComputedStyle(b).fontSize)>0),'Share has a visible label');
+    const commands=await page.evaluate(()=>{
+      const upper=document.querySelector('.programming-utilitybar'),lower=document.querySelector('.programming-toolbar');
+      const full=document.getElementById('nativeFullscreenBtn'),work=document.getElementById('workspaceCommandActions'),run=document.getElementById('uploadBtn');
+      return {upperFullscreen:upper.contains(full),lowerWorkspace:lower.contains(work),lowerUpload:lower.contains(run),fullscreenLast:full.getBoundingClientRect().right>=upper.querySelector('#helpMenu').getBoundingClientRect().right,
+        rowsFit:[upper,lower].every(el=>el.scrollWidth<=el.clientWidth+2)};
+    });
+    assert.ok(commands.upperFullscreen&&commands.lowerWorkspace&&commands.lowerUpload&&commands.fullscreenLast,'global and workspace actions in logical rows');
+    if(width>=1024)assert.ok(commands.rowsFit,`${width}/${mode} toolbar fits`);
     const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
     for (const category of [0,6,7]) {
      await page.locator('.blocklyToolboxCategory').nth(category).click();
@@ -162,6 +210,25 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
    }
   }
   console.log('Layout: Basic/Advanced at 390, 768, 1024, 1366, 1920 and 2560 px; toolbox, adaptive labels and coordinates passed.');
+  // Focus mode is distinct from native fullscreen and preserves the workspace.
+  for(const [width,height] of [[1024,768],[1366,768],[1920,1080]]) {
+    await page.setViewportSize({width,height});
+    await page.locator('#nativeFullscreenBtn').click();
+    await page.waitForFunction(()=>Boolean(document.fullscreenElement)&&document.body.classList.contains('programming-focus')&&document.getElementById('nativeFullscreenBtn').getAttribute('aria-pressed')==='true');
+    const layout=await page.evaluate(()=>({nav:document.querySelector('.topbar').getBoundingClientRect().height,workspace:document.querySelector('.programming-workspace').getBoundingClientRect().height,footer:document.querySelector('.shieldio-editor-identity').getBoundingClientRect().height}));
+    assert.equal(layout.nav,0); assert.ok(layout.workspace>=height-2); assert.ok(layout.footer<=30);
+    await page.locator('#nativeFullscreenBtn').click();
+    await page.waitForFunction(()=>{
+      if(document.fullscreenElement||document.body.classList.contains('programming-focus'))return false;
+      const nav=document.querySelector('.topbar').getBoundingClientRect();
+      const bar=document.querySelector('.shieldio-commandbar').getBoundingClientRect();
+      const upper=document.querySelector('.programming-utilitybar').getBoundingClientRect();
+      const lower=document.querySelector('.programming-toolbar').getBoundingClientRect();
+      const b=document.getElementById('nativeFullscreenBtn'), r=b.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      return nav.height>0&&bar.top>=nav.bottom-1&&lower.top>=upper.bottom-1&&b.contains(hit)&&window.scrollY===0;
+    });
+  }
   // Simulate the changing visibility of footer children without requiring USB.
   for (const width of [390,768,1366]) {
     await page.setViewportSize({width,height:900});
@@ -229,6 +296,13 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   // Keep the same category open for repeated insertions by click and drag.
   const controlCategory=page.locator('.blocklyToolboxCategory').filter({hasText:/^Řízení$/});
   await controlCategory.click();
+  const editable=await page.evaluate(()=>{
+    const fly=Blockly.getMainWorkspace().getFlyout(), block=fly.getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0], field=block.getInputTargetBlock('SECONDS').getField('NUM');
+    const r=field.getSvgRoot().getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};
+  });
+  await page.mouse.click(editable.x,editable.y);
+  await page.locator('.blocklyHtmlInput').fill('2.5');await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>Number(Blockly.getMainWorkspace().getFlyout().getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0].getInputTargetBlock('SECONDS').getFieldValue('NUM'))),2.5);
   const paletteBlock=()=>page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace(),fly=ws.getFlyout();
     const block=fly.getWorkspace().getBlocksByType('shieldio_wait_seconds',false)[0];
@@ -247,9 +321,38 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     }
     await page.waitForFunction(count=>Blockly.getMainWorkspace().getBlocksByType('shieldio_wait_seconds',false).length===count+1,p.count);
     assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),true,'Repeated insertion keeps the category open');
+    assert.ok(await page.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_wait_seconds',false).some(b=>Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))===2.5)),'Edited palette value copied');
   }
   await controlCategory.click();
   assert.equal(await page.evaluate(()=>Blockly.getMainWorkspace().getFlyout().isVisible()),false,'Clicking the same category closes it');
+  // Use real right clicks: copy a block with its value, paste it elsewhere,
+  // then copy the entire following stack. No native browser context menu.
+  const copyFixture=await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace();ws.clear();
+    const state={type:'shieldio_setup',next:{block:{type:'shieldio_wait_seconds',inputs:{SECONDS:{shadow:{type:'math_number',fields:{NUM:7.25}}}},next:{block:{type:'shieldio_led'}}}}};
+    const root=Blockly.serialization.blocks.append(state,ws);
+    root.moveBy(90,80);
+    const block=root.getNextBlock(),r=block.getSvgRoot().getBoundingClientRect();
+    const surface=document.getElementById('blocklyDiv').getBoundingClientRect();
+    return {x:r.left+12,y:r.top+r.height/2,px:surface.left+surface.width*.7,py:surface.top+surface.height*.65};
+  });
+  await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
+  await page.getByText('Kopírovat blok',{exact:true}).click();
+  const copied=await page.evaluate(()=>Blockly.clipboard.getLastCopiedData()?.blockState);
+  assert.equal(copied?.type,'shieldio_wait_seconds');
+  assert.equal(copied?.next,undefined);
+  assert.equal(Number(copied?.inputs?.SECONDS?.shadow?.fields?.NUM ?? copied?.inputs?.SECONDS?.block?.fields?.NUM),7.25);
+  await page.mouse.click(copyFixture.px,copyFixture.py,{button:'right'});
+  await page.getByText('Vložit bloky',{exact:true}).click();
+  await page.waitForFunction(()=>{
+    const ws=Blockly.getMainWorkspace();
+    return ws.getTopBlocks(false).some(b=>b.type==='shieldio_wait_seconds'&&!b.getNextBlock()&&Number(b.getInputTargetBlock('SECONDS').getFieldValue('NUM'))===7.25);
+  });
+  await page.mouse.click(copyFixture.x,copyFixture.y,{button:'right'});
+  await page.getByText('Kopírovat bloky',{exact:true}).click();
+  await page.mouse.click(copyFixture.px,copyFixture.py-60,{button:'right'});
+  await page.getByText('Vložit bloky',{exact:true}).click();
+  await page.waitForFunction(()=>Blockly.getMainWorkspace().getTopBlocks(false).some(b=>b.type==='shieldio_wait_seconds'&&b.getNextBlock()?.type==='shieldio_led'));
   // Drag from the variable name (not only the adjacent handle), while a click
   // still opens its native dropdown. The source change block must not move.
   const variableFixture=await page.evaluate(()=>{
@@ -446,7 +549,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   const quizCode = await page.evaluate(() => window.SHIELDIO_EDITOR.getCode());
   assert.match(quizCode, /Volba A/);
   assert.match(quizCode, /Volba B/);
-  assert.match(quizCode, /digitalRead\(BUTTON1\) == LOW/);
+  assert.match(quizCode, /digitalRead\(BUTTON1\) == HIGH/);
 
   await page.goto(url + '?preset=kostka');
   await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioRandomInt(1, 6)'));
@@ -497,7 +600,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.setViewportSize({width:1366,height:900});
   await page.locator('#blocksTab').click();
   assert.ok(await page.locator('#openSerialMonitor').isVisible());
-  assert.ok(await page.locator('#focusEditorBtn').isVisible());
+  assert.ok(await page.locator('#nativeFullscreenBtn').isVisible());assert.ok(!(await page.locator('#focusEditorBtn').isVisible()));
   await page.locator('#basicModeBtn').click();
   assert.ok(await page.locator('#libraryManager').isHidden());
   await page.locator('#toggleToolsBtn').click();
@@ -528,7 +631,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.notEqual(await plotter.getAttribute('open'), null);
   await page.keyboard.press('Escape');
   assert.equal(await plotter.getAttribute('open'), null);
-  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == LOW'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
+  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == HIGH'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
     await page.evaluate(preset=>localStorage.removeItem('shieldio-workspace-v1:lesson:first:'+preset),preset);
     await page.goto(url + '?preset=' + preset + '&lesson=first');
     await page.waitForFunction(() => !!window.SHIELDIO_EDITOR);

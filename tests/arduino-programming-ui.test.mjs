@@ -1,3 +1,4 @@
+import { redOledState, withRedOledOff } from "../assets/js/red-oled-transition.mjs";
 // Behavior tests using a minimal DOM model; no browser, hardware or network.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -30,7 +31,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     focus(){}
     querySelector(selector){
       assert.equal(this.id,'usbCompatibility');
-      assert.ok(['strong','p'].includes(selector));
+      assert.ok(['strong','p','summary'].includes(selector));
       this.queryChildren ??= new Map();
       if(!this.queryChildren.has(selector))this.queryChildren.set(selector,new Element(selector));
       return this.queryChildren.get(selector);
@@ -53,7 +54,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     MutationObserver:class{observe(){}},
     localStorage:{getItem:key=>storage.get(key) || null,setItem:(key,value)=>storage.set(key,value)},
     async fetch(url){fetches++;assert.match(String(url),/^https:\/\/shieldio.cz\/assets\/code\/(?:digitalni_metr|ultrazvukovy_radar|seriova_linka)\//);return {ok:!exampleFailure,text:async()=>exampleText};},
-    SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
+    redOledState,withRedOledOff,SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
     AbortController,URLSearchParams,Blob,console,setTimeout,clearTimeout,NANO_FLASH_BYTES:30720,UNO_FLASH_BYTES:32256,
     URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return 'blob:test';}static revokeObjectURL(){}},
     Worker:class {
@@ -62,6 +63,18 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     },
     parseHex(){},async flashArduino(port,hex,options){if(flashOverride)return flashOverride(port,hex,options,serialEvents);assert.ok(!port.readable?.locked,'Monitor reader must release the port before upload');assert.ok(!port.opened,'Monitor must close the port before upload');if(!flashSuccess)throw Error('Discovery must not flash hardware');uploads++;for(const [phase,percent] of [['reset',0],['write',50],['write',100],['verify',0],['verify',100],['done',100]]){options.onProgress(phase,percent);progressStates.push({phase,value:get('uploadProgress').value,label:get('uploadPercent').textContent});}}
   });
+  // Model the native fullscreen API, including its asynchronous change event.
+  context.document.fullscreenEnabled=true;
+  context.document.fullscreenElement=null;
+  context.document.documentElement.requestFullscreen=async()=>{
+    context.document.fullscreenElement=context.document.documentElement;
+    documentEvents.fullscreenchange?.();
+  };
+  context.document.exitFullscreen=async()=>{
+    context.document.fullscreenElement=null;
+    documentEvents.fullscreenchange?.();
+  };
+  context.document.querySelector=selector=>selector==='.programming-workspace'?get('programmingStudio'):null;
   vm.runInContext(source,context,{filename:'arduino-programming.mjs'});
   return {get,progressStates,downloads,buildMessages,windowEvents,storage,editorModes,editorBoards,setLanguage(lang){context.document.documentElement.lang=lang;documentEvents["shieldio-lang-change"]?.();},setBlockSource(value){blockSource=value;},actions:()=>({cleared,persisted,reloads,confirmations}),counts:()=>({portRequests,compilations,fetches,uploads})};
 }
@@ -166,8 +179,12 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   await m.get('compileBtn').listeners.click();
   assert.equal(m.buildMessages.at(-1).libraries[0].name,'MyLib');
   assert.equal(m.buildMessages.at(-1).libraries[0].files.length,2);
-  m.get('focusEditorBtn').listeners.click();assert.equal(m.get('focusEditorBtn').getAttribute('aria-pressed'),'true');
-  m.windowEvents.keydown({key:'Escape'});assert.equal(m.get('focusEditorBtn').getAttribute('aria-pressed'),'false');
+  assert.equal(m.get('focusEditorBtn').hidden,true,'Obsolete focus action remains hidden');
+  assert.equal(m.get('nativeFullscreenBtn').getAttribute('aria-pressed'),'false');
+  await m.get('nativeFullscreenBtn').listeners.click();
+  assert.equal(m.get('nativeFullscreenBtn').getAttribute('aria-pressed'),'true');
+  await m.get('nativeFullscreenBtn').listeners.click();
+  assert.equal(m.get('nativeFullscreenBtn').getAttribute('aria-pressed'),'false');
   m.get('arduinoSource').value='test';m.get('arduinoSource').selectionStart=4;m.get('arduinoSource').selectionEnd=4;
   m.get('arduinoSource').listeners.keydown({key:'Tab',shiftKey:false,preventDefault(){}});
   assert.equal(m.get('arduinoSource').value,'test  ');
@@ -255,7 +272,7 @@ console.log('Compiler error UI: visible deduplicated errors, exact line navigati
   const m=model({serial:true,flashSuccess:true,compileResult:{flashBytes:15360,ramBytes:426,oledBufferBytes:1024}});
   await m.get('uploadBtn').click();
   assert.equal(m.get('uploadStatus').textContent,'Nahráno');
-  assert.equal(m.get('uploadProgress').hidden,false);assert.equal(m.get('uploadProgress').value,100);
+  assert.equal(m.get('uploadProgress').hidden,true);assert.equal(m.get('uploadProgress').value,100);
   assert.equal(m.get('uploadPercent').textContent,'100 %');
   assert.deepEqual(m.progressStates.slice(1).map(x=>x.value),[25,50,50,100,100]);
   assert.equal(m.get('memoryUsage').hidden,false);
@@ -266,11 +283,11 @@ console.log('Compiler error UI: visible deduplicated errors, exact line navigati
   m.setLanguage('en');assert.equal(m.get('uploadStatus').textContent,'Uploaded');
   m.setBlockSource('edited');m.get('arduinoSource').listeners.input();
   assert.equal(m.get('memoryUsage').hidden,true,'Memory from an old program must not describe the edited one');
-  assert.equal(m.get('uploadProgress').hidden,false,'Progress remains visible after an edit');assert.equal(m.get('uploadProgress').value,0);
+  assert.equal(m.get('uploadProgress').hidden,true,'Idle progress is hidden after an edit');assert.equal(m.get('uploadProgress').value,0);
 }
 {
   const m=model({compileError:'FLASH_OVERFLOW'});await m.get('compileBtn').click();
-  assert.equal(m.get('memoryUsage').hidden,true);assert.equal(m.get('uploadProgress').hidden,false);assert.equal(m.get('uploadProgress').value,0);
+  assert.equal(m.get('memoryUsage').hidden,true);assert.equal(m.get('uploadProgress').hidden,true);assert.equal(m.get('uploadProgress').value,0);
 }
 console.log('Result UI: continuous verified upload progress, persistent completion, Flash/static RAM + OLED usage, translation and stale result cleanup passed.');
 
@@ -289,7 +306,7 @@ console.log('Result UI: continuous verified upload progress, persistent completi
  assert.equal(JSON.parse(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor')).mode,'blocks');
 }
 {
- const m=model();assert.equal(m.get('uploadProgress').hidden,false);
+ const m=model();assert.equal(m.get('uploadProgress').hidden,true);
  await m.get('compileBtn').click();
  assert.equal(m.get('uploadProgress').value,100);assert.equal(m.get('stageCompile').dataset.state,'done');
  assert.equal(m.get('stageWrite').dataset.state,'idle');
@@ -301,7 +318,7 @@ console.log('Result UI: continuous verified upload progress, persistent completi
  assert.equal(m.get('toggleToolsBtn').attributes['aria-pressed'],'false');
  assert.equal(m.storage.get('shieldio-reload-view:/instructions/blokovy-editor?example=digitalni_metr'),'');
 }
-console.log('Project actions: guarded reset, source persistence and reload; persistent phase progress passed.');
+console.log('Project actions: guarded reset, source persistence and reload; completed phase state and hidden idle progress passed.');
 
 // The monitor shares the selected port; upload must pause it, close, then resume.
 {
@@ -514,4 +531,27 @@ console.log('Compact status: reconnect action and language switching passed.');
   assert.equal(m.get('programmingStudio').dataset.tools,'open');
   assert.equal(m.get('boardSelect').value,'nano');
   assert.equal(m.get('blockProfileSelect').value,'universal');
+}
+
+// Only the first known OLED -> no OLED upload in one RED USB session adds the command.
+{
+  const m=model({serial:true,flashSuccess:true});
+  const plain="void setup(){} void loop(){}";
+  m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
+  await m.get("uploadBtn").listeners.click();
+  m.setBlockSource(plain);
+  await m.get("compileBtn").listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,"ordinary compilation is unchanged");
+  await m.get("uploadBtn").listeners.click();
+  assert.match(m.buildMessages.at(-1).source,/void setup\(\)\s*\{ shOledOff\(\);/);
+  assert.match(m.buildMessages.at(-1).source,/shOledByte\(0xAE\)/);
+  assert.doesNotMatch(m.buildMessages.at(-1).source,/#include <(?:Wire|ShieldioDisplay)\.h>/);
+  await m.get("uploadBtn").listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,"subsequent upload has no OLED overhead");
+  m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
+  await m.get("uploadBtn").listeners.click();
+  await m.get("connectBoardBtn").listeners.click();
+  m.setBlockSource(plain);
+  await m.get("uploadBtn").listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,"unknown USB session does not inject a command");
 }

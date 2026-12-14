@@ -1,3 +1,4 @@
+import { redOledState, withRedOledOff } from "./red-oled-transition.mjs?v=1.0.5-rc8";
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
 import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-multichannel";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
@@ -64,6 +65,7 @@ const messages = {
   usbInsecure: ["USB nahrávání vyžaduje zabezpečenou stránku HTTPS.", "USB upload requires a secure HTTPS page."],
   usbPermission: ["Přístup k sériovému portu nebyl povolen. Zkontroluj oprávnění a zkus znovu.", "Serial port access was not granted. Check permissions and retry."],
   usbPortBusy: ["USB port nelze otevřít. Zavři Arduino IDE a ostatní sériové monitory, ověř ovladač a kabel a zkus to znovu.", "Could not open the USB port. Close Arduino IDE and other serial monitors, check the driver and cable, then retry."],
+  cancel: ["Zrušit", "Cancel"],
   failure: ["Operace selhala", "Operation failed"],
   compileError: ["Chyba kompilace", "Compilation error"],
   errorsTitle: ["Chyba v programu", "Program error"],
@@ -78,7 +80,7 @@ const messages = {
   errorGenerated: ["V blocích je chyba. Oprav ji podle zprávy pod výběrem součástky.", "There is a block error. Follow the message below the component selector."],
   codeChanged: ["Program se mezitím změnil. Spusť ho znovu.", "The program changed in the meantime. Run it again."],
   compileTimeout: ["Příprava trvá příliš dlouho. Zkontroluj internet a zkus to znovu.", "Preparation took too long. Check your internet connection and try again."],
-  loadFailure: ["Kompilátor se nepodařilo načíst. Zkontroluj internet a povolení cdn.jsdelivr.net ve školní síti.", "Could not load the compiler. Check your connection and school access to cdn.jsdelivr.net."],
+  loadFailure: ["Kompilátor se nepodařilo načíst. Zkus znovu; technické podrobnosti pomohou zjistit, který soubor chybí.", "Could not load the compiler. Retry; technical details help identify the missing asset."],
   FLASH_OVERFLOW: ["Program se nevejde do paměti vybrané desky. Zkrať ho.", "The program exceeds the selected board’s application memory. Reduce its size."],
   RAM_OVERFLOW: ["Programu a OLED displeji nestačí RAM desky. Zmenši pole, texty nebo počet proměnných.", "The program and OLED buffer exceed the board's RAM. Reduce arrays, strings or variables."],
   BOOTLOADER_SYNC: ["Deska neodpovídá. Zkus druhý bootloader, zkontroluj datový USB kabel a zavři sériový monitor v Arduino IDE.", "The board did not respond. Try the other bootloader, check the USB data cable and close Arduino IDE's Serial Monitor."],
@@ -101,6 +103,7 @@ function usbErrorKey(error) {
   return null;
 }
 let selectedPort = null, busy = false, cached = null, worker = null, controller = null, disconnected = false;
+let previousRedOLED = null; // Only the last verified upload in this USB session.
 let libraries = [], expanded = false, toolsOpen = false, importedProject = false, uploadRequested = false;
 let statusKey = "ready", statusError = false, statusPercent = null;
 let memorySnapshot = null;
@@ -535,7 +538,7 @@ function paint() {
   $("reloadEditorBtn").title=t("reloadHint");
   $("uploadPercent").textContent=statusPercent===null?"":Math.round(statusPercent)+" %";
   $("uploadPercent").hidden=statusPercent===null;
-  $("uploadProgress").hidden=false;
+  $("uploadProgress").hidden=!busy;
   const running=busy && ["compiling","reset","bootloaderFallback","exampleLoading"].includes(statusKey);
   if(running) $("uploadProgress").removeAttribute("value");
   else if(statusPercent!==null) $("uploadProgress").value=statusPercent;
@@ -562,10 +565,20 @@ function paint() {
   const compatibility = $("usbCompatibility");
   compatibility.hidden = supported && !blocked;
   compatibility.querySelector("strong").textContent = t(blocked ? "usbBlockedTitle" : !window.isSecureContext ? "usbInsecure" : "usbBrowserTitle");
-  compatibility.querySelector("p").textContent = t(blocked ? "usbBlockedHelp" : "usbBrowserHelp");
+  compatibility.querySelector("p").textContent = blocked ? t("usbBlockedHelp") : (en ? "You can create, edit and save programs here. To upload over USB, open this editor in desktop Chrome or Edge on Windows, macOS or Linux, using a data-capable USB cable. USB support depends on browser and device permissions." : "Programy zde můžeš vytvářet, upravovat a ukládat. Pro nahrání přes USB otevři editor v desktopovém Chrome nebo Edge na Windows, macOS či Linuxu a použij datový USB kabel. Podpora závisí také na oprávnění prohlížeče a zařízení."); 
+  const browserHelp=compatibility.querySelector("summary");
+  if(browserHelp) browserHelp.textContent=en?"How to upload via USB":"Jak nahrávat přes USB";
   $("uploadBtn").title = supported ? "" : t("unsupported");
   $("uploadBtn").setAttribute("aria-describedby",compatibility.hidden ? "uploadStatus" : "usbCompatibility uploadStatus");
   $("focusEditorBtn").textContent = t(expanded ? "unfocus" : "focus");
+  const fullscreen=Boolean(document.fullscreenElement);
+  $("focusEditorBtn").hidden=true;
+  $("focusEditorBtn").disabled=fullscreen;
+  $("nativeFullscreenBtn").textContent=en ? (fullscreen?"Exit fullscreen":"Fullscreen") : (fullscreen?"Ukončit celou obrazovku":"Celá obrazovka");
+  $("nativeFullscreenBtn").setAttribute("aria-pressed",String(fullscreen));
+  $("nativeFullscreenBtn").disabled=!fullscreen && (!document.fullscreenEnabled || typeof document.documentElement.requestFullscreen!=="function");
+  $("nativeFullscreenBtn").title=$("nativeFullscreenBtn").disabled ? (en?"Fullscreen is not supported in this browser":"Prohlížeč nepodporuje celou obrazovku") : "";
+  $("uploadStatus").title=$("uploadStatus").textContent;
   paintProject();
   renderCompilerErrors();
 }
@@ -582,7 +595,7 @@ function setBusy(value) {
   blocksPanel.inert = value;
   codePanel.inert = value;
   $("compilerErrors").inert = value;
-  $("uploadProgress").hidden = false;
+  $("uploadProgress").hidden = !value;
   $("programmingStudio").dataset.busy = String(value);
   paintSerial();
   paintProject();
@@ -749,7 +762,7 @@ function goToDiagnostic(diagnostic) {
 }
 function renderCompilerErrors() {
   const panel=$("compilerErrors");
-  panel.hidden=!failedBuild;
+  panel.hidden=!failedBuild || (failedBuild.key==="loadFailure" && !failedBuild.diagnostics.length);
   if (!failedBuild) return;
   const lang=document.documentElement.lang==="en"?"en":"cs";
   $("compilerErrorHeading").textContent=t("errorsTitle");
@@ -801,6 +814,7 @@ async function selectPort(signal) {
   const port = await navigator.serial.requestPort();
   if (signal?.aborted) throw new Error("CANCELLED");
   selectedPort = port;
+  previousRedOLED = null;
   disconnected = false;
   if (!failedBuild) { $("compilerLog").textContent = ""; $("compilerDetails").hidden = true; $("compilerDetails").open = false; }
   status("connected");
@@ -812,7 +826,7 @@ async function toggleBoardConnection() {
     serialChanging = true; paintSerial();
     try { await boundedSerial(() => serialMonitor.stop(), { timeout: 3500 }); status("ready"); }
     catch (error) { serialStatusKey = "serialError"; showError(error, "connect"); }
-    finally { selectedPort = null; disconnected = false; serialChanging = false; paint(); }
+    finally { selectedPort = null; previousRedOLED = null; disconnected = false; serialChanging = false; paint(); }
     return;
   }
   setBusy(true); controller = new AbortController();
@@ -828,7 +842,7 @@ $("connectBoardBtn").addEventListener("click", toggleBoardConnection);
 $("reconnectBoardBtn").addEventListener("click", () => { if (!selectedPort && !busy && !serialChanging) return toggleBoardConnection(); });
 if (supported) navigator.serial.addEventListener("disconnect", event => {
   if ((event.port || event.target) !== selectedPort) return;
-  selectedPort = null; disconnected = true;
+  selectedPort = null; previousRedOLED = null; disconnected = true;
   serialStatusKey = "serialError";
   void serialMonitor.stop().catch(() => {}).finally(paintSerial);
   if (uploadRequested) controller?.abort();
@@ -839,7 +853,7 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
 function compileInWorker(text, signal) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error("CANCELLED")); return; }
-    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=20261206-oled-timeout", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.5-rc7", import.meta.url), { type: "module" });
     const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
     const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
     const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 120000);
@@ -849,27 +863,28 @@ function compileInWorker(text, signal) {
     worker.postMessage({ source: text, libraries, board: selectedBoard() });
   });
 }
-async function compile(signal, { reuseCached, onBuild }) {
+async function compile(signal, { reuseCached, onBuild, oledTransition=false }) {
   const text = source(), board = selectedBoard();
   lastCompile={source:text,mode:mode()};
   if (mode() === "blocks" && !window.SHIELDIO_EDITOR) throw new Error("codeUnavailable");
   if (mode() === "blocks" && window.SHIELDIO_EDITOR.getError()) throw new Error("errorGenerated");
   if (!text.trim()) throw new Error("HEX_EMPTY");
-  if (reuseCached && cached?.source === text && cached.board === board) {
+  if (!oledTransition && reuseCached && cached?.source === text && cached.board === board) {
     const result=cached.result,oled=result.oledBufferBytes??(/Adafruit_SSD1306\.h/.test(text)?1024:0);
     memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oled,oled};status("compiled");return result;
   }
   onBuild();
   status("compiling");
   $("uploadProgress").removeAttribute("value");
-  const result = await compileInWorker(text, signal);
+  const result = await compileInWorker(oledTransition ? withRedOledOff(text) : text, signal);
   if (!result.fitsTarget || result.flashBytes > flashLimit()) throw new Error("FLASH_OVERFLOW");
   const oledBytes = result.oledBufferBytes ?? (/Adafruit_SSD1306\.h/.test(text) ? 1024 : 0);
   if (result.ramBytes + oledBytes >= 2048) throw new Error("RAM_OVERFLOW");
   parseHex(result.hex, flashLimit());
   if (text !== source() || board !== selectedBoard()) throw new Error("codeChanged");
-  cached = { source: text, board, result };
-  $("downloadHexBtn").disabled = false;
+  // The transition-specific binary is not the normal exported program.
+  cached = oledTransition ? null : { source: text, board, result };
+  $("downloadHexBtn").disabled = oledTransition;
   memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oledBytes,oled:oledBytes};
   $("compilerLog").textContent = result.stderr.join("\n");
   $("compilerDetails").hidden = !$("compilerLog").textContent.trim();
@@ -882,7 +897,7 @@ function showError(error, stage) {
   if (stage === "compile") clearMemory();
   const log=[error.message,error.details].filter(Boolean).join("\n");
   const diagnostics=parseCompilerDiagnostics(log,lastCompile?.source||source());
-  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : diagnostics.length ? "compileError" : "failure");
+  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : stage==="compile" && /AVR_ASSET_LOAD|Failed to fetch|Cannot load AVR asset|HTTP \d+ for .*avr-toolchain|NetworkError|Load failed/i.test(log) ? "loadFailure" : diagnostics.length ? "compileError" : "failure");
   failedBuild=key==="cancelled" || stage!=="compile" ? null : {source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
   status(key, key !== "cancelled");
   const details = error.details || (messages[error.message] ? "" : (error.message || String(error)));
@@ -916,8 +931,10 @@ async function run(upload) {
     }
     stage = "compile";
     attempt?.startPhase();
+    const nextRedOLED = redOledState(source(), $("boardSelect").value, mode());
+    const oledTransition = upload && previousRedOLED === true && nextRedOLED === false;
     const result = await compile(controller.signal, {
-      reuseCached: upload,
+      reuseCached: upload, oledTransition,
       onBuild: () => { freshBuild = true; },
     });
     if (freshBuild) attempt?.compileSucceeded();
@@ -962,6 +979,7 @@ async function run(upload) {
         }
       }
       uploaded = true;
+      previousRedOLED = nextRedOLED;
       attempt?.uploadSucceeded();
     }
   } catch (error) {
@@ -972,9 +990,11 @@ async function run(upload) {
         else analytics?.diagnostic(failure, "connect");
       } else attempt?.failed(failure, stage);
     } catch {}
+    // A failed flash may leave a partially changed firmware; do not guess.
+    if (upload && ["upload","reset","write","verify"].includes(stage)) previousRedOLED = null;
     // A disconnected or stalled USB session is no longer safe to reuse.
     if (upload && (disconnected || controller.signal.aborted || usbErrorKey(error) || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
-      selectedPort = null;
+      selectedPort = null; previousRedOLED = null;
     }
     showError(controller.signal.aborted && !disconnected ? failure : error, stage);
   } finally {
@@ -1113,10 +1133,42 @@ $("libraryFolderInput").addEventListener("change", async event => {
   } catch(error) {$("libraryStatus").textContent=t(error.message)+(error.details ? " "+error.details : "");}
   finally {event.target.value="";setBusy(false);}
 });
-$("focusEditorBtn").addEventListener("click", () => {
-  expanded=!expanded;document.body.classList.toggle("programming-focus",expanded);
-  $("focusEditorBtn").setAttribute("aria-pressed",String(expanded));paint();window.SHIELDIO_EDITOR?.resize();
+let wasFullscreen=false;
+function syncEditorView() {
+  const full=Boolean(document.fullscreenElement);
+  const leaving=wasFullscreen&&!full;
+  wasFullscreen=full;
+  // There is no longer a separate focus mode. A native fullscreen exit
+  // (Escape, browser UI or button) must always restore the normal layout.
+  if(leaving)expanded=false;
+  document.body.classList.toggle("programming-focus",full);
+  $("focusEditorBtn").setAttribute("aria-pressed",String(full));
+  if(leaving) {
+    window.scrollTo?.(0,0);
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+    const viewport=document.querySelector(".programming-workspace");
+    if(viewport)viewport.scrollTop=0;
+  }
+  paint();window.SHIELDIO_EDITOR?.resize();
+  window.requestAnimationFrame?.(()=>{
+    if(leaving&&!document.fullscreenElement)window.scrollTo?.(0,0);
+    window.SHIELDIO_EDITOR?.resize();
+    window.requestAnimationFrame?.(()=>window.SHIELDIO_EDITOR?.resize());
+  });
+}
+$("focusEditorBtn").addEventListener("click", () => {expanded=!expanded;syncEditorView();});
+$("nativeFullscreenBtn").addEventListener("click", async () => {
+  $("nativeFullscreenHint").textContent="";
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    $("nativeFullscreenHint").textContent=document.documentElement.lang==="en" ? "Fullscreen is not available." : "Celou obrazovku nelze spustit.";
+  }
+  syncEditorView();
 });
+document.addEventListener("fullscreenchange",syncEditorView);
 window.addEventListener("keydown", event => {
   if(event.key==="Escape") {
     if (confirmDialog.open) return;
@@ -1124,6 +1176,7 @@ window.addEventListener("keydown", event => {
     if (visibleAux) { event.preventDefault(); closeAuxPanel(visibleAux, true); return; }
     const openMenu = menuIds.map(id => $(id)).find(menu => menu.open);
     if(openMenu) { openMenu.open = false; openMenu.querySelector?.("summary")?.focus(); return; }
+    if(document.fullscreenElement) return;
     if(expanded) $("focusEditorBtn").click();
   }
   if((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();run(event.shiftKey);}

@@ -1040,3 +1040,115 @@
 .programming-page #programmingStudio .shieldio-block-feedback:not(:has(p:not(:empty))) {display:none;}
 .programming-page #programmingStudio .shieldio-block-feedback .form-status {margin:0;padding:2px 8px;min-height:0;font-size:11px;line-height:1.3;text-align:start;}
 .programming-page #programmingStudio .shieldio-block-feedback .form-status:empty {display:none;}
+
+/* 1.0.5: full viewport workspace and one compact persistent status strip. */
+.programming-page.programming-focus > :is(.topbar,header,.shieldio-footer) {display:none;}
+.programming-page.programming-focus .programming-studio .programming-workspace {position:fixed;inset:0;width:100%;height:100dvh;max-height:none;min-height:0;box-sizing:border-box;overflow:auto;}
+.programming-page #programmingStudio .programming-browser-help:not([open]) > :not(summary) {display:none;}
+.programming-page #programmingStudio #nativeFullscreenBtn {min-height:32px;padding:4px 9px;font-size:12px;line-height:1.2;border-radius:7px;white-space:nowrap;}
+.programming-page #programmingStudio #nativeFullscreenBtn::before {content:"";display:inline-block;width:15px;height:15px;margin-inline-end:6px;vertical-align:middle;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6'/%3E%3C/svg%3E") center/contain no-repeat;}
+.programming-page #programmingStudio .shieldio-editor-identity {min-height:24px;padding:2px 8px;box-sizing:border-box;gap:8px;justify-content:flex-start;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {display:flex;flex:1 1 0;min-width:0;gap:8px;align-items:center;flex-wrap:nowrap;}
+.programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback:not(:has(p:not(:empty))) {display:none;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#uploadStatus,.form-status) {margin:0;padding:0;min-width:0;line-height:1.35;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.programming-page #programmingStudio .shieldio-editor-identity #uploadStatus[data-error="true"] {color:var(--code-error);white-space:normal;overflow-wrap:anywhere;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#softwareVersion,#blockFamilyLabel) {flex:0 0 auto;white-space:nowrap;}
+.programming-page #programmingStudio .shieldio-editor-identity #blockFamilyLabel {margin-inline-start:auto;}
+.programming-page #programmingStudio:not([data-busy="true"]) #uploadProgress {display:none;}
+.programming-page #programmingStudio:not([data-busy="true"]):not(:has(#memoryUsage:not([hidden]),#compilerErrors:not([hidden]),#projectNext:not([hidden]))) .programming-status {display:none;}
+.programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]):not([data-busy="true"]) .programming-status {grid-template-rows:auto;grid-template-columns:1fr;padding:3px 8px!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-status :is(.programming-memory,.programming-errors) {grid-column:1;grid-row:auto;}
+.programming-page #blocklyDiv .shieldio-disconnected-block {opacity:.55;}
+@media (min-width:701px) { .programming-page {height:100dvh;min-height:0;overflow:hidden;} .programming-page .shieldio-footer {display:none;} .programming-page:has(#programmingStudio) .programming-studio {flex:1 1 0;height:auto;min-height:0;} }
+@media (max-width:700px) { .programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;gap:2px 8px;} .programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {flex:1 1 100%;} }
+
+/* Fullscreen must override the Pro viewport rules, including their ID specificity. */
+.programming-page.programming-focus #programmingStudio .programming-workspace {position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-height:none;box-sizing:border-box;flex:none;}
+
+.programming-page #programmingStudio :is(#undoBlocksBtn,#redoBlocksBtn){min-height:32px;padding:4px 8px;white-space:nowrap;font-size:12px;line-height:1.2;}
+.programming-page #programmingStudio :is(#undoBlocksBtn,#redoBlocksBtn):disabled{opacity:.42;}
+
+/* rc.6: one fullscreen action, compact commands and stronger browser help. */
+.programming-page #programmingStudio #focusEditorBtn {display:none!important;}
+.programming-page #programmingStudio :is(#undoBlocksBtn,#redoBlocksBtn,#copyBlocksBtn){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:30px;min-height:30px;padding:4px;line-height:1;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar{padding:3px 8px;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar button{min-height:28px;padding-block:3px;}
+.programming-page #programmingStudio .programming-block-actions{padding:2px 6px;min-height:0;gap:3px;}
+.programming-page #programmingStudio .blockly-workspace-actions{gap:4px;}
+.programming-page #programmingStudio .programming-compatibility:not([hidden]){padding:5px 8px;gap:4px 10px;border-left:3px solid #d97706;}
+.programming-page #programmingStudio .programming-browser-help summary{font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:3px;}
+.programming-page #programmingStudio .programming-browser-help p a{font-weight:650;text-decoration:underline;}
+
+/* rc.7: auxiliary commands are a horizontal group, not a narrow stacked grid. */
+.programming-page #programmingStudio .shieldio-commandbar .programming-aux-actions{display:flex;flex-flow:row wrap;max-width:none;min-width:0;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-editor-tools{flex:1 1 auto;min-width:0;justify-content:center;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-aux-button{white-space:nowrap;min-height:28px;padding:3px 7px;font-size:12px;}
+@media (min-width:1200px){.programming-page #programmingStudio .shieldio-commandbar .programming-aux-actions{flex-wrap:nowrap;}}
+
+/* rc.9: two command rows on desktop, no separate workspace toolbar. */
+.programming-page #programmingStudio .shieldio-commandbar .programming-utilitybar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-menu-group {flex:1 1 auto;width:auto;gap:3px 6px;}
+.programming-page #programmingStudio #workspaceCommandActions {flex:0 1 auto;min-width:0;margin-inline-start:auto;padding:2px 0;gap:4px;}
+.programming-page #programmingStudio #workspaceCommandActions .blockly-workspace-actions {margin-inline-start:0;gap:4px;}
+.programming-page #programmingStudio:has(#codeTab[aria-selected="true"]) #workspaceCommandActions {display:none!important;}
+.programming-page #programmingStudio .creative-edit-status[data-save-state="saved"] {font-size:11px;color:var(--ink-soft);white-space:nowrap;opacity:.72;}
+.programming-page #programmingStudio .creative-edit-status[data-save-state="error"] {font-size:12px;color:var(--code-error);opacity:1;}
+@media (min-width:1024px) {
+  .programming-page #programmingStudio .shieldio-commandbar .programming-utilitybar {flex-wrap:nowrap;}
+  .programming-page #programmingStudio .shieldio-commandbar .shieldio-menu-group {flex-wrap:nowrap;}
+  .programming-page #programmingStudio #workspaceCommandActions {flex-wrap:nowrap;}
+  .programming-page #programmingStudio #workspaceCommandActions .blockly-workspace-actions {flex-wrap:nowrap;}
+}
+
+/* rc.10: global commands above, project/workspace commands below. */
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-inline-start:auto;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools .programming-aux-actions {display:flex;align-items:center;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools #nativeFullscreenBtn {margin-inline-start:6px;flex:none;}
+.programming-page #programmingStudio .shieldio-commandbar #workspaceCommandActions {flex:0 0 auto;margin:0;padding:0;border:0;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar {gap:6px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .shieldio-project-tools {flex:1 1 auto;min-width:0;gap:5px;}
+.programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .programming-run {flex:0 0 auto;margin-inline-start:auto;}
+.programming-page #programmingStudio .shieldio-commandbar #projectFiles .programming-block-filter {width:100%;padding:4px 8px;box-sizing:border-box;}
+.programming-page #programmingStudio .shieldio-commandbar .blockly-workspace-actions {border-inline-start:1px solid var(--line);padding-inline-start:6px;}
+.programming-page #programmingStudio #toggleCodeBtn::before {content:"";width:15px;height:15px;flex:0 0 15px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18'/%3E%3C/svg%3E") center/contain no-repeat;}
+@media (min-width:1024px) {
+  .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar,
+  .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .shieldio-project-tools {flex-wrap:nowrap;}
+  .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools .programming-aux-actions {flex-wrap:nowrap;}
+}
+@media (min-width:1024px) and (max-width:1550px) {
+  .programming-page #programmingStudio .shieldio-commandbar :is(#cleanupBlocksBtn,#fitBlocksBtn,#toggleCodeBtn,#compileBtn,#openSerialMonitor,#openSerialPlotter) {font-size:0;gap:0;min-width:32px;width:32px;padding:4px;}
+  .programming-page #programmingStudio .shieldio-commandbar .creative-desktop-save {max-width:110px;}
+  .programming-page #programmingStudio .shieldio-commandbar .creative-edit-status[data-save-state="saved"] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+}
+@media (max-width:1023px) {
+  .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {flex-wrap:wrap;}
+  .programming-page #programmingStudio .shieldio-commandbar .programming-toolbar .programming-run {flex:1 1 auto;}
+}
+
+/* rc.11: editor and site navigation must occupy distinct layout rows. */
+.programming-page:not(.programming-focus) > .topbar {position:relative;top:auto;flex:0 0 auto;}
+.programming-page:not(.programming-focus) #programmingStudio .programming-workspace {position:relative;inset:auto;z-index:auto;width:100%;height:100%;min-height:0;max-height:none;}
+.programming-page #programmingStudio .shieldio-commandbar {position:relative;top:auto;flex:0 0 auto;}
+@media (min-width:701px){
+ .programming-page:not(.programming-focus) {height:100dvh;min-height:0;overflow:hidden;}
+ .programming-page:not(.programming-focus):has(#programmingStudio) .programming-studio {flex:1 1 0;height:auto;min-height:0;}
+}
+
+/* rc.12: distinguish sharing from copying, and never reflow on feedback. */
+.programming-page #programmingStudio #shareProjectBtn {font-size:12px;width:auto;min-width:0;padding:4px 8px;gap:6px;white-space:nowrap;}
+.programming-page #programmingStudio #shareProjectBtn::before {border:0;border-radius:0;box-shadow:none;margin:0;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Ccircle cx='6' cy='12' r='3'/%3E%3Ccircle cx='18' cy='19' r='3'/%3E%3Cpath d='m8.6 10.5 6.8-4m-6.8 7 6.8 4'/%3E%3C/svg%3E") center/contain no-repeat;}
+.programming-page #programmingStudio :is(#copyBlocksStatus,#nativeFullscreenHint) {position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+
+/* rc.13: no article chrome in the editor, and no empty build panel at rest. */
+.programming-page :is(.scroll-progress-track,.back-to-top){display:none!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-stages {display:none!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) #uploadProgress {display:none!important;}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-status:not(:has(#memoryUsage:not([hidden]),#compilerErrors:not([hidden]),#projectNext:not([hidden]))) {display:none!important;}
+.programming-page #programmingStudio[data-busy="true"] .programming-status {grid-template-rows:auto auto;gap:4px;}
+.programming-page #programmingStudio[data-busy="true"] #uploadProgress {grid-row:2;}
+.programming-page #programmingStudio .shieldio-editor-identity {flex:0 0 auto;min-height:24px;padding:2px 8px;max-width:100%;box-sizing:border-box;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#uploadPercent,#reconnectBoardBtn,#feedbackAfterError)[hidden] {display:none!important;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#softwareVersion,#codeStageLabel) {flex:0 0 auto;white-space:nowrap;overflow:visible;}
+.programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {flex:1 1 0;min-width:0;}
+@media (max-width:700px){.programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;}}

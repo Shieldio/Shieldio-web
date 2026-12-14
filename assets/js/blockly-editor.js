@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
       blockStyles: {
         // Blockly reapplies styles when dragging and changing themes: keep hats in the style.
         shieldio_start: blockStyle(palette.start, "cap"),
-        shieldio_forever: blockStyle(palette.control, "cap"),
+        shieldio_forever: blockStyle(palette.control),
         shieldio_hardware: blockStyle(palette.hardware),
         shieldio_pins: blockStyle(palette.pins),
         shieldio_serial: blockStyle(palette.serial),
@@ -118,6 +118,103 @@ document.addEventListener("DOMContentLoaded", () => {
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
+
+  // Blockly's auto-close flyout is not a delete target. Extend the native
+  // toolbox delete area over its visible palette; keep native deletion,
+  // sound, connection handling and grouped undo rather than disposing manually.
+  const deleteToolbox = workspace.getToolbox?.();
+  if (deleteToolbox?.getClientRect) {
+    const nativeRect = deleteToolbox.getClientRect.bind(deleteToolbox);
+    deleteToolbox.getClientRect = () => {
+      const rect = nativeRect();
+      const flyout = deleteToolbox.getFlyout?.();
+      if (rect && flyout?.isVisible?.() && Number.isFinite(flyout.getWidth())) {
+        rect.right += flyout.getWidth();
+      }
+      return rect;
+    };
+  }
+  const undoBtn = document.getElementById("undoBlocksBtn");
+  const redoBtn = document.getElementById("redoBlocksBtn");
+  function paintHistory() {
+    const en = document.documentElement.lang === "en";
+    if (undoBtn) {
+      undoBtn.disabled = !(workspace.getUndoStack?.().length);
+      undoBtn.setAttribute("aria-label",en ? "Undo" : "Zpět");
+      undoBtn.title = en ? "Undo (Ctrl/Cmd+Z)" : "Krok zpět (Ctrl/Cmd+Z)";
+    }
+    if (redoBtn) {
+      redoBtn.disabled = !(workspace.getRedoStack?.().length);
+      redoBtn.setAttribute("aria-label",en ? "Redo" : "Znovu");
+      redoBtn.title = en ? "Redo (Ctrl/Cmd+Shift+Z)" : "Obnovit krok (Ctrl/Cmd+Shift+Z)";
+    }
+  }
+  undoBtn?.addEventListener("click",()=>{workspace.undo(false);paintHistory();});
+  redoBtn?.addEventListener("click",()=>{workspace.undo(true);paintHistory();});
+  workspace.addChangeListener(paintHistory);
+  document.addEventListener("shieldio-lang-change",paintHistory);
+  paintHistory();
+
+  // Native Blockly copy/paste retains nested expressions and variable metadata.
+  // Right-click Copy takes the selected block and the attached following stack;
+  // right-click Paste places it at the workspace location, with native undo.
+  const menuRegistry=Blockly.ContextMenuRegistry?.registry;
+  const scopeType=Blockly.ContextMenuRegistry?.ScopeType;
+  const clipboard=Blockly.clipboard;
+  if(menuRegistry && scopeType && clipboard?.paste) {
+    const copyable=scope=>scope.block?.workspace===workspace && !scope.block.isInFlyout && !scope.block.isShadow();
+    function copyBlock(block, includeNext) {
+      const data=block.toCopyData(includeNext);
+      if(!data)return;
+      // Use explicit serialization to preserve all nested input values and
+      // distinguish one block from its subsequent statement chain.
+      data.blockState=Blockly.serialization.blocks.save(block,{
+        addCoordinates:true,addInputBlocks:true,addNextBlocks:includeNext,saveIds:false
+      });
+      if(!data.blockState)return;
+      if(!includeNext)delete data.blockState.next;
+      clipboard.setLastCopiedData(data);
+      clipboard.setLastCopiedWorkspace(workspace);
+      clipboard.setLastCopiedLocation(block.getRelativeToSurfaceXY());
+    }
+    // A single block includes its nested inputs, but not unrelated following
+    // statements. The separate stack action also copies subsequent statements.
+    menuRegistry.register({
+      id:"shieldioCopyBlock",scopeType:scopeType.BLOCK,weight:0.9,
+      displayText:()=>document.documentElement.lang==="en"?"Copy block":"Kopírovat blok",
+      preconditionFn:scope=>copyable(scope)?"enabled":"hidden",
+      callback:scope=>copyBlock(scope.block,false)
+    });
+    menuRegistry.register({
+      id:"shieldioCopyStack",scopeType:scopeType.BLOCK,weight:1.1,
+      displayText:()=>document.documentElement.lang==="en"?"Copy blocks":"Kopírovat bloky",
+      preconditionFn:scope=>copyable(scope)&&scope.block.getNextBlock()?"enabled":"hidden",
+      callback:scope=>copyBlock(scope.block,true)
+    });
+    for(const [id,type] of [["shieldioPasteWorkspace",scopeType.WORKSPACE],["shieldioPasteBlock",scopeType.BLOCK]]){
+      menuRegistry.register({
+        id,scopeType:type,weight:1.2,
+        displayText:()=>document.documentElement.lang==="en"?"Paste blocks":"Vložit bloky",
+        preconditionFn:scope=>(scope.block?.workspace||scope.workspace)!==workspace?"hidden":clipboard.getLastCopiedData()?"enabled":"disabled",
+        callback:(scope,openEvent,selectEvent,location)=>{
+          const data=clipboard.getLastCopiedData();
+          if(!data)return;
+          const point=location&&Blockly.utils.svgMath?.screenToWsCoordinates
+            ?Blockly.utils.svgMath.screenToWsCoordinates(workspace,location):undefined;
+          if(data.blockState){
+            const state=structuredClone(data.blockState);
+            if(point){state.x=point.x;state.y=point.y;}
+            else {state.x=(Number(state.x)||0)+32;state.y=(Number(state.y)||0)+32;}
+            if(!workspace.isCapacityAvailable(data.typeCounts||{}))return;
+            const oldGroup=Blockly.Events.getGroup();
+            Blockly.Events.setGroup(oldGroup||true);
+            try {Blockly.serialization.blocks.append(state,workspace,{recordUndo:true});}
+            finally {Blockly.Events.setGroup(oldGroup||false);}
+          }else clipboard.paste(structuredClone(data),workspace,point);
+        }
+      });
+    }
+  }
 
   // Native Blockly handles wheel panning and Ctrl/Cmd+wheel zoom on its SVG.
   // Catch wheel events on surrounding editor surfaces too, so the browser
@@ -280,10 +377,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // A dropdown in the palette is an editor, not a request to create a block.
   // Blockly normally disables field interaction in an auto-closing category flyout.
   const clickableInFlyout = Blockly.Field.prototype.isClickableInFlyout;
-  Blockly.FieldDropdown.prototype.isClickableInFlyout = function(autoClosingFlyout) {
-    if (this.getSourceBlock()?.workspace === workspace.getFlyout?.()?.getWorkspace()) return true;
-    return clickableInFlyout.call(this, autoClosingFlyout);
-  };
+  for (const FieldType of [Blockly.FieldDropdown, Blockly.FieldTextInput, Blockly.FieldNumber]) {
+    if (!FieldType?.prototype) continue;
+    const nativeClickable = FieldType.prototype.isClickableInFlyout || clickableInFlyout;
+    FieldType.prototype.isClickableInFlyout = function(autoClosingFlyout) {
+      if (this.getSourceBlock()?.workspace === workspace.getFlyout?.()?.getWorkspace()) return true;
+      return nativeClickable.call(this, autoClosingFlyout);
+    };
+  }
 
   // A click adds a block to a free, visible position. Dragging still follows the
   // native pointer path. The source palette can have a different scale.
@@ -370,6 +471,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   function upgradeDisplayBlocks(state) {
     if (!state || typeof state !== "object") return state;
+    // Pre-rc.9 projects used a C-shaped startup block. Preserve its entire
+    // statement chain and IDs by moving the serialized connection below the hat.
+    if (state.type === "shieldio_setup" && state.inputs?.SETUP) {
+      const legacy=state.inputs.SETUP;
+      if(legacy.block){
+        if(state.next?.block)throw Error("Conflicting startup connections");
+        state.next={block:legacy.block};
+      }
+      delete state.inputs.SETUP;
+      if(!Object.keys(state.inputs).length)delete state.inputs;
+    }
     if (state.type === "shieldio_oled_text" || state.type === "shieldio_oled_text_at") {
       const text = typeof state.fields?.TEXT === "string" ? state.fields.TEXT : "Ahoj!";
       state.type = state.type === "shieldio_oled_text" ? "shieldio_oled_print" : "shieldio_oled_value_at";
@@ -407,7 +519,7 @@ document.addEventListener("DOMContentLoaded", () => {
       let next = {type:"shieldio_oled_print",inputs:{TEXT:{block:mean}}};
       for (const item of items.reverse()) next = {...item,next:{block:next}};
       const init = presetBlock(ws, {type:"shieldio_array_define",fields:{...fields,LENGTH:3},next:{block:next}});
-      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      setupBlock.nextConnection.connect(init.previousConnection);
     },
     kostka(ws, loop) {
       const en = document.documentElement.lang === "en";
@@ -416,7 +528,7 @@ document.addEventListener("DOMContentLoaded", () => {
         RETURN:{block:{type:"math_random_int",inputs:{FROM:{shadow:presetNumber(1)},TO:{shadow:presetNumber(6)}}}},
       }});
       const prompt = presetBlock(ws, {type:"shieldio_oled_text",fields:{TEXT:en ? "B1: Roll the die" : "B1: Hod kostkou"}});
-      setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+      setupBlock.nextConnection.connect(prompt.previousConnection);
       const isPressed = {type:"shieldio_button",fields:{BTN:"BUTTON1"}};
       const showRoll = {type:"shieldio_oled_print",inputs:{TEXT:{block:{type:"procedures_callreturn",extraState:{name}}}}};
       const waitForRelease = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{
@@ -445,7 +557,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const withDisplay = new URLSearchParams(location.search).get("lesson") !== "first";
       if (withDisplay) {
         const prompt = presetBlock(ws, show("B1: SOS"));
-        setupBlock.getInput("SETUP").connection.connect(prompt.previousConnection);
+        setupBlock.nextConnection.connect(prompt.previousConnection);
       }
       const release = {type:"controls_whileUntil",fields:{MODE:"WHILE"},inputs:{BOOL:{block:isPressed},DO:{block:wait(0.02)}}};
       const transmission = presetBlock(ws, {type:"shieldio_if",inputs:{
@@ -458,7 +570,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const text = value => ({type:"shieldio_oled_text",fields:{TEXT:value}});
       const button = id => ({type:"shieldio_button",fields:{BTN:id}});
       const question = presetBlock(ws, text("A nebo B?"));
-      setupBlock.getInput("SETUP").connection.connect(question.previousConnection);
+      setupBlock.nextConnection.connect(question.previousConnection);
       const choices = presetBlock(ws, {type:"shieldio_if_elseif_else",inputs:{
         IF0:{block:button("BUTTON1")}, DO0:{block:text("Volba A")},
         IF1:{block:button("BUTTON2")}, DO1:{block:text("Volba B")}
@@ -497,7 +609,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     zavora(ws, loop) {
       const init = presetBlock(ws, {type:"shieldio_servo", inputs:{ANGLE:{shadow:presetNumber(0)}}});
-      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      setupBlock.nextConnection.connect(init.previousConnection);
       const decision = presetBlock(ws, {type:"shieldio_if", inputs:{
         IF0:{block:{type:"shieldio_distance_valid"}},
         DO0:{block:{type:"shieldio_if_else", inputs:{
@@ -525,7 +637,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const init = presetBlock(ws, {...saveStart(presetNumber(-1)), next: {block: {
         type: "shieldio_oled_text", fields: {TEXT: en ? "Move hand closer" : "Pribliz ruku"},
       }}});
-      setupBlock.getInput("SETUP").connection.connect(init.previousConnection);
+      setupBlock.nextConnection.connect(init.previousConnection);
       const decision = presetBlock(ws, {
         type: "shieldio_if_else", inputs: {
           IF0: {block: isNear},
@@ -715,10 +827,62 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
-    Blockly.Events.setGroup(true);
-    try { workspace.cleanUp(); }
-    finally { Blockly.Events.setGroup(false); }
-    fitWholeProgram();
+    // Layout only: never connect, disconnect, recreate or resize individual
+    // blocks. Preserve the order used by the scheduler and every connection.
+    if(workspace.isDragging?.())return;
+    workspace.getToolbox?.()?.clearSelection?.();
+    Blockly.svgResize(workspace);
+    const roots=workspace.getTopBlocks(true);
+    if(!roots.length)return;
+    const graph=()=>JSON.stringify(workspace.getAllBlocks(false).map(b=>[
+      b.id,b.getParent()?.id||null,b.getNextBlock()?.id||null,
+      b.inputList.map(input=>[input.name,input.connection?.targetBlock()?.id||null])
+    ]).sort((a,b)=>a[0].localeCompare(b[0])));
+    const originalGraph=graph(), originalOrder=roots.map(b=>b.id).join("|");
+    const snapshot=Blockly.serialization.workspaces.save(workspace);
+    const view=workspace.getMetricsManager().getViewMetrics(true);
+    const gap=44,startX=view.left+gap,startY=view.top+gap;
+    const initial=roots.map(root=>({root,position:root.getRelativeToSurfaceXY(),bounds:root.getBoundingRectangle()}));
+    const width=Math.max(view.width-2*gap,...initial.map(({bounds})=>bounds.right-bounds.left));
+    let x=startX,y=startY,rowHeight=0;
+    const oldGroup=Blockly.Events.getGroup();
+    Blockly.Events.setGroup(oldGroup||true);
+    try {
+      for(const {root,bounds} of initial){
+        const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
+        if(![w,h,x,y].every(Number.isFinite))throw Error("Invalid layout geometry");
+        if(x>startX && x+w>startX+width){x=startX;y+=rowHeight+gap;rowHeight=0;}
+        if(root.getParent())throw Error("Root changed during layout");
+        const current=root.getBoundingRectangle();
+        root.moveBy(x-current.left,y-current.top,["cleanup"]);
+        x+=w+gap;rowHeight=Math.max(rowHeight,h);
+      }
+      // Coordinates influence getTopBlocks(true) and thus execution order.
+      // If a wide row changes it, use a single ordered column instead.
+      if(workspace.getTopBlocks(true).map(b=>b.id).join("|")!==originalOrder){
+        y=startY;
+        for(const {root} of initial){
+          const b=root.getBoundingRectangle();
+          root.moveBy(startX-b.left,y-b.top,["cleanup"]);
+          y+=b.bottom-b.top+gap;
+        }
+      }
+      if(graph()!==originalGraph||workspace.getTopBlocks(true).map(b=>b.id).join("|")!==originalOrder)throw Error("Cleanup must preserve the program");
+    } catch(error) {
+      // Restore only positions when possible; recover the full snapshot if
+      // an unexpected Blockly mutation actually changed connections.
+      if(graph()===originalGraph){
+        for(const {root,position} of initial){const p=root.getRelativeToSurfaceXY();root.moveBy(position.x-p.x,position.y-p.y,["cleanup"]);}
+      }else{
+        Blockly.Events.disable();
+        try {Blockly.serialization.workspaces.load(snapshot,workspace,{recordUndo:false});}
+        finally {Blockly.Events.enable();}
+        regenerate();autosave();
+      }
+      console.warn("Shieldio cleanup reverted",error);
+    } finally { Blockly.Events.setGroup(oldGroup||false); }
+    // Keep the user's existing zoom. "Celý program" is the explicit fit action.
+    Blockly.svgResize(workspace);
   });
   new ResizeObserver(() => {
     Blockly.svgResize(workspace);
@@ -771,7 +935,8 @@ document.addEventListener("DOMContentLoaded", () => {
       saved: L("Bloky uloženy v tomto prohlížeči", "Blocks saved in this browser"),
       error: L("Bloky se neuložily. Ulož soubor přes Soubor → Uložit bloky.", "Blocks not saved. Export a file using File → Save blocks."),
     };
-    saveStatusEl.textContent = labels[next] || "";
+    const message = labels[next] || "";
+    if(saveStatusEl.textContent!==message)saveStatusEl.textContent=message;
     saveStatusEl.classList.toggle("error", next === "error");
   }
   function warnIfUnsaved(event) {
@@ -808,7 +973,8 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {}
     dirty = true;
     window.addEventListener("beforeunload", warnIfUnsaved);
-    paintSaveStatus("pending");
+    // Suppress transient 200 ms flicker; only indicate a genuinely slow save.
+    if(saveStatus !== "saved" && saveStatus !== "error")paintSaveStatus("pending");
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => flushAutosave(), 200);
   }
@@ -1113,7 +1279,7 @@ void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value) {
     [["BUTTON1", 11], ["BUTTON2", 12]].forEach(([name, pin]) => {
       if (features.buttons.has(name)) {
         defines.push(`#define ${name} ${pin}`);
-        setup.push(`pinMode(${name}, INPUT); // externí pull-up na desce RED`);
+        setup.push(`pinMode(${name}, INPUT); // RED V4: externí pull-down, stisk = HIGH`);
       }
     });
 
@@ -1156,44 +1322,161 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
       .join("\n") + "\n";
   }
 
+  // Compile a branch into bounded steps. Every case yields to the next task.
+  // Local static storage is independent for each task; no heap or scheduler recursion.
+  function scheduledTask(root, index, gen) {
+    const states = [], locals = [];
+    let waits = false;
+    const reserve = () => { states.push(""); return states.length - 1; };
+    const state = code => { const id = reserve(); states[id] = code; return id; };
+    const jump = id => `shPC = ${id}; return;`;
+    const value = (block, name, fallback) => gen.valueToCode(block, name, gen.ORDER_NONE) || fallback;
+    const nextBlock = b => b.nextConnection?.targetBlock();
+    const enabled = b => b.isEnabled() && !b.getInheritedDisabled?.();
+    const error = b => new Error(L("Tento blok nelze bezpečně použít v souběžné větvi: ", "This block cannot safely run in a concurrent branch: ") + b.type);
+    const delayInit = expr => `float shMs = (float)(${expr}); shWaitDuration = !(shMs > 0) ? 0UL : shMs >= 2147483520.0f ? 2147483520UL : (unsigned long)shMs; shWaitStart = millis();`;
+    function wait(expr, end, before="", after="") {
+      waits = true;
+      const resume = state(`if ((unsigned long)(millis() - shWaitStart) < shWaitDuration) return; ${after} ${jump(end)}`);
+      return state(`${delayInit(expr)} ${before} ${jump(resume)}`);
+    }
+    function sequence(first, end, nested=false) {
+      const list = [];
+      for (let b = first; b; b = nextBlock(b)) if (enabled(b)) list.push(b);
+      let pc = end;
+      for (let i=list.length-1;i>=0;i--) pc=step(list[i],pc,nested);
+      return pc;
+    }
+    function forever(b, nested) {
+      if (nested || nextBlock(b)) throw new Error(L("Opakuj pořád musí být poslední příkaz startovací větve a nesmí být uvnitř dalšího cyklu či podmínky.", "Repeat forever must be the last statement of a startup branch, not inside another loop or condition."));
+      const restart = reserve();
+      const entry = sequence(b.getInputTargetBlock("LOOP"), restart, true);
+      states[restart] = jump(entry);
+      return restart;
+    }
+    function step(b, end, nested) {
+      const type = b.type;
+      if (type === "shieldio_loop") return forever(b,nested);
+      if (type === "shieldio_wait") return wait(value(b,"MS","0"),end);
+      if (type === "shieldio_wait_seconds") return wait(`(${value(b,"SECONDS","0")}) * 1000.0f`,end);
+      if (["controls_if","shieldio_if","shieldio_if_else","shieldio_if_elseif_else"].includes(type)) {
+        let other = sequence(b.getInputTargetBlock("ELSE"),end,true);
+        const conditions=[];
+        for (let i=0;b.getInput("IF"+i);i++) conditions.push(i);
+        for (const i of conditions.reverse()) {
+          const yes=sequence(b.getInputTargetBlock("DO"+i),end,true);
+          other=state(`shPC = (${value(b,"IF"+i,"false")}) ? ${yes} : ${other}; return;`);
+        }
+        return other;
+      }
+      if (type === "controls_repeat_ext") {
+        const counter="shCount"+locals.length, limit=counter+"Limit";
+        locals.push(`static float ${counter}, ${limit};`);
+        const check=reserve(), increment=state(`${counter} += 1.0f; ${jump(check)}`);
+        const body=sequence(b.getInputTargetBlock("DO"),increment,true);
+        states[check]=`shPC = (isfinite(${limit}) && ${counter} < ${limit} && ${counter}+1.0f != ${counter}) ? ${body} : ${end}; return;`;
+        return state(`${counter}=0; ${limit}=(float)(${value(b,"TIMES","0")}); ${jump(check)}`);
+      }
+      if (type === "controls_whileUntil") {
+        const check=reserve(), body=sequence(b.getInputTargetBlock("DO"),check,true);
+        let cond=value(b,"BOOL","false");
+        if(b.getFieldValue("MODE")==="UNTIL") cond=`!(${cond})`;
+        states[check]=`shPC = (${cond}) ? ${body} : ${end}; return;`;
+        return check;
+      }
+      if (type === "shieldio_for" || type === "shieldio_for_step") {
+        const variable=gen.variableName(b), name="shFor"+locals.length;
+        const to=name+"End", delta=name+"Delta";
+        locals.push(`static float ${to}, ${delta};`);
+        const check=reserve(), increment=state(`if (${variable}+${delta}==${variable}) { ${jump(end)} } ${variable}+=${delta}; ${jump(check)}`);
+        const body=sequence(b.getInputTargetBlock("DO"),increment,true);
+        states[check]=`shPC = (isfinite(${variable}) && isfinite(${to}) && isfinite(${delta}) && ${delta}!=0 && (${delta}>0 ? ${variable}<=${to} : ${variable}>=${to})) ? ${body} : ${end}; return;`;
+        return state(`float shFrom=(float)(${value(b,"FROM","0")}); ${to}=(float)(${value(b,"TO","4")}); ${delta}=fabsf((float)(${type==="shieldio_for_step"?value(b,"BY","1"):"1"})); if(shFrom>${to}) ${delta}=-${delta}; ${variable}=shFrom; ${jump(check)}`);
+      }
+      if (type === "shieldio_buzzer_note" || type === "arduino_pin_note") {
+        const pin="shNotePin"+locals.length; locals.push(`static uint8_t ${pin};`);
+        const midi=Number(b.getFieldValue("NOTE"));
+        const hz=Math.round(440*Math.pow(2,((Number.isFinite(midi)?midi:60)-69)/12));
+        return wait(`constrain((float)(${value(b,"BEATS","0.25")}),0.0f,120.0f)*500.0f`,end,`${pin}=(uint8_t)(${type==="shieldio_buzzer_note"?"BUZZER":value(b,"PIN","9")}); if(shWaitDuration) tone(${pin},${hz},shWaitDuration);`,`noTone(${pin});`);
+      }
+      if (type === "shieldio_buzzer_melody") {
+        const source=gen.blockToCode(b,true);
+        const notes=[...source.matchAll(/tone\(BUZZER, (\d+), (\d+)\);\s*delay\((\d+)\);/g)];
+        if(!notes.length) throw error(b);
+        let pc=state(`noTone(BUZZER); ${jump(end)}`);
+        for(const note of notes.reverse()) pc=wait(note[3],pc,`tone(BUZZER,${note[1]},${note[2]});`);
+        return pc;
+      }
+      if (type === "shieldio_servo_slow") {
+        waits=true;
+        const name="shServo"+locals.length, start=name+"Start", target=name+"Target";
+        locals.push(`static int ${start}, ${target};`);
+        const resume=state(`unsigned long elapsed=millis()-shWaitStart; if(elapsed>=shWaitDuration) { shieldioServo.write(${target}); ${jump(end)} } shieldioServo.write(${start}+(int)((${target}-${start})*((float)elapsed/shWaitDuration))); return;`);
+        return state(`${start}=shieldioServo.read(); ${target}=constrain((int)(${value(b,"ANGLE","90")}),0,180); ${delayInit(`constrain((float)(${value(b,"SECONDS","1")}),0.0f,3600.0f)*1000.0f`)} ${jump(resume)}`);
+      }
+      // Other statement blocks are finite primitives. Reject unknown control
+      // structures rather than silently running a blocking nested program.
+      if (b.inputList.some(input=>input.connection?.type===Blockly.NEXT_STATEMENT) || type==="procedures_ifreturn") throw error(b);
+      const code=gen.blockToCode(b,true);
+      if(typeof code!=="string") throw error(b);
+      return state(`${code}\n${jump(end)}`);
+    }
+    const terminal=state("return;");
+    const entry=root.type==="shieldio_loop" ? forever(root,false) : sequence(root.getNextBlock(),terminal);
+    const body=[`static uint16_t shPC = ${entry};`,...(waits?["static unsigned long shWaitStart, shWaitDuration;"]:[]),...locals,"switch (shPC) {",...states.map((code,i)=>`case ${i}: { ${code} }`), "default: return;","}"].join("\n");
+    return {signature:`void shieldioTask_${index}()`,body:body+"\n"};
+  }
+
   function regenerate() {
     const gen = window.SHIELDIO_ARDUINO_GENERATOR;
     let setupBody = "";
     let loopBody = "";
     try {
-      // Only a unique entry point can be executed. Keep duplicate roots editable
-      // so the learner can resolve the conflict without losing either stack.
-      const setups = workspace.getBlocksByType("shieldio_setup", false);
-      const loops = workspace.getBlocksByType("shieldio_loop", false);
-      for (const roots of [setups, loops]) for (const root of roots) root.setDeletable(roots.length > 1);
-      if (setups.length > 1 || loops.length > 1) {
-        throw new Error(L("Použij jen jeden blok Když deska nastartuje a jeden Opakuj pořád. Přesuň potřebné příkazy a nadbytečný hlavní blok smaž.", "Use just one When the board starts and one Repeat forever. Move any needed statements and delete the extra entry point."));
-      }
-      const setupRoot = setups[0];
-      const loopRoot = loops[0];
-      if (setupRoot) {
-        const setupStart = setupRoot.getInputTargetBlock("SETUP");
-        setupBody = setupStart ? gen.blockToCode(setupStart) : "";
-        if (Array.isArray(setupBody)) setupBody = setupBody[0];
-      }
-      if (loopRoot) {
-        const loopStart = loopRoot.getInputTargetBlock("LOOP");
-        loopBody = loopStart ? gen.blockToCode(loopStart) : "";
-        if (Array.isArray(loopBody)) loopBody = loopBody[0];
-      }
-      const blocks = gen.executableBlocks([setupRoot, loopRoot].filter(Boolean));
-      const arrays = gen.arrayDeclarations(blocks);
-      const functions = blocks.filter(gen.isProcedureDefinition).map(definition => ({
+      const roots = workspace.getTopBlocks(true).filter(b => ["shieldio_setup","shieldio_loop"].includes(b.type));
+      const setups = roots.filter(b => b.type === "shieldio_setup");
+      const loops = roots.filter(b => b.type === "shieldio_loop");
+      for (const root of roots) root.setDeletable(roots.length > 1);
+      const active = roots.filter(b=>b.isEnabled());
+      const executable = gen.executableBlocks(active);
+      const arrays = gen.arrayDeclarations(executable);
+      const functions = executable.filter(gen.isProcedureDefinition).map(definition => ({
         signature: gen.functionSignature(definition),
         body: gen.functionBody(definition),
       }));
-      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions, arrays,
-        gen.usedGlobalVariables(blocks));
+      const scheduled = setups.length!==1 || loops.length!==1 || executable.some(b=>b.type==="shieldio_loop" && b.getParent());
+      const features = detectFeatures(executable);
+      if (scheduled) {
+        // Functions currently execute synchronously. Do not silently admit
+        // waiting, recursion or unbounded loops in their bodies.
+        const unsupported = new Set(["shieldio_loop","shieldio_wait","shieldio_wait_seconds","shieldio_servo_slow","shieldio_buzzer_melody","shieldio_buzzer_note","arduino_pin_note","controls_repeat_ext","controls_whileUntil","shieldio_for","shieldio_for_step","procedures_callnoreturn","procedures_callreturn"]);
+        for (const definition of executable.filter(gen.isProcedureDefinition)) {
+          if (definition.getDescendants(false).some(b=>unsupported.has(b.type))) throw new Error(L("V souběžném programu vlastní funkce zatím nesmí obsahovat čekání, cyklus ani volání jiné funkce.","In concurrent programs, custom functions cannot yet contain waits, loops or other function calls."));
+        }
+        const tasks = active.map((root,i)=>scheduledTask(root,i,gen));
+        functions.push(...tasks);
+        loopBody = tasks.map((_,i)=>"shieldioTask_"+i+"();").join("\n");
+        features.servoSlow = false;
+      } else {
+        const setupStart = setups[0].getNextBlock();
+        const loopStart = loops[0].getInputTargetBlock("LOOP");
+        setupBody = setupStart ? gen.blockToCode(setupStart) : "";
+        loopBody = loopStart ? gen.blockToCode(loopStart) : "";
+        if (Array.isArray(setupBody)) setupBody = setupBody[0];
+        if (Array.isArray(loopBody)) loopBody = loopBody[0];
+      }
+      codeEl.textContent = assembleSketch(setupBody, loopBody, features, functions, arrays,
+        gen.usedGlobalVariables(executable));
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) {
-        const loose = workspace.getTopBlocks(false).some(b => b !== setupRoot && b !== loopRoot && !gen.isProcedureDefinition(b) && !b.isShadow());
+        const looseBlocks = workspace.getTopBlocks(false).filter(b=>!roots.includes(b) && !gen.isProcedureDefinition(b) && !b.isShadow());
+        for(const top of workspace.getTopBlocks(false)) {
+          const disconnected=looseBlocks.includes(top);
+          for(const b of top.getDescendants(false)) b.getSvgRoot?.()?.classList.toggle("shieldio-disconnected-block",disconnected);
+        }
+        const loose = looseBlocks.length>0;
         statusEl.textContent = loose ? L("Nepřipojené bloky se nevykonají. Připoj je k hlavnímu programu, pokud je chceš použít.", "Disconnected blocks will not run. Connect them to the main program if you want to use them.") : "";
+        statusEl.title = statusEl.textContent;
         statusEl.classList.remove("error");
       }
     } catch (err) {
@@ -1252,6 +1535,17 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
   regenerate();
   // Ignore queued initialization events: never overwrite a recovered/shared draft with a starter.
   lastObserved = JSON.stringify(projectState());
+
+  document.getElementById("copyBlocksBtn")?.addEventListener("click", async () => {
+    const button=document.getElementById("copyBlocksBtn"), status=document.getElementById("copyBlocksStatus");
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(projectState(),null,2));
+      if(status) status.textContent=L("Bloky zkopírovány.","Blocks copied.");
+      button.title=L("Bloky zkopírovány jako JSON.","Blocks copied as JSON.");
+    } catch {
+      if(status) status.textContent=L("Kopírování se nezdařilo. Použij Soubor → Uložit bloky.","Copy failed. Use File → Save blocks.");
+    }
+  });
 
   document.getElementById("copyCodeBtn")?.addEventListener("click", () => {
     navigator.clipboard.writeText(codeEl.textContent).then(() => {

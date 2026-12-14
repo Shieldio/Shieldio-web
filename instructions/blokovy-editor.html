@@ -7,7 +7,7 @@
 
 <title>Arduino editor v prohlížeči: pracovní plocha | Shieldio</title>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.4">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.5">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -69,7 +69,7 @@
   </div>
 </div>
 
-<section class="programming-studio" id="programmingStudio" data-tools="closed">
+<section class="programming-studio" id="programmingStudio" data-tools="closed" data-busy="false">
   <div class="wrap blockly-editor-wrap">
     <div class="creative-dock" id="creativeDock">
     <div class="programming-workspace">
@@ -131,6 +131,16 @@
           <details id="projectFiles" class="programming-files">
             <summary id="editorSettingsLabel">Nastavení</summary>
             <div class="programming-file-actions programming-popover">
+                    <div class="programming-block-filter">
+        <label hidden for="blockProfileSelect" data-i18n="programming.blockProfile">Bloky pro</label>
+        <select hidden id="blockProfileSelect">
+          <option value="red" data-i18n="programming.redProfile">Moduly Shieldio RED</option>
+          <option value="universal" data-i18n="programming.universalProfile">Univerzální Arduino</option>
+        </select>
+        <div id="moduleField" hidden><select id="moduleSelect" hidden aria-label="Moduly RED"><option value="red">Shieldio RED</option></select></div>
+        
+        <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Rozšířená sada bloků</span></label>
+      </div>
               <button type="button" id="reloadEditorBtn" class="blockly-toggle-code" data-i18n="programming.reloadEditor">Obnovit editor</button>
           <details class="programming-analytics-settings">
             <summary id="analyticsSettings"><span data-i18n="analytics.settings">Statistiky editoru</span><span id="analyticsIndicator" class="programming-analytics-indicator"></span></summary>
@@ -154,6 +164,14 @@
             </div>
           </details>
         </div>
+        <div class="shieldio-editor-tools shieldio-global-tools">      <div class="programming-aux-actions" aria-label="Nástroje" data-i18n-aria-label="programming.tools">
+        <button type="button" id="openSerialMonitor" title="Sériový monitor" aria-controls="serialMonitorPanel" aria-expanded="false" class="programming-aux-button" data-i18n="programming.serialMonitor">Sériový monitor</button>
+        <button type="button" id="openSerialPlotter" title="Sériový plotter" aria-controls="serialPlotterPanel" aria-expanded="false" class="programming-aux-button programming-expert" data-i18n="programming.serialPlotter">Sériový plotter</button>
+        <button type="button" id="openCompilerDetails" aria-controls="compilerDetails" aria-expanded="false" class="programming-aux-button" data-i18n="programming.details">Technické podrobnosti</button>
+      </div>
+              <button type="button" id="focusEditorBtn" hidden class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.focus">Zvětšit editor</button>
+              <button type="button" id="nativeFullscreenBtn" class="blockly-toggle-code" aria-pressed="false" aria-describedby="nativeFullscreenHint">Celá obrazovka</button><span id="nativeFullscreenHint" class="visually-hidden" role="status"></span>
+        </div>
       </div>
       <div class="programming-toolbar">
         <div class="shieldio-project-tools">
@@ -163,22 +181,25 @@
           </div>
 
           <div class="creative-editor-actions" id="creativeEditorActions"></div>
-          <button type="button" class="blockly-toggle-code shieldio-share-trigger" id="shareProjectBtn">Sdílet</button>
+          <button type="button" class="blockly-toggle-code shieldio-share-trigger" id="shareProjectBtn" title="Sdílet">Sdílet</button>
       <div class="programming-tabs" role="tablist" aria-label="Způsob programování" data-i18n-aria-label="programming.modes">
         <button type="button" role="tab" id="blocksTab" aria-selected="true" aria-controls="blocksPanel" data-i18n="programming.blocks">Bloky</button>
         <button type="button" role="tab" class="programming-expert" id="codeTab" aria-selected="false" aria-controls="arduinoCodePanel" tabindex="-1">Arduino C++</button>
       </div>
 
         </div>
-        <div class="shieldio-editor-tools">      <div class="programming-aux-actions" aria-label="Nástroje" data-i18n-aria-label="programming.tools">
-        <button type="button" id="openSerialMonitor" aria-controls="serialMonitorPanel" aria-expanded="false" class="programming-aux-button" data-i18n="programming.serialMonitor">Sériový monitor</button>
-        <button type="button" id="openSerialPlotter" aria-controls="serialPlotterPanel" aria-expanded="false" class="programming-aux-button programming-expert" data-i18n="programming.serialPlotter">Sériový plotter</button>
-        <button type="button" id="openCompilerDetails" aria-controls="compilerDetails" aria-expanded="false" class="programming-aux-button" data-i18n="programming.details">Technické podrobnosti</button>
+        <div class="programming-block-actions" id="workspaceCommandActions">
+      <div class="blockly-workspace-actions">
+        <button type="button" id="undoBlocksBtn" class="blockly-toggle-code" aria-label="Zpět" title="Krok zpět (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button>
+        <button type="button" id="redoBlocksBtn" class="blockly-toggle-code" aria-label="Znovu" title="Obnovit krok (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h2"/></svg></button>
+        <button type="button" id="copyBlocksBtn" class="blockly-toggle-code" aria-label="Kopírovat bloky" title="Kopírovat všechny bloky jako JSON"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><span id="copyBlocksStatus" class="visually-hidden" role="status" aria-live="polite"></span>
+        <button type="button" id="cleanupBlocksBtn" title="Uklidit" class="blockly-toggle-code" data-i18n="programming.cleanup">Uklidit</button>
+        <button type="button" id="fitBlocksBtn" title="Celý program" class="blockly-toggle-code" data-i18n="programming.fitBlocks">Celý program</button>
+        <button type="button" id="toggleCodeBtn" title="Zobrazit kód" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
       </div>
-              <button type="button" id="focusEditorBtn" class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.focus">Zvětšit editor</button>
-        </div>
+    </div>
         <div class="programming-run">
-          <button type="button" id="compileBtn" class="btn btn-ghost programming-expert" data-i18n="programming.compile">Zkontrolovat program</button>
+          <button type="button" id="compileBtn" title="Zkontrolovat program" class="btn btn-ghost programming-expert" data-i18n="programming.compile">Zkontrolovat program</button>
           <button type="button" id="uploadBtn" class="btn btn-primary" data-i18n="programming.upload" aria-describedby="usbCompatibility uploadStatus">Spustit na desce</button>
           <button type="button" id="cancelBuildBtn" class="btn btn-ghost" hidden data-i18n="programming.cancel">Zrušit</button>
         </div>
@@ -192,23 +213,6 @@
       </details>
     </div>
     <div id="blocksPanel" role="tabpanel" aria-labelledby="blocksTab">
-    <div class="programming-block-actions">
-      <div class="programming-block-filter">
-        <label hidden for="blockProfileSelect" data-i18n="programming.blockProfile">Bloky pro</label>
-        <select hidden id="blockProfileSelect">
-          <option value="red" data-i18n="programming.redProfile">Moduly Shieldio RED</option>
-          <option value="universal" data-i18n="programming.universalProfile">Univerzální Arduino</option>
-        </select>
-        <div id="moduleField" hidden><select id="moduleSelect" hidden aria-label="Moduly RED"><option value="red">Shieldio RED</option></select></div>
-        
-        <label class="programming-advanced programming-expert"><input type="checkbox" id="advancedBlocksToggle"><span data-i18n="programming.advancedBlocks">Rozšířená sada bloků</span></label>
-      </div>
-      <div class="blockly-workspace-actions">
-        <button type="button" id="cleanupBlocksBtn" class="blockly-toggle-code" data-i18n="programming.cleanup">Uklidit</button>
-        <button type="button" id="fitBlocksBtn" class="blockly-toggle-code" data-i18n="programming.fitBlocks">Celý program</button>
-        <button type="button" id="toggleCodeBtn" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
-      </div>
-    </div>
     <div class="blockly-editor-grid" id="blocklyGrid">
       <div id="blocklyDiv"></div>
       <div class="blockly-splitter" id="blocklySplitter" role="separator" aria-orientation="vertical" aria-label="Změnit poměr bloků a kódu" aria-valuemin="30" aria-valuemax="75" aria-valuenow="58" tabindex="0"></div>
@@ -220,7 +224,7 @@
         <pre class="guide-code-block" id="generatedCode" style="flex:1; overflow:auto; margin:0;"></pre>
       </div>
     </div>
-    <div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div>
+    
     </div>
     <div id="arduinoCodePanel" role="tabpanel" aria-labelledby="codeTab" hidden>
       <div class="programming-code-tools">
@@ -249,14 +253,8 @@
     </div>
     <div class="programming-status">
       <ol class="programming-stages" aria-label="Průběh programu" data-i18n-aria-label="programming.stages"><li id="stageCompile" data-i18n="programming.stageCompile">1. Kompilace</li><li id="stageWrite" data-i18n="programming.stageWrite">2. Nahrání</li><li id="stageVerify" data-i18n="programming.stageVerify">3. Ověření</li></ol>
-      <div class="programming-status-line">
-        <p id="uploadStatus" role="status" aria-live="polite" aria-atomic="true">Načítám programovací prostředí…</p>
-        <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
-        <button type="button" id="reconnectBoardBtn" class="programming-status-action programming-reconnect" hidden>Připojit znovu</button>
-        <button type="button" id="feedbackAfterError" class="programming-status-action programming-report" hidden data-i18n="analytics.related">Nahlásit tuto chybu</button>
-      </div>
       <p id="projectNext" class="programming-next" hidden></p>
-      <progress id="uploadProgress" max="100" value="0" aria-label="Průběh nahrávání" data-i18n-aria-label="programming.progress"></progress>
+      <progress id="uploadProgress" hidden max="100" value="0" aria-label="Průběh nahrávání" data-i18n-aria-label="programming.progress"></progress>
       <div id="memoryUsage" class="programming-memory" hidden>
         <div class="programming-memory-item"><div class="programming-memory-heading"><span>Flash</span><strong id="flashPercent"></strong></div><meter id="flashUsage" min="0" max="30720" value="0" aria-label="Flash"></meter><span id="flashBytes" class="programming-memory-bytes"></span></div>
         <div class="programming-memory-item"><div class="programming-memory-heading"><span id="ramLabel">RAM / statická</span><strong id="ramPercent"></strong></div><meter id="ramUsage" min="0" max="2048" value="0" aria-label="RAM / statická"></meter><span id="ramBytes" class="programming-memory-bytes"></span></div>
@@ -273,7 +271,12 @@
         <pre id="compilerLog"></pre>
       </details>
     </div>
-    <div class="shieldio-editor-identity"><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Software 1.0.5-rc.1</span></div>
+    <div class="shieldio-editor-identity"><div class="programming-status-line">
+        <p id="uploadStatus" role="status" aria-live="polite" aria-atomic="true">Načítám programovací prostředí…</p>
+        <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
+        <button type="button" id="reconnectBoardBtn" class="programming-status-action programming-reconnect" hidden>Připojit znovu</button>
+        <button type="button" id="feedbackAfterError" class="programming-status-action programming-report" hidden data-i18n="analytics.related">Nahlásit tuto chybu</button>
+      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Software 1.0.5</span></div>
     <details class="programming-serial programming-aux-window" id="serialMonitorPanel" name="shieldio-serial">
       <summary data-i18n="programming.serialMonitor">Sériový monitor</summary>
       <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
@@ -498,17 +501,17 @@
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261212-share1"></script>
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
-<script src="../assets/js/shieldio-blocks.js?v=1.0.5-rc1"></script>
-<script src="../assets/js/block-project-validation.js?v=1.0.5-rc1"></script>
-<script src="../assets/js/blockly-editor.js?v=1.0.5-rc1"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.5-rc1"></script>
-<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.5-rc1"></script>
-<script type="module" src="../assets/js/project-sharing.mjs?v=20261212-share-layout2"></script>
+<script src="../assets/js/shieldio-blocks.js?v=1.0.5"></script>
+<script src="../assets/js/block-project-validation.js?v=1.0.5"></script>
+<script src="../assets/js/blockly-editor.js?v=1.0.5"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.5"></script>
+<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.5"></script>
+<script type="module" src="../assets/js/project-sharing.mjs?v=1.0.5"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
 <script src="../assets/js/theme.js?v=20261212-preferences2"></script>
 <script src="../assets/js/search.js?v=20261104-interactions1"></script>
-<script src="../assets/js/site-chrome.js?v=20261103-learner1"></script>
+<!-- The editor is a workspace, not a scrolling article. -->
 <script src="../assets/js/lang.js?v=20261212-preferences2"></script>
 </body>
 </html>

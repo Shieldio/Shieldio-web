@@ -1,3 +1,4 @@
+import { withRedOledOff } from "../assets/js/red-oled-transition.mjs";
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -32,6 +33,7 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
     programs.shieldioMorse = await fs.readFile(new URL('../assets/code/shieldio_morse/shieldio_morse.ino', import.meta.url), 'utf8');
     if (process.env.BLOCKLY_FIXTURES) Object.assign(programs,Object.fromEntries(Object.entries(JSON.parse(await fs.readFile(process.env.BLOCKLY_FIXTURES,'utf8'))).map(([name,source])=>['blocks_'+name,source])));
     const display = JSON.parse(await fs.readFile(new URL('../assets/arduino/ShieldioDisplay.json',import.meta.url),'utf8'));
+    programs.redOledTransition = withRedOledOff("void setup() {}\nvoid loop() {}");
     for (const [name, sketch] of Object.entries(programs)) {
       const result = await buildFirmware({ source:'#include <Arduino.h>\n'+sketch, sensors: sketch.includes('Adafruit_SSD1306.h') ? [SENSOR.OLED] : [], libraries:sketch.includes('ShieldioDisplay.h')?[display]:[] });
       assert.ok(result.fitsTarget && result.hex.endsWith(':00000001FF\r\n'),name);

@@ -69,6 +69,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: cloudflare-shieldio-web
   cancel-in-progress: false
