@@ -7390,5 +7390,34 @@
   "teacher.parts.all": {
     "cs": "Všechny modely Shieldio na Printables",
     "en": "All Shieldio models on Printables"
+  },
+
+  "home.hero.v101.eyebrow": {
+    "cs": "Shieldio RED",
+    "en": "Shieldio RED"
+  },
+  "home.hero.v101.title": {
+    "cs": "Naprogramuj. Vyzkoušej. Tvoř.",
+    "en": "Code. Try. Create."
+  },
+  "home.hero.v101.lead": {
+    "cs": "Propoj blokové programování se skutečnou elektronikou. Vytvoř automatickou závoru, parkovacího asistenta nebo vlastní projekt.",
+    "en": "Connect block coding with real electronics. Build an automatic barrier, a parking assistant or your own project."
+  },
+  "home.hero.v101.description": {
+    "cs": "Výuková deska s modulem kompatibilním s Arduino Nano, ultrazvukem, servem a OLED displejem. Pro školy, kroužky i domácí projekty.",
+    "en": "A learning board with an Arduino Nano-compatible module, ultrasonic sensor, servo and OLED display. For schools, clubs and home projects."
+  },
+  "home.hero.v101.editor": {
+    "cs": "Otevřít editor",
+    "en": "Open editor"
+  },
+  "home.hero.v101.projects": {
+    "cs": "Prozkoumat projekty",
+    "en": "Explore projects"
+  },
+  "home.hero.v101.status": {
+    "cs": "RED V4 testujeme ve výuce a kroužcích. Zatím se neprodává.",
+    "en": "We are testing RED V4 in classrooms and clubs. Not on sale yet."
   }
 }
