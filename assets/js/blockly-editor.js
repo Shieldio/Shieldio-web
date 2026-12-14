@@ -1156,44 +1156,161 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
       .join("\n") + "\n";
   }
 
+  // Compile a branch into bounded steps. Every case yields to the next task.
+  // Local static storage is independent for each task; no heap or scheduler recursion.
+  function scheduledTask(root, index, gen) {
+    const states = [], locals = [];
+    let waits = false;
+    const reserve = () => { states.push(""); return states.length - 1; };
+    const state = code => { const id = reserve(); states[id] = code; return id; };
+    const jump = id => `shPC = ${id}; return;`;
+    const value = (block, name, fallback) => gen.valueToCode(block, name, gen.ORDER_NONE) || fallback;
+    const nextBlock = b => b.nextConnection?.targetBlock();
+    const enabled = b => b.isEnabled() && !b.getInheritedDisabled?.();
+    const error = b => new Error(L("Tento blok nelze bezpečně použít v souběžné větvi: ", "This block cannot safely run in a concurrent branch: ") + b.type);
+    const delayInit = expr => `float shMs = (float)(${expr}); shWaitDuration = !(shMs > 0) ? 0UL : shMs >= 2147483520.0f ? 2147483520UL : (unsigned long)shMs; shWaitStart = millis();`;
+    function wait(expr, end, before="", after="") {
+      waits = true;
+      const resume = state(`if ((unsigned long)(millis() - shWaitStart) < shWaitDuration) return; ${after} ${jump(end)}`);
+      return state(`${delayInit(expr)} ${before} ${jump(resume)}`);
+    }
+    function sequence(first, end, nested=false) {
+      const list = [];
+      for (let b = first; b; b = nextBlock(b)) if (enabled(b)) list.push(b);
+      let pc = end;
+      for (let i=list.length-1;i>=0;i--) pc=step(list[i],pc,nested);
+      return pc;
+    }
+    function forever(b, nested) {
+      if (nested || nextBlock(b)) throw new Error(L("Opakuj pořád musí být poslední příkaz startovací větve a nesmí být uvnitř dalšího cyklu či podmínky.", "Repeat forever must be the last statement of a startup branch, not inside another loop or condition."));
+      const restart = reserve();
+      const entry = sequence(b.getInputTargetBlock("LOOP"), restart, true);
+      states[restart] = jump(entry);
+      return restart;
+    }
+    function step(b, end, nested) {
+      const type = b.type;
+      if (type === "shieldio_loop") return forever(b,nested);
+      if (type === "shieldio_wait") return wait(value(b,"MS","0"),end);
+      if (type === "shieldio_wait_seconds") return wait(`(${value(b,"SECONDS","0")}) * 1000.0f`,end);
+      if (["controls_if","shieldio_if","shieldio_if_else","shieldio_if_elseif_else"].includes(type)) {
+        let other = sequence(b.getInputTargetBlock("ELSE"),end,true);
+        const conditions=[];
+        for (let i=0;b.getInput("IF"+i);i++) conditions.push(i);
+        for (const i of conditions.reverse()) {
+          const yes=sequence(b.getInputTargetBlock("DO"+i),end,true);
+          other=state(`shPC = (${value(b,"IF"+i,"false")}) ? ${yes} : ${other}; return;`);
+        }
+        return other;
+      }
+      if (type === "controls_repeat_ext") {
+        const counter="shCount"+locals.length, limit=counter+"Limit";
+        locals.push(`static float ${counter}, ${limit};`);
+        const check=reserve(), increment=state(`${counter} += 1.0f; ${jump(check)}`);
+        const body=sequence(b.getInputTargetBlock("DO"),increment,true);
+        states[check]=`shPC = (isfinite(${limit}) && ${counter} < ${limit} && ${counter}+1.0f != ${counter}) ? ${body} : ${end}; return;`;
+        return state(`${counter}=0; ${limit}=(float)(${value(b,"TIMES","0")}); ${jump(check)}`);
+      }
+      if (type === "controls_whileUntil") {
+        const check=reserve(), body=sequence(b.getInputTargetBlock("DO"),check,true);
+        let cond=value(b,"BOOL","false");
+        if(b.getFieldValue("MODE")==="UNTIL") cond=`!(${cond})`;
+        states[check]=`shPC = (${cond}) ? ${body} : ${end}; return;`;
+        return check;
+      }
+      if (type === "shieldio_for" || type === "shieldio_for_step") {
+        const variable=gen.variableName(b), name="shFor"+locals.length;
+        const to=name+"End", delta=name+"Delta";
+        locals.push(`static float ${to}, ${delta};`);
+        const check=reserve(), increment=state(`if (${variable}+${delta}==${variable}) { ${jump(end)} } ${variable}+=${delta}; ${jump(check)}`);
+        const body=sequence(b.getInputTargetBlock("DO"),increment,true);
+        states[check]=`shPC = (isfinite(${variable}) && isfinite(${to}) && isfinite(${delta}) && ${delta}!=0 && (${delta}>0 ? ${variable}<=${to} : ${variable}>=${to})) ? ${body} : ${end}; return;`;
+        return state(`float shFrom=(float)(${value(b,"FROM","0")}); ${to}=(float)(${value(b,"TO","4")}); ${delta}=fabsf((float)(${type==="shieldio_for_step"?value(b,"BY","1"):"1"})); if(shFrom>${to}) ${delta}=-${delta}; ${variable}=shFrom; ${jump(check)}`);
+      }
+      if (type === "shieldio_buzzer_note" || type === "arduino_pin_note") {
+        const pin="shNotePin"+locals.length; locals.push(`static uint8_t ${pin};`);
+        const midi=Number(b.getFieldValue("NOTE"));
+        const hz=Math.round(440*Math.pow(2,((Number.isFinite(midi)?midi:60)-69)/12));
+        return wait(`constrain((float)(${value(b,"BEATS","0.25")}),0.0f,120.0f)*500.0f`,end,`${pin}=(uint8_t)(${type==="shieldio_buzzer_note"?"BUZZER":value(b,"PIN","9")}); if(shWaitDuration) tone(${pin},${hz},shWaitDuration);`,`noTone(${pin});`);
+      }
+      if (type === "shieldio_buzzer_melody") {
+        const source=gen.blockToCode(b,true);
+        const notes=[...source.matchAll(/tone\(BUZZER, (\d+), (\d+)\);\s*delay\((\d+)\);/g)];
+        if(!notes.length) throw error(b);
+        let pc=state(`noTone(BUZZER); ${jump(end)}`);
+        for(const note of notes.reverse()) pc=wait(note[3],pc,`tone(BUZZER,${note[1]},${note[2]});`);
+        return pc;
+      }
+      if (type === "shieldio_servo_slow") {
+        waits=true;
+        const name="shServo"+locals.length, start=name+"Start", target=name+"Target";
+        locals.push(`static int ${start}, ${target};`);
+        const resume=state(`unsigned long elapsed=millis()-shWaitStart; if(elapsed>=shWaitDuration) { shieldioServo.write(${target}); ${jump(end)} } shieldioServo.write(${start}+(int)((${target}-${start})*((float)elapsed/shWaitDuration))); return;`);
+        return state(`${start}=shieldioServo.read(); ${target}=constrain((int)(${value(b,"ANGLE","90")}),0,180); ${delayInit(`constrain((float)(${value(b,"SECONDS","1")}),0.0f,3600.0f)*1000.0f`)} ${jump(resume)}`);
+      }
+      // Other statement blocks are finite primitives. Reject unknown control
+      // structures rather than silently running a blocking nested program.
+      if (b.inputList.some(input=>input.connection?.type===Blockly.NEXT_STATEMENT) || type==="procedures_ifreturn") throw error(b);
+      const code=gen.blockToCode(b,true);
+      if(typeof code!=="string") throw error(b);
+      return state(`${code}\n${jump(end)}`);
+    }
+    const terminal=state("return;");
+    const entry=root.type==="shieldio_loop" ? forever(root,false) : sequence(root.getInputTargetBlock("SETUP"),terminal);
+    const body=[`static uint16_t shPC = ${entry};`,...(waits?["static unsigned long shWaitStart, shWaitDuration;"]:[]),...locals,"switch (shPC) {",...states.map((code,i)=>`case ${i}: { ${code} }`), "default: return;","}"].join("\n");
+    return {signature:`void shieldioTask_${index}()`,body:body+"\n"};
+  }
+
   function regenerate() {
     const gen = window.SHIELDIO_ARDUINO_GENERATOR;
     let setupBody = "";
     let loopBody = "";
     try {
-      // Only a unique entry point can be executed. Keep duplicate roots editable
-      // so the learner can resolve the conflict without losing either stack.
-      const setups = workspace.getBlocksByType("shieldio_setup", false);
-      const loops = workspace.getBlocksByType("shieldio_loop", false);
-      for (const roots of [setups, loops]) for (const root of roots) root.setDeletable(roots.length > 1);
-      if (setups.length > 1 || loops.length > 1) {
-        throw new Error(L("Použij jen jeden blok Když deska nastartuje a jeden Opakuj pořád. Přesuň potřebné příkazy a nadbytečný hlavní blok smaž.", "Use just one When the board starts and one Repeat forever. Move any needed statements and delete the extra entry point."));
-      }
-      const setupRoot = setups[0];
-      const loopRoot = loops[0];
-      if (setupRoot) {
-        const setupStart = setupRoot.getInputTargetBlock("SETUP");
-        setupBody = setupStart ? gen.blockToCode(setupStart) : "";
-        if (Array.isArray(setupBody)) setupBody = setupBody[0];
-      }
-      if (loopRoot) {
-        const loopStart = loopRoot.getInputTargetBlock("LOOP");
-        loopBody = loopStart ? gen.blockToCode(loopStart) : "";
-        if (Array.isArray(loopBody)) loopBody = loopBody[0];
-      }
-      const blocks = gen.executableBlocks([setupRoot, loopRoot].filter(Boolean));
-      const arrays = gen.arrayDeclarations(blocks);
-      const functions = blocks.filter(gen.isProcedureDefinition).map(definition => ({
+      const roots = workspace.getTopBlocks(true).filter(b => ["shieldio_setup","shieldio_loop"].includes(b.type));
+      const setups = roots.filter(b => b.type === "shieldio_setup");
+      const loops = roots.filter(b => b.type === "shieldio_loop");
+      for (const root of roots) root.setDeletable(roots.length > 1);
+      const active = roots.filter(b=>b.isEnabled());
+      const executable = gen.executableBlocks(active);
+      const arrays = gen.arrayDeclarations(executable);
+      const functions = executable.filter(gen.isProcedureDefinition).map(definition => ({
         signature: gen.functionSignature(definition),
         body: gen.functionBody(definition),
       }));
-      codeEl.textContent = assembleSketch(setupBody, loopBody, detectFeatures(blocks), functions, arrays,
-        gen.usedGlobalVariables(blocks));
+      const scheduled = setups.length!==1 || loops.length!==1 || executable.some(b=>b.type==="shieldio_loop" && b.getParent());
+      const features = detectFeatures(executable);
+      if (scheduled) {
+        // Functions currently execute synchronously. Do not silently admit
+        // waiting, recursion or unbounded loops in their bodies.
+        const unsupported = new Set(["shieldio_loop","shieldio_wait","shieldio_wait_seconds","shieldio_servo_slow","shieldio_buzzer_melody","shieldio_buzzer_note","arduino_pin_note","controls_repeat_ext","controls_whileUntil","shieldio_for","shieldio_for_step","procedures_callnoreturn","procedures_callreturn"]);
+        for (const definition of executable.filter(gen.isProcedureDefinition)) {
+          if (definition.getDescendants(false).some(b=>unsupported.has(b.type))) throw new Error(L("V souběžném programu vlastní funkce zatím nesmí obsahovat čekání, cyklus ani volání jiné funkce.","In concurrent programs, custom functions cannot yet contain waits, loops or other function calls."));
+        }
+        const tasks = active.map((root,i)=>scheduledTask(root,i,gen));
+        functions.push(...tasks);
+        loopBody = tasks.map((_,i)=>"shieldioTask_"+i+"();").join("\n");
+        features.servoSlow = false;
+      } else {
+        const setupStart = setups[0].getInputTargetBlock("SETUP");
+        const loopStart = loops[0].getInputTargetBlock("LOOP");
+        setupBody = setupStart ? gen.blockToCode(setupStart) : "";
+        loopBody = loopStart ? gen.blockToCode(loopStart) : "";
+        if (Array.isArray(setupBody)) setupBody = setupBody[0];
+        if (Array.isArray(loopBody)) loopBody = loopBody[0];
+      }
+      codeEl.textContent = assembleSketch(setupBody, loopBody, features, functions, arrays,
+        gen.usedGlobalVariables(executable));
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) {
-        const loose = workspace.getTopBlocks(false).some(b => b !== setupRoot && b !== loopRoot && !gen.isProcedureDefinition(b) && !b.isShadow());
+        const looseBlocks = workspace.getTopBlocks(false).filter(b=>!roots.includes(b) && !gen.isProcedureDefinition(b) && !b.isShadow());
+        for(const top of workspace.getTopBlocks(false)) {
+          const disconnected=looseBlocks.includes(top);
+          for(const b of top.getDescendants(false)) b.getSvgRoot?.()?.classList.toggle("shieldio-disconnected-block",disconnected);
+        }
+        const loose = looseBlocks.length>0;
         statusEl.textContent = loose ? L("Nepřipojené bloky se nevykonají. Připoj je k hlavnímu programu, pokud je chceš použít.", "Disconnected blocks will not run. Connect them to the main program if you want to use them.") : "";
+        statusEl.title = statusEl.textContent;
         statusEl.classList.remove("error");
       }
     } catch (err) {

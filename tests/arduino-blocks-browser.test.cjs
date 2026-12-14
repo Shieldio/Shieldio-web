@@ -29,7 +29,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.goto(url);await page.waitForFunction(()=>window.SHIELDIO_EDITOR);
   assert.equal(await page.locator('#moduleHelp').count(),0);
   assert.equal(await page.locator('.blocklyToolboxCategory').filter({hasText:/^Vlastní bloky$/}).count(),0);
-  // A beginner can create an extra root, but it must never compile silently.
+  // Independent branches must generate separate scheduler tasks and survive reload.
    {
     const p = await browser.newPage();
     try {
@@ -40,11 +40,11 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
         const ws=Blockly.getMainWorkspace();
         return Blockly.serialization.blocks.append({type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}},ws).id;
       });
-      await p.waitForFunction(()=>!!window.SHIELDIO_EDITOR.getError());
-      assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getCode()),'');
+      await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_2();'));
+      assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null);
       assert.equal(await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).isDeletable(),duplicate),true);
       await p.waitForFunction(()=>document.querySelector('#blockAutosaveStatus').textContent.includes('uloženy') || document.querySelector('#blockAutosaveStatus').textContent.includes('saved'));
-      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getError());
+      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes('shieldioTask_2();'));
       assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),2);
       await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).dispose(false),duplicate);
       await p.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError());
@@ -122,7 +122,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
   // Open/close categories and resize without changing a single saved block coordinate.
   let previousFont=0;
-  for (const [width,height] of [[390,844],[768,1024],[1024,600],[1366,768],[1920,1080],[2560,1440]]) {
+  for (const [width,height] of [[390,844],[768,1024],[1024,600],[1024,768],[1366,768],[1920,1080],[2560,1440]]) {
    await page.setViewportSize({width,height});
    for (const mode of ['closed','open']) {
     if (await page.locator('#programmingStudio').getAttribute('data-tools') !== mode) await page.locator(mode === 'open' ? '#toggleToolsBtn' : '#basicModeBtn').click();
@@ -162,6 +162,16 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
    }
   }
   console.log('Layout: Basic/Advanced at 390, 768, 1024, 1366, 1920 and 2560 px; toolbox, adaptive labels and coordinates passed.');
+  // Focus mode is distinct from native fullscreen and preserves the workspace.
+  for(const [width,height] of [[1024,768],[1366,768],[1920,1080]]) {
+    await page.setViewportSize({width,height});
+    await page.locator('#focusEditorBtn').click();
+    assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('programming-focus')),true);
+    const layout=await page.evaluate(()=>({nav:document.querySelector('.topbar').getBoundingClientRect().height,workspace:document.querySelector('.programming-workspace').getBoundingClientRect().height,footer:document.querySelector('.shieldio-editor-identity').getBoundingClientRect().height}));
+    assert.equal(layout.nav,0); assert.ok(layout.workspace>=height-2); assert.ok(layout.footer<=30);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('body').evaluate(b=>b.classList.contains('programming-focus')),false);
+  }
   // Simulate the changing visibility of footer children without requiring USB.
   for (const width of [390,768,1366]) {
     await page.setViewportSize({width,height:900});

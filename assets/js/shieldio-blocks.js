@@ -48,8 +48,9 @@
     init: function () {
       this.appendDummyInput().appendField(document.documentElement.lang === "en" ? "↻ Repeat forever" : "↻ Opakuj pořád");
       this.appendStatementInput("LOOP").setCheck(null);
+      this.setPreviousStatement(true);
       this.setStyle("shieldio_forever");
-      this.setDeletable(false);
+      this.setDeletable(true);
       this.setTooltip(L("Opakuje se pořád dokola, dokud je deska zapnutá.", "Repeats as long as the board is powered on."));
     },
   };

@@ -132,6 +132,26 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   }
   const roots=()=>{workspace.clear();const setup=make('shieldio_setup'),loop=make('shieldio_loop');return {setup,loop};};
   const regenerate=()=>{workspace.fireChangeListener({isUiEvent:false});assert.equal(api.SHIELDIO_EDITOR.getError(),null);return api.SHIELDIO_EDITOR.getCode();};
+  {
+    const {setup,loop}=roots();
+    const second=make("shieldio_loop");
+    const a=make("shieldio_wait_seconds"),b=make("shieldio_wait_seconds");
+    loop.getInput("LOOP").connection.connect(a.previousConnection);
+    second.getInput("LOOP").connection.connect(b.previousConnection);
+    b.getInputTargetBlock("SECONDS").setFieldValue(1,"NUM");
+    const source=regenerate();
+    assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
+    assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
+    assert.match(source,/shieldioTask_2\(\);/);
+    assert.match(source,/millis\(\) - shWaitStart/);
+    assert.doesNotMatch(source,/\bdelay\(/);
+    second.dispose(false);
+    const nested=make("shieldio_loop");
+    setup.getInput("SETUP").connection.connect(nested.previousConnection);
+    nested.getInput("LOOP").connection.connect(make("shieldio_wait_seconds").previousConnection);
+    assert.match(regenerate(),/shieldioTask_1\(\);/);
+    workspace.clear();
+  }
   let servoSlowFixture;
   {
     const saved=Blockly.serialization.workspaces.save(workspace);

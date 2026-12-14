@@ -1,5 +1,11 @@
 # Shieldio Software
 
+## 1.0.5-rc.2 — kandidát souběžných větví a pracovní plochy (nevydáno)
+- Nezávislé startovací větve a cykly využívají kooperativní stavové automaty, jeden krok na větev v každém průchodu loop(). Původní jednoduchý projekt s jedním startem a jedním samostatným cyklem zachovává dosavadní generátor.
+- Podpora nativní celé obrazovky, kompaktního stavového řádku, zachování starých projektů a vizuálního odlišení nepřipojených bloků.
+- Omezení kandidáta: vlastní funkce ve souběžném režimu zatím nepodporují čekání, cykly ani další volání. Měření ultrazvuku může blokovat až 30 ms; OLED a sériové výstupy mají zatím synchronní ovladače. Nezávislá obsluha watchdogu, konflikty výstupů, fyzické testy a Edge nejsou ověřeny.
+- Vyžaduje CI a vizuální ověření před sloučením a vydáním.
+
 ## 1.0.5-rc.1 — stabilizační kandidát (nevydáno)
 - Duplicity hlavních bloků jsou označeny jako chyba generování a lze je odstranit; místní koncept zachovává i rozpracovanou neplatnou kombinaci.
 - Uklidit uspořádá skupiny bez mazání. Nepřipojené bloky jsou výslovně označeny jako nevykonávané.

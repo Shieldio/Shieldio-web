@@ -50,12 +50,12 @@
     }
 
     // Inspect block connections separately: unknown Blockly block types must
-    // never reach deserialization, and projects must have one setup/loop root.
+    // never reach deserialization; entry points may be independent or nested in startup.
     const topBlocks = workspace.blocks.blocks;
     if (!topBlocks.length || topBlocks.length > LIMITS.blocks) invalid("neplatný počet bloků.");
     const setups = topBlocks.filter(block => block?.type === "shieldio_setup");
     const loops = topBlocks.filter(block => block?.type === "shieldio_loop");
-    if (localDraft ? (!setups.length || !loops.length) : (setups.length !== 1 || loops.length !== 1)) invalid("je potřeba jeden blok Při spuštění a jeden Opakuj stále.");
+    if (!setups.length && !loops.length) invalid("je potřeba alespoň jeden startovací blok nebo Opakuj pořád.");
 
     let blockCount = 0;
     const remaining = [...topBlocks];

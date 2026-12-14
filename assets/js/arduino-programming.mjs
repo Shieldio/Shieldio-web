@@ -566,6 +566,13 @@ function paint() {
   $("uploadBtn").title = supported ? "" : t("unsupported");
   $("uploadBtn").setAttribute("aria-describedby",compatibility.hidden ? "uploadStatus" : "usbCompatibility uploadStatus");
   $("focusEditorBtn").textContent = t(expanded ? "unfocus" : "focus");
+  const fullscreen=Boolean(document.fullscreenElement);
+  $("focusEditorBtn").disabled=fullscreen;
+  $("nativeFullscreenBtn").textContent=en ? (fullscreen?"Exit fullscreen":"Fullscreen") : (fullscreen?"Ukončit celou obrazovku":"Celá obrazovka");
+  $("nativeFullscreenBtn").setAttribute("aria-pressed",String(fullscreen));
+  $("nativeFullscreenBtn").disabled=!fullscreen && (!document.fullscreenEnabled || typeof document.documentElement.requestFullscreen!=="function");
+  $("nativeFullscreenBtn").title=$("nativeFullscreenBtn").disabled ? (en?"Fullscreen is not supported in this browser":"Prohlížeč nepodporuje celou obrazovku") : "";
+  $("uploadStatus").title=$("uploadStatus").textContent;
   paintProject();
   renderCompilerErrors();
 }
@@ -1113,10 +1120,25 @@ $("libraryFolderInput").addEventListener("change", async event => {
   } catch(error) {$("libraryStatus").textContent=t(error.message)+(error.details ? " "+error.details : "");}
   finally {event.target.value="";setBusy(false);}
 });
-$("focusEditorBtn").addEventListener("click", () => {
-  expanded=!expanded;document.body.classList.toggle("programming-focus",expanded);
-  $("focusEditorBtn").setAttribute("aria-pressed",String(expanded));paint();window.SHIELDIO_EDITOR?.resize();
+function syncEditorView() {
+  const full=Boolean(document.fullscreenElement);
+  document.body.classList.toggle("programming-focus",expanded || full);
+  $("focusEditorBtn").setAttribute("aria-pressed",String(expanded));
+  paint();window.SHIELDIO_EDITOR?.resize();
+  window.requestAnimationFrame?.(()=>window.SHIELDIO_EDITOR?.resize());
+}
+$("focusEditorBtn").addEventListener("click", () => {expanded=!expanded;syncEditorView();});
+$("nativeFullscreenBtn").addEventListener("click", async () => {
+  $("nativeFullscreenHint").textContent="";
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    $("nativeFullscreenHint").textContent=document.documentElement.lang==="en" ? "Fullscreen is not available." : "Celou obrazovku nelze spustit.";
+  }
+  syncEditorView();
 });
+document.addEventListener("fullscreenchange",syncEditorView);
 window.addEventListener("keydown", event => {
   if(event.key==="Escape") {
     if (confirmDialog.open) return;
@@ -1124,6 +1146,7 @@ window.addEventListener("keydown", event => {
     if (visibleAux) { event.preventDefault(); closeAuxPanel(visibleAux, true); return; }
     const openMenu = menuIds.map(id => $(id)).find(menu => menu.open);
     if(openMenu) { openMenu.open = false; openMenu.querySelector?.("summary")?.focus(); return; }
+    if(document.fullscreenElement) return;
     if(expanded) $("focusEditorBtn").click();
   }
   if((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();run(event.shiftKey);}
