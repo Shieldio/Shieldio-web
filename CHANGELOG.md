@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## 1.0.5-rc.5 — mazání a ověření startovacích větví
+- Levá nabídka bloků rozšiřuje nativní zónu mazání; využívá nativní zvuk a historii Blockly.
+- Viditelné Zpět/Znovu, připojitelný Opakuj pořád bez eventové čepičky.
+- Přidán test dvou startovacích bloků s připojenými cykly a dvěma nezávislými LED, fixture pro AVR kompilaci a test fyzického tahu do nabídky. Nutno ověřit CI a skutečnou desku.
+
 ## 1.0.5-rc.4 — kandidát kontroly živého editoru
 - Opraven chybějící překlad tlačítka Zrušit v potvrzovacím dialogu.
 - Sjednoceny vzdálenost a čas do Snímání; platnost měření pouze Pro.

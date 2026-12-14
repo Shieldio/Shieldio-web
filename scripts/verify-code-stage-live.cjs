@@ -42,6 +42,30 @@ const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-
   assert.equal(await page.locator("#editorConfirmCancel").textContent(),"Zrušit");
   await page.locator("#editorConfirmAccept").click();
   await page.waitForFunction(()=>window.SHIELDIO_EDITOR&&!window.SHIELDIO_EDITOR.hasContent()&&!window.SHIELDIO_EDITOR.getError());
+  // Two real startup hats with attached forever blocks, independent timing.
+  await page.evaluate(()=>{
+    const ws=Blockly.getMainWorkspace();ws.clear();
+    const make=(color,seconds)=>({
+      type:"shieldio_setup",inputs:{SETUP:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{
+        type:"shieldio_led",fields:{COLOR:color,STATE:"HIGH"},next:{block:{
+          type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:{type:"math_number",fields:{NUM:seconds}}}},next:{block:{
+            type:"shieldio_led",fields:{COLOR:color,STATE:"LOW"},next:{block:{
+              type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:{type:"math_number",fields:{NUM:seconds}}}}
+            }}
+          }}
+        }}
+      }}}}}}
+    });
+    Blockly.serialization.blocks.append(make("LED_GREEN",0.5),ws);
+    Blockly.serialization.blocks.append(make("LED_RED",1),ws);
+  });
+  await page.waitForFunction(()=>{
+    const code=window.SHIELDIO_EDITOR.getCode();
+    return !window.SHIELDIO_EDITOR.getError() && code.includes("shieldioTask_0();") && code.includes("shieldioTask_1();") && code.includes("digitalWrite(LED_GREEN, HIGH)") && code.includes("digitalWrite(LED_RED, HIGH)") && !code.includes("delay(");
+  });
+  const source=await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode());
+  assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
+  assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
   assert.deepEqual(errors,[]);
   console.log("Live CodeStage verified: origin, build SHA, JS hashes, categories, scheduler, autosave/reload and new project",expected,sha);
  }finally{await browser.close();}

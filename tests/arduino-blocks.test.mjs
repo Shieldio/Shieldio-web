@@ -125,7 +125,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
       };
       for (let refresh=0;refresh<2;refresh++) {
         Blockly.BlockSvg.prototype.setStyle.call(rendered,style);
-        assert.equal(rendered.hat,"cap",type+" keeps its hat on style refresh");
+        if(type==="shieldio_setup") assert.equal(rendered.hat,"cap",type+" keeps its hat on style refresh"); else assert.notEqual(rendered.hat,"cap","connectable forever has no event hat");
       }
       if(type==='shieldio_setup') assert.equal(root.previousConnection,null); else assert.ok(root.previousConnection);
       assert.equal(root.nextConnection,null);
@@ -159,6 +159,27 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(regenerate(),/shieldioTask_1\(\);/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
+  let concurrentFixture;
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
+    workspace.clear();
+    const makeBranch=(color,seconds)=>{
+      const setup=make("shieldio_setup"),loop=make("shieldio_loop");
+      const on=make("shieldio_led"),off=make("shieldio_led"),wait1=make("shieldio_wait_seconds"),wait2=make("shieldio_wait_seconds");
+      on.setFieldValue(color,"COLOR");off.setFieldValue(color,"COLOR");on.setFieldValue("HIGH","STATE");off.setFieldValue("LOW","STATE");
+      wait1.getInputTargetBlock("SECONDS").setFieldValue(seconds,"NUM");wait2.getInputTargetBlock("SECONDS").setFieldValue(seconds,"NUM");
+      setup.getInput("SETUP").connection.connect(loop.previousConnection);loop.getInput("LOOP").connection.connect(on.previousConnection);
+      on.nextConnection.connect(wait1.previousConnection);wait1.nextConnection.connect(off.previousConnection);off.nextConnection.connect(wait2.previousConnection);
+    };
+    makeBranch("LED_GREEN",0.5);makeBranch("LED_RED",1);
+    concurrentFixture=regenerate();
+    assert.equal((concurrentFixture.match(/void setup\(\) \{/g)||[]).length,1);
+    assert.equal((concurrentFixture.match(/void loop\(\) \{/g)||[]).length,1);
+    assert.match(concurrentFixture,/shieldioTask_0\(\);/);assert.match(concurrentFixture,/shieldioTask_1\(\);/);
+    for(const led of ["LED_GREEN","LED_RED"])for(const state of ["HIGH","LOW"])assert.ok(concurrentFixture.includes("digitalWrite("+led+", "+state+")"));
+    assert.doesNotMatch(concurrentFixture,/\bdelay\(/);
+    workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
+  }
   let servoSlowFixture;
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
@@ -171,7 +192,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(code,/#include <Servo.h>/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
-  const fixtures={servoSlow:servoSlowFixture};
+  const fixtures={servoSlow:servoSlowFixture,concurrent:concurrentFixture};
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
     const {loop}=roots();

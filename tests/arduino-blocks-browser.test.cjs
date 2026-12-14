@@ -52,6 +52,20 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       const loose=await p.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_wait_seconds'},Blockly.getMainWorkspace()).id);
       await p.locator('#cleanupBlocksBtn').click();
       assert.equal(await p.evaluate(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose),true);
+      await p.setViewportSize({width:1366,height:768});
+      await p.locator(".blocklyToolboxCategory").filter({hasText:/^Řízení$/}).click();
+      const drag=await p.evaluate(id=>{
+        const ws=Blockly.getMainWorkspace(),block=ws.getBlockById(id),div=document.getElementById("blocklyDiv").getBoundingClientRect();
+        const m=ws.getMetrics();const targetX=div.left+m.absoluteLeft+m.viewWidth*.6,targetY=div.top+m.absoluteTop+m.viewHeight*.55;
+        let rect=block.getSvgRoot().getBoundingClientRect();
+        block.moveBy((targetX-rect.left)/ws.scale,(targetY-rect.top)/ws.scale);rect=block.getSvgRoot().getBoundingClientRect();
+        const palette=ws.getFlyout().getWorkspace().getBlocksByType("shieldio_wait_seconds",false)[0].getSvgRoot().getBoundingClientRect();
+        return {x:rect.left+12,y:rect.top+rect.height/2,tx:palette.left+12,ty:palette.top+palette.height/2};
+      },loose);
+      await p.mouse.move(drag.x,drag.y);await p.mouse.down();await p.mouse.move(drag.tx,drag.ty,{steps:20});await p.mouse.up();
+      await p.waitForFunction(id=>!Blockly.getMainWorkspace().getBlockById(id),loose);
+      await p.locator("#undoBlocksBtn").click();await p.waitForFunction(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose);
+      await p.locator("#redoBlocksBtn").click();await p.waitForFunction(id=>!Blockly.getMainWorkspace().getBlockById(id),loose);
     } finally { await p.close(); }
    }
    // UI contract: the share dialog must fit a real viewport before and after creating

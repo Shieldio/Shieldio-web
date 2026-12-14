@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
       blockStyles: {
         // Blockly reapplies styles when dragging and changing themes: keep hats in the style.
         shieldio_start: blockStyle(palette.start, "cap"),
-        shieldio_forever: blockStyle(palette.control, "cap"),
+        shieldio_forever: blockStyle(palette.control),
         shieldio_hardware: blockStyle(palette.hardware),
         shieldio_pins: blockStyle(palette.pins),
         shieldio_serial: blockStyle(palette.serial),
@@ -118,6 +118,42 @@ document.addEventListener("DOMContentLoaded", () => {
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
+
+  // Blockly's auto-close flyout is not a delete target. Extend the native
+  // toolbox delete area over its visible palette; keep native deletion,
+  // sound, connection handling and grouped undo rather than disposing manually.
+  const deleteToolbox = workspace.getToolbox?.();
+  if (deleteToolbox?.getClientRect) {
+    const nativeRect = deleteToolbox.getClientRect.bind(deleteToolbox);
+    deleteToolbox.getClientRect = () => {
+      const rect = nativeRect();
+      const flyout = deleteToolbox.getFlyout?.();
+      if (rect && flyout?.isVisible?.() && Number.isFinite(flyout.getWidth())) {
+        rect.right += flyout.getWidth();
+      }
+      return rect;
+    };
+  }
+  const undoBtn = document.getElementById("undoBlocksBtn");
+  const redoBtn = document.getElementById("redoBlocksBtn");
+  function paintHistory() {
+    const en = document.documentElement.lang === "en";
+    if (undoBtn) {
+      undoBtn.disabled = !(workspace.getUndoStack?.().length);
+      undoBtn.textContent = en ? "↶ Undo" : "↶ Zpět";
+      undoBtn.title = en ? "Undo (Ctrl/Cmd+Z)" : "Krok zpět (Ctrl/Cmd+Z)";
+    }
+    if (redoBtn) {
+      redoBtn.disabled = !(workspace.getRedoStack?.().length);
+      redoBtn.textContent = en ? "↷ Redo" : "↷ Znovu";
+      redoBtn.title = en ? "Redo (Ctrl/Cmd+Shift+Z)" : "Obnovit krok (Ctrl/Cmd+Shift+Z)";
+    }
+  }
+  undoBtn?.addEventListener("click",()=>{workspace.undo(false);paintHistory();});
+  redoBtn?.addEventListener("click",()=>{workspace.undo(true);paintHistory();});
+  workspace.addChangeListener(paintHistory);
+  document.addEventListener("shieldio-lang-change",paintHistory);
+  paintHistory();
 
   // Native Blockly handles wheel panning and Ctrl/Cmd+wheel zoom on its SVG.
   // Catch wheel events on surrounding editor surfaces too, so the browser
