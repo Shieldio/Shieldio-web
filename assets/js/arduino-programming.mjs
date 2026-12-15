@@ -87,6 +87,7 @@ const messages = {
   SERIAL_TIMEOUT: ["Deska přestala odpovídat. Zkontroluj kabel a nastavení bootloaderu a nahraj program znovu.", "The board stopped responding. Check the cable and bootloader setting, then upload again."],
   SERIAL_DISCONNECTED: ["USB deska byla odpojena. Připoj ji a vyber znovu.", "The USB board was disconnected. Reconnect and select it again."],
   WRONG_CHIP: ["Vybraná deska nemá ATmega328P. Tento editor podporuje klasické Uno R3, Nano a Shieldio RED.", "The selected board is not an ATmega328P. This editor supports classic Uno R3, Nano and Shieldio RED."],
+  SERIAL_OVERFLOW: ["Příjem z USB překročil očekávaný rozsah. Nahrání nebylo potvrzeno. Připoj desku znovu.", "USB input exceeded the expected size. Upload was not confirmed. Reconnect the board."],
   VERIFY_FAILED: ["Při opakovaném ověření se obsah paměti neshoduje s programem. Nahraj program znovu. Podrobnosti jsou v technickém logu.", "Repeated verification found a flash mismatch. Upload again. See the technical log."],
   VERIFY_UNCONFIRMED: ["Zápis proběhl, ale obsah paměti se nepodařilo ověřit. Program může běžet. Zkus nahrávání znovu.", "Writing completed, but flash could not be verified. The program may run. Try uploading again."],
   STK_RESPONSE: ["Neočekávaná odpověď bootloaderu. Zkontroluj typ desky a bootloader.", "Unexpected bootloader response. Check your board and bootloader setting."],
@@ -851,13 +852,13 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
 function compileInWorker(text, signal) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error("CANCELLED")); return; }
-    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.6", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.7", import.meta.url), { type: "module" });
     const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
     const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
     const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 240000);
     signal.addEventListener("abort", cancel, { once: true });
     worker.onmessage = ({ data }) => { if (data.phase) { status(data.phase); return; } cleanup(); if(data.error) {const error = new Error(data.error);error.details=data.details;reject(error);} else resolve(data.result); };
-    worker.onerror = event => { event.preventDefault(); cleanup(); const error=new Error("loadFailure"); error.details=`MODULE_WORKER: ${event.filename || new URL("./arduino-compiler-worker.mjs?v=1.0.6", import.meta.url).href}; ${event.message || "Network, MIME or module initialization failure"}`; reject(error); };
+    worker.onerror = event => { event.preventDefault(); cleanup(); const error=new Error("loadFailure"); error.details=`MODULE_WORKER: ${event.filename || new URL("./arduino-compiler-worker.mjs?v=1.0.7", import.meta.url).href}; ${event.message || "Network, MIME or module initialization failure"}`; reject(error); };
     worker.postMessage({ source: text, libraries, board: selectedBoard() });
   });
 }

@@ -1,0 +1,118 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const http=require('node:http');
+const {chromium}=require(process.env.PLAYWRIGHT_TEST_PACKAGE||'../security/node_modules/playwright');
+const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR||path.join(root,'security/node_modules/blockly');
+(async()=>{
+ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
+ const server=http.createServer(async(req,res)=>{try{let file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep))throw Error('path');if((await fs.stat(file)).isDirectory())file=path.join(file,'index.html');res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(await fs.readFile(file));}catch{res.writeHead(404);res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+ const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>localStorage.setItem('shieldio-analytics-choice-v1','off'));
+ await page.route('https://unpkg.com/blockly@13.2.1/**',r=>r.fulfill({path:path.join(blocklyDir,new URL(r.request().url()).pathname.split('blockly@13.2.1/')[1])}));
+ await page.goto(`http://127.0.0.1:${server.address().port}/instructions/blokovy-editor.html`);
+ await page.waitForFunction(()=>window.SHIELDIO_EDITOR&&window.SHIELDIO_PROGRAMMING_READY);
+ for(const mode of ['simple','pro']){
+  await page.evaluate(m=>{window.SHIELDIO_EDITOR.setExperienceMode(m);window.SHIELDIO_EDITOR.clear(true);},mode);
+  assert.deepEqual(await page.evaluate(()=>{const ws=Blockly.getMainWorkspace(),start=ws.getTopBlocks(false)[0];return [ws.getTopBlocks(false).length,start.type,start.getNextBlock()?.type,ws.getBlocksByType('shieldio_led',false).length];}),[1,'shieldio_setup','shieldio_loop',2]);
+ }
+ console.log('07-013 connected new/reset template in Basic and Pro');
+ await page.evaluate(()=>{
+  const ws=Blockly.getMainWorkspace();ws.clear();
+  const root=Blockly.serialization.blocks.append({type:'shieldio_setup',next:{block:{type:'controls_repeat_ext',inputs:{TIMES:{shadow:{type:'math_number',fields:{NUM:3}}},DO:{block:{type:'shieldio_wait_seconds'}}},next:{block:{type:'shieldio_led'}}}}},ws);
+  const selected=root.getNextBlock(),data=selected.toCopyData();
+  const copy=Blockly.serialization.blocks.append(data.blockState,ws);
+  if(copy.getNextBlock()?.type!=='shieldio_led'||copy.getInputTargetBlock('DO')?.type!=='shieldio_wait_seconds')throw Error('Missing copied stack/body');
+  copy.getInputTargetBlock('TIMES').setFieldValue(7,'NUM');
+  if(Number(selected.getInputTargetBlock('TIMES').getFieldValue('NUM'))!==3)throw Error('Copy shares parameters');
+  if(copy.id===selected.id||copy.getNextBlock().id===selected.getNextBlock().id)throw Error('Copy shares IDs');
+ });
+ console.log('07-008 keyboard copy data preserves middle stack, nested body, parameters and independent IDs');
+
+ await page.evaluate(()=>window.SHIELDIO_EDITOR.setExperienceMode('simple'));
+ // 07-009: the pointer alone can target an input even when the output connector
+ // is far away because the user grabbed the right edge of a long expression.
+ for(const scale of [.7,1.2])for(const fraction of [.1,.5,.9]){
+  const drag=await page.evaluate(({scale,fraction})=>{
+   const ws=Blockly.getMainWorkspace();ws.clear();ws.setScale(scale);
+   const target=Blockly.serialization.blocks.append({type:'shieldio_servo'},ws);target.moveBy(90,60);
+   const block=Blockly.serialization.blocks.append({type:'math_arithmetic',inputs:{A:{shadow:{type:'math_number',fields:{NUM:12345}}},B:{shadow:{type:'math_number',fields:{NUM:67890}}}}},ws);block.moveBy(390,190);
+   const rect=block.pathObject.svgPath.getBoundingClientRect();
+   const c=target.getInput('ANGLE').connection,p=ws.getParentSvg().createSVGPoint();p.x=c.x;p.y=c.y;const at=p.matrixTransform(ws.getCanvas().getScreenCTM());
+   return {id:block.id,target:target.id,x:rect.left+rect.width*fraction,y:rect.top+rect.height-4*scale,tx:at.x+8*scale,ty:at.y};
+  },{scale,fraction});
+  await page.mouse.move(drag.x,drag.y);await page.mouse.down();await page.mouse.move(drag.x+8,drag.y+8,{steps:4});await page.mouse.move(drag.tx,drag.ty,{steps:20});await page.waitForTimeout(100);
+  await page.mouse.up();await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(d=>Blockly.getMainWorkspace().getBlockById(d.target).getInputTargetBlock('ANGLE')?.id,drag),drag.id,`grab ${fraction}, zoom ${scale}`);
+ }
+ console.log('07-009 left/centre/right grabs at two zooms');
+ // 07-011: native previews and undo preserve the displaced chain, including
+ // insertion of a terminal forever loop, whose body accepts the old chain.
+ for(const type of ['shieldio_servo','shieldio_loop','controls_repeat_ext'])for(const nested of [false,true]){
+  if(type==='shieldio_loop'&&nested)continue; // forever remains a top-level branch.
+  const drag=await page.evaluate(({type,nested})=>{
+   const ws=Blockly.getMainWorkspace();ws.clear();ws.setScale(.9);
+   const old={type:'shieldio_led',next:{block:{type:'shieldio_wait_seconds'}}};
+   const root=Blockly.serialization.blocks.append({type:'shieldio_setup',next:{block:nested?{type:'controls_repeat_ext',inputs:{DO:{block:old}}}:old}},ws);root.moveBy(80,60);
+   const parent=nested?root.getNextBlock():root,connection=nested?parent.getInput('DO').connection:parent.nextConnection;
+   const oldId=connection.targetBlock().id;
+   const block=Blockly.serialization.blocks.append({type},ws);block.moveBy(440,160);
+   const c=block.previousConnection;
+   const point=(x,y)=>{const p=ws.getParentSvg().createSVGPoint();p.x=x;p.y=y;const a=p.matrixTransform(ws.getCanvas().getScreenCTM());return {x:a.x,y:a.y};};
+   const r=block.pathObject.svgPath.getBoundingClientRect(),from={x:r.left+16,y:r.top+8};
+   const a=point(c.x,c.y),b=point(connection.x,connection.y);ws.clearUndo();
+   return {id:block.id,parent:parent.id,oldId,nested,x:from.x,y:from.y,tx:from.x+b.x-a.x,ty:from.y+b.y-a.y};
+  },{type,nested});
+  await page.mouse.move(drag.x,drag.y);await page.mouse.down();await page.mouse.move(drag.x+8,drag.y+8,{steps:4});await page.mouse.move(drag.tx,drag.ty,{steps:25});await page.waitForTimeout(130);
+  assert.ok(await page.locator('.blocklyInsertionMarker').count()>0,`insertion preview ${type}`);
+  await page.mouse.up();await page.waitForTimeout(150);
+  const result=await page.evaluate(d=>{const ws=Blockly.getMainWorkspace(),p=ws.getBlockById(d.parent),b=ws.getBlockById(d.id);return {first:(d.nested?p.getInputTargetBlock('DO'):p.getNextBlock())?.id,after:b.type==='shieldio_loop'?b.getInputTargetBlock('LOOP')?.id:b.getNextBlock()?.id,oldNext:ws.getBlockById(d.oldId).getNextBlock()?.type};},drag);
+  assert.deepEqual(result,{first:drag.id,after:drag.oldId,oldNext:'shieldio_wait_seconds'},`${type}/${nested}`);
+  await page.evaluate(()=>Blockly.getMainWorkspace().undo(false));await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(d=>{const p=Blockly.getMainWorkspace().getBlockById(d.parent);return (d.nested?p.getInputTargetBlock('DO'):p.getNextBlock())?.id;},drag),drag.oldId);
+ }
+ console.log('07-011 insertion previews, command/cycle, nested branch, Undo');
+ // 07-010 ordinary D has no shortcut or keyboard move, Tab retains focus.
+ await page.locator('#blocklyDiv').click({position:{x:500,y:300}});await page.keyboard.press('d');
+ assert.equal(await page.evaluate(()=>Blockly.ShortcutRegistry.registry.getShortcutNamesByKeyCode('68')?.includes('duplicate')||false),false);
+ assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),false,'D does not enter keyboard navigation');
+ await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false)[0].select());
+ await page.keyboard.press('d');assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),false);
+ await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.activeElement!==document.body));
+ assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),true,'Tab retains keyboard focus');
+ await page.evaluate(()=>{const b=Blockly.serialization.blocks.append({type:'text'},Blockly.getMainWorkspace());b.moveBy(300,100);b.getField('TEXT').showEditor();});
+ const textInput=page.locator('input.blocklyHtmlInput');await textInput.fill('');await textInput.press('d');assert.equal(await textInput.inputValue(),'d');await textInput.press('Enter');
+ console.log('07-010 D on canvas/selection/text, Tab focus preserved');
+ // 07-004/005/006 computed geometry throughout all phases at required viewports.
+ await fs.mkdir('/tmp/shieldio-1.0.7-renders',{recursive:true});
+ for(const [width,height]of [[390,844],[768,1024],[1024,600],[1440,900]])for(const theme of ['light','dark']){
+  await page.setViewportSize({width,height});
+  await page.evaluate(t=>{document.documentElement.dataset.theme=t;window.dispatchEvent(new CustomEvent('shieldio:theme-change',{detail:{theme:t}}));},theme);
+  let first;
+  for(const phase of ['compiling','write','verify','done','error']){
+   await page.evaluate(phase=>{const studio=document.querySelector('#programmingStudio');studio.dataset.busy=String(!['done','error'].includes(phase));studio.dataset.status=phase;document.querySelector('#memoryUsage').hidden=phase==='compiling';document.querySelector('#flashPercent').textContent='100 %';document.querySelector('#ramPercent').textContent='100 %';document.querySelector('#uploadProgress').hidden=false;document.querySelector('#uploadStatus').textContent='Průběh programu';document.querySelector('#compilerErrors').hidden=phase!=='error';},phase);
+   await page.waitForTimeout(50);
+   const geometry=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return {panel:rect('.programming-status'),bar:rect('#uploadProgress'),memory:rect('#memoryUsage'),overflow:document.documentElement.scrollWidth>innerWidth};});
+   assert.equal(geometry.overflow,false,`${width}/${theme}/${phase}`);
+   if(!first)first=geometry;
+   assert.deepEqual(geometry.panel,first.panel,`fixed panel ${width}/${theme}/${phase}`);
+   assert.deepEqual(geometry.bar,first.bar,`fixed progress ${width}/${theme}/${phase}`);
+   if(phase!=='compiling'){
+    assert.ok(geometry.memory.w<=320,JSON.stringify(geometry));
+    const fits=await page.locator('#memoryUsage').evaluate(el=>[...el.querySelectorAll('.programming-memory-heading')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().top>=el.closest('.programming-status').getBoundingClientRect().top));
+    assert.ok(fits,'Memory labels and percentages fit inside the strip');
+   }
+  }
+  await page.evaluate(()=>{document.querySelector('#uploadStatus').textContent='Bloky byly úspěšně uloženy do nového projektu s dlouhým názvem, všechny změny jsou uložené.';document.querySelector('#blockAutosaveStatus').textContent='Bloky byly uloženy do tohoto prohlížeče.';document.querySelector('#compilerErrors').hidden=true;});
+  const message=await page.locator('#uploadStatus').evaluate(el=>({hidden:getComputedStyle(el).overflow,whiteSpace:getComputedStyle(el).whiteSpace,scroll:el.scrollWidth,client:el.clientWidth}));
+  assert.equal(message.hidden,'visible');assert.equal(message.whiteSpace,'normal');assert.ok(message.scroll<=message.client+1);
+  await page.screenshot({path:`/tmp/shieldio-1.0.7-renders/${width}-${theme}.png`});
+ }
+ console.log('07-004/005/006 eight viewport/theme renders, fixed phases, compact meters, full messages');
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
