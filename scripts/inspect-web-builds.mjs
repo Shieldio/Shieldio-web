@@ -24,7 +24,11 @@ if(process.env.DISABLE_WEB_GIT_BUILDS==='true') {
       method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({branch_excludes:[...new Set([...(trigger.branch_excludes || []),'*'])]}),signal:AbortSignal.timeout(25000)
     });
-    if(!response.ok || !(await response.json()).success) throw Error('Could not block Web Git trigger: HTTP '+response.status);
+    const payload=await response.json();
+    if(!response.ok || !payload.success) {
+      console.log(JSON.stringify({http:response.status,errors:(payload.errors || []).map(error=>({code:error.code,message:error.message}))}));
+      throw Error('Could not block Web Git trigger: HTTP '+response.status);
+    }
   }
   triggers=await read(`builds/workers/${web.tag}/triggers`);
   if(!Array.isArray(triggers) || triggers.some(row=>row.external_script_id!==web.tag || !row.branch_excludes?.includes('*'))) throw Error('Web Git trigger block not confirmed');
