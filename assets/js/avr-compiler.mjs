@@ -27,6 +27,7 @@ const INITIAL_LINEAR_MEMORY_BYTES = Object.freeze({
 
 const assetCache = new Map();
 const modules = new Map();
+const downloadCache = new Map();
 const bundledAssets = new URL("../arduino/avr-toolchain-0-2-0/", import.meta.url);
 const cdnAssets = new URL("https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/");
 const integrityUrl = new URL("../arduino/avr-integrity-0-2-0.json", import.meta.url);
@@ -37,10 +38,11 @@ let integrityPromise;
 export function setAssetsBase(base) {
   const fallback = typeof self !== "undefined" && self.location ? self.location.href : import.meta.url;
   const next = new URL(base, fallback);
-  if (next.href === assetsBase.href) return;
+  if (next.href === assetsBase.href) { assetsBase=next; return; }
   assetsBase = next;
   assetCache.clear();
   modules.clear();
+  downloadCache.clear();
 }
 
 function remember(cache, key, load) {
@@ -56,77 +58,110 @@ function remember(cache, key, load) {
 // Bound network bursts and retry transient transport errors. A single
 // unavailable asset must not redirect every other asset to the CDN.
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function responseFor(url, options) {
+// Header/body inactivity and a total deadline bound downloads. Progressing
+// downloads can take longer on slow school links. Retrying only fetch()
+// misses a broken HTTP/2 stream after a successful 200 response.
+export async function requestBytes(url, {timeout = 30000, maxDuration = 180000, attempts = 3, ...options} = {}) {
   let failure;
-  for(let attempt=0;attempt<3;attempt++){
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = new AbortController();
+    let timer;
+    const touch=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),timeout);};
+    const deadline=setTimeout(()=>controller.abort(),maxDuration);
+    touch();
     try {
-      const response=await fetch(url,options);
-      if(response.ok)return response;
-      failure=new Error(`HTTP ${response.status} for ${url}`);
-      if(response.status!==429 && response.status<500)throw Object.assign(failure,{permanent:true});
-    } catch(error) {
-      if(error.permanent)throw error;
-      failure=new Error(`Cannot load AVR asset ${url}: ${error.message||error}`);
-    }
-    if(attempt<2)await sleep(200*(attempt+1));
+      const response = await fetch(url, {...options, signal: controller.signal,
+        cache: attempt ? "reload" : (options.cache || "default")});
+      if (!response.ok || response.status === 206) {
+        const error = new Error(`HTTP_${response.status}`);
+        error.permanent = response.status !== 429 && response.status < 500 && response.status !== 206;
+        throw error;
+      }
+      let bytes;
+      if(response.body?.getReader) {
+        const reader=response.body.getReader(), chunks=[];let length=0;
+        try {
+          while(true) {
+            const {done,value}=await reader.read();
+            if(done)break;
+            touch();chunks.push(value);length+=value.byteLength;
+          }
+        } finally {reader.releaseLock();}
+        const output=new Uint8Array(length);let offset=0;
+        for(const chunk of chunks){output.set(chunk,offset);offset+=chunk.byteLength;}
+        bytes=output.buffer;
+      } else bytes=await response.arrayBuffer();
+      if (!bytes.byteLength) throw new Error("EMPTY_RESPONSE");
+      return bytes;
+    } catch (error) {
+      failure = new Error(`AVR_ASSET_LOAD: ${url}; ${controller.signal.aborted ? "TIMEOUT" : error.name + ": " + (error.message || error)}`);
+      if (error.permanent) throw failure;
+    } finally { clearTimeout(timer); clearTimeout(deadline); }
+    if (attempt + 1 < attempts) await sleep(200 * (attempt + 1));
   }
   throw failure;
 }
-async function boundedMap(items, fn, concurrency=8) {
-  let cursor=0;
+async function boundedMap(items, fn, concurrency=4) {
+  let cursor=0, failure;
+  // Drain outstanding requests before returning a failed initialization.
   await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{
-    while(cursor<items.length){
+    while(!failure && cursor<items.length){
       const index=cursor++;
-      await fn(items[index]);
+      try { await fn(items[index]); } catch (error) { failure ||= error; }
     }
   }));
+  if (failure) throw failure;
 }
-
-async function verifiedBytes(path) {
+async function integrityManifest() {
   if (!integrityPromise) {
-    integrityPromise = responseFor(integrityUrl).then(response => response.json()).catch(error => {
+    integrityPromise = requestBytes(integrityUrl).then(bytes => JSON.parse(new TextDecoder().decode(bytes))).catch(error => {
       integrityPromise = undefined;
       throw error;
     });
   }
-  const integrity = await integrityPromise;
-  if (!Object.hasOwn(integrity, path)) throw new Error("AVR asset missing from integrity manifest");
-  const response = await responseFor(new URL(path, cdnAssets), { redirect: "error" });
-  const bytes = await response.arrayBuffer();
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
-  if (digest !== integrity[path]) throw new Error("AVR asset integrity check failed");
-  return bytes;
+  return integrityPromise;
 }
-
-async function fetchResource(path) {
-  try { return await (await responseFor(new URL(path, assetsBase))).arrayBuffer(); }
+export async function verifiedBytes(path, base) {
+  const integrity = await integrityManifest();
+  const url = new URL(path, base);
+  if (!Object.hasOwn(integrity, path)) throw new Error(`AVR_ASSET_LOAD: ${url}; MISSING_INTEGRITY_ENTRY`);
+  // A complete but truncated/corrupt 200 must also be retried locally.
+  for (let attempt=0; attempt<2; attempt++) {
+    const bytes = await requestBytes(url, {redirect:"error", ...(attempt ? {cache:"reload"} : {})});
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+    if (digest === integrity[path]) return bytes;
+  }
+  throw new Error(`AVR_ASSET_LOAD: ${url}; INTEGRITY_MISMATCH`);
+}
+async function loadResource(path) {
+  // File-based offline tests use an explicit assetsBase. Production always
+  // checks both same-origin and fallback bytes against the pinned manifest.
+  if (assetsBase !== bundledAssets) return requestBytes(new URL(path, assetsBase));
+  try { return await verifiedBytes(path, bundledAssets); }
   catch (error) {
-    if (assetsBase !== bundledAssets) throw error;
-    try { return await verifiedBytes(path); }
+    try { return await verifiedBytes(path, cdnAssets); }
     catch (fallback) { throw new Error(`AVR_ASSET_LOAD: ${path}; local: ${error.message}; verified CDN: ${fallback.message}`); }
   }
+}
+function fetchResource(path) {
+  return remember(downloadCache, path, () => loadResource(path));
 }
 
 async function fetchBytes(path) {
   return new Uint8Array(await fetchResource(`assets/${path.replace(/^\/+/, "")}`));
 }
-
 async function loadFactory(toolName) {
   return remember(modules, toolName, async () => {
     const path = `tools/${toolName}.mjs`;
-    try { return (await import(new URL(path, assetsBase).href)).default; }
-    catch (error) {
-      if (assetsBase !== bundledAssets) throw error;
-      let url;
-      try {
-        const bytes=await verifiedBytes(path);
-        url=URL.createObjectURL(new Blob([bytes],{type:"text/javascript"}));
-        return (await import(url)).default;
-      } catch(fallback) {
-        throw new Error(`AVR_ASSET_LOAD: ${path}; local: ${error.message}; verified CDN: ${fallback.message}`);
-      } finally { if(url)URL.revokeObjectURL(url); }
-    }
+    if (assetsBase !== bundledAssets) return (await import(new URL(path, assetsBase).href)).default;
+    // Fetch first: bounded retries, integrity, and no poisoned module URL after
+    // a transient native import failure. wasmBinary is supplied explicitly.
+    const bytes = await fetchResource(path);
+    const url = URL.createObjectURL(new Blob([bytes], {type:"text/javascript"}));
+    try { return (await import(url)).default; }
+    catch(error) { throw new Error(`AVR_ASSET_LOAD: ${new URL(path, assetsBase)}; MODULE_IMPORT: ${error.message}`); }
+    finally { URL.revokeObjectURL(url); }
   });
 }
 
@@ -194,7 +229,9 @@ async function runTool(toolName, args, setup, outputPath, timings, stderr, memor
   const options = createModuleOptions(toolName, timings, stderr, memoryPeaks);
   const factory = await loadFactory(toolName);
   options.wasmBinary = new Uint8Array(await fetchResource(`tools/${WASM_FILE_BY_TOOL[toolName]}`));
-  const mod = await factory(options);
+  let mod;
+  try { mod = await factory(options); }
+  catch(error) { throw new Error(`AVR_COMPILER_INIT: ${new URL(`tools/${WASM_FILE_BY_TOOL[toolName]}`,assetsBase)}; ${error.name}: ${error.message}`); }
   try {
     if (setup) await setup(mod.FS);
   } catch (error) {
@@ -396,6 +433,17 @@ export async function buildFirmware(options = {}) {
   const source = opts.source != null ? opts.source : await fetchText("src/HorangFirmware.cpp");
 
   const custom = resolveLibraries(source, opts.libraries || []);
+  opts.onPhase?.("loadingCompiler");
+  const objectPaths = selectedObjectPaths(manifest, sensors, custom.dependencySource);
+  await boundedMap([
+    ...Object.values(WASM_FILE_BY_TOOL).map(file=>`tools/${file}`),
+    ...manifest.headerFiles.map(path=>`assets/fs${path}`),
+    "assets/ldscripts/avr5.xn",
+    ...objectPaths.map(path=>`assets${path}`),
+    ...manifest.libs.map(path=>`assets${path}`),
+  ], path=>fetchResource(path));
+  for (const tool of Object.keys(WASM_FILE_BY_TOOL)) await loadFactory(tool);
+  opts.onPhase?.("compiling");
   const assembly = await runTool(
     "cc1plus",
     compileArgs(sensors, undefined, undefined, custom.includeDirs, target),
@@ -434,7 +482,6 @@ export async function buildFirmware(options = {}) {
       fs => writeFile(fs, assemblyPath, asm), objectPath, timings, stderr, memoryPeaks);
     customObjects.push({path:objectPath, bytes});
   }
-  const objectPaths = selectedObjectPaths(manifest, sensors, custom.dependencySource);
   const elf = await runTool(
     "avr-ld",
     linkerArgs([...objectPaths, ...customObjects.map(object => object.path)]),

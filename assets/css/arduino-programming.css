@@ -1152,3 +1152,20 @@
 .programming-page #programmingStudio .shieldio-editor-identity :is(#softwareVersion,#codeStageLabel) {flex:0 0 auto;white-space:nowrap;overflow:visible;}
 .programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {flex:1 1 0;min-width:0;}
 @media (max-width:700px){.programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;}}
+
+/* 1.0.6: one compact command row, with settings at the right edge. */
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-menubar {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-menu-group {width:auto;gap:4px;}
+.programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {min-width:0;margin:0;gap:4px;}
+.programming-page #programmingStudio .shieldio-global-tools > details {position:static;margin:0;flex:none;}
+.programming-page #programmingStudio .shieldio-global-tools > details > summary {display:flex;align-items:center;min-height:32px;padding:4px 7px;border-radius:6px;list-style:none;font-size:12px;white-space:nowrap;cursor:pointer;}
+.programming-page #programmingStudio .shieldio-global-tools > details > .programming-popover {left:auto;right:8px;}
+.programming-page #programmingStudio #nativeFullscreenBtn {margin:0;}
+.programming-page #programmingStudio .shieldio-startup {flex:none;padding:8px 10px;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);font-size:13px;}
+.programming-page #programmingStudio .shieldio-startup[hidden] {display:none;}
+.programming-page #programmingStudio .shieldio-startup a {margin-inline-start:8px;white-space:nowrap;}
+.programming-page #programmingStudio .shieldio-startup pre {max-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
+@media (max-width:1023px) {
+ .programming-page #programmingStudio .shieldio-commandbar .shieldio-menubar {display:flex;flex-wrap:wrap;justify-content:space-between;}
+ .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {margin-inline-start:auto;}
+}

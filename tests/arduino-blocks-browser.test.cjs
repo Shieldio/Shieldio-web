@@ -40,11 +40,11 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
         const ws=Blockly.getMainWorkspace();
         return Blockly.serialization.blocks.append({type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}},ws).id;
       });
-      await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_2();'));
+      await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_1();'));
       assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null);
       assert.equal(await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).isDeletable(),duplicate),true);
       await p.waitForFunction(()=>document.querySelector('#blockAutosaveStatus').textContent.includes('uloženy') || document.querySelector('#blockAutosaveStatus').textContent.includes('saved'));
-      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes('shieldioTask_2();'));
+      await p.reload();await p.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes('shieldioTask_1();'));
       assert.equal(await p.evaluate(()=>Blockly.getMainWorkspace().getBlocksByType('shieldio_loop',false).length),2);
       await p.evaluate(id=>Blockly.getMainWorkspace().getBlockById(id).dispose(false),duplicate);
       await p.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError());
@@ -181,10 +181,10 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
     const commands=await page.evaluate(()=>{
       const upper=document.querySelector('.programming-utilitybar'),lower=document.querySelector('.programming-toolbar');
       const full=document.getElementById('nativeFullscreenBtn'),work=document.getElementById('workspaceCommandActions'),run=document.getElementById('uploadBtn');
-      return {upperFullscreen:upper.contains(full),lowerWorkspace:lower.contains(work),lowerUpload:lower.contains(run),fullscreenLast:full.getBoundingClientRect().right>=upper.querySelector('#helpMenu').getBoundingClientRect().right,
+      return {upperFullscreen:upper.contains(full),lowerWorkspace:lower.contains(work),lowerUpload:lower.contains(run),settingsLast:upper.querySelector('#projectFiles').getBoundingClientRect().right>=upper.querySelector('#helpMenu').getBoundingClientRect().right && upper.querySelector('#helpMenu').getBoundingClientRect().right<=upper.querySelector('#projectFiles').getBoundingClientRect().left+2,
         rowsFit:[upper,lower].every(el=>el.scrollWidth<=el.clientWidth+2)};
     });
-    assert.ok(commands.upperFullscreen&&commands.lowerWorkspace&&commands.lowerUpload&&commands.fullscreenLast,'global and workspace actions in logical rows');
+    assert.ok(commands.upperFullscreen&&commands.lowerWorkspace&&commands.lowerUpload&&commands.settingsLast,`${width}/${mode}: global/workspace rows and help immediately before settings: ${JSON.stringify(commands)}`);
     if(width>=1024)assert.ok(commands.rowsFit,`${width}/${mode} toolbar fits`);
     const before=await page.evaluate(()=>JSON.stringify(Blockly.serialization.workspaces.save(Blockly.getMainWorkspace())));
     for (const category of [0,6,7]) {

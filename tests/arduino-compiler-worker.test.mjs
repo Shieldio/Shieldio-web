@@ -6,7 +6,7 @@ const script=(await fs.readFile(new URL('../assets/js/arduino-compiler-worker.mj
 const display=JSON.parse(await fs.readFile(new URL('../assets/arduino/ShieldioDisplay.json',import.meta.url),'utf8'));
 let options,reply,fetches=0;
 const self={postMessage(data){reply=data;}};
-vm.runInNewContext(script,{self,URL,validateLibraries,resolveLibraries,SENSOR:{OLED:'OLED'},async fetch(url){fetches++;assert.equal(String(url),'https://shieldio.cz/assets/arduino/ShieldioDisplay.json?v=20261206-oled-timeout');return {ok:true,json:async()=>display};},async buildFirmware(opts){options=opts;return {hex:'test'};}});
+vm.runInNewContext(script,{self,URL,validateLibraries,resolveLibraries,SENSOR:{OLED:'OLED'},TextDecoder, async requestBytes(url){fetches++;assert.equal(String(url),'https://shieldio.cz/assets/arduino/ShieldioDisplay.json?v=20261206-oled-timeout');return new TextEncoder().encode(JSON.stringify(display));},async buildFirmware(opts){options=opts;return {hex:'test'};}});
 await self.onmessage({data:{source:'#include <ShieldioDisplay.h>\nvoid setup(){} void loop(){}',libraries:[]}});
 assert.equal(fetches,1);assert.equal(options.libraries[0].name,'ShieldioDisplay');assert.equal(options.sensors.length,0);assert.ok(options.source.startsWith('#include <Arduino.h>\n#line 1 "shieldio.ino"\n'));assert.equal(reply.result.hex,'test');
 await self.onmessage({data:{source:'#include <Wrapper.h>',libraries:[{name:'Wrapper',files:[{path:'Wrapper.h',content:'#include <Adafruit_SSD1306.h>'}]}]}});

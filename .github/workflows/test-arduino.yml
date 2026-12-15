@@ -28,6 +28,7 @@ jobs:
       - run: node scripts/generate-seo.mjs
       - run: node --test tests/security-baseline.test.mjs tests/platform-split.test.mjs tests/editor-analytics.test.mjs tests/release-isolation.test.mjs
       - run: node --test tests/block-project-validation.test.mjs
+      - run: node --test tests/arduino-transport.test.mjs tests/arduino-oled-startup.test.mjs tests/arduino-startup.test.mjs
       - run: node --test tests/oled-wrap.test.mjs
       - run: node --test tests/project-sharing.test.mjs
       - run: node --check workers/code-web.mjs && node --check workers/code-stage.mjs && node --check assets/js/creative-editor.mjs
@@ -55,7 +56,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       BLOCKLY_TEST_DIR: ${{ github.workspace }}/security/node_modules/blockly
       PLAYWRIGHT_TEST_PACKAGE: ${{ github.workspace }}/security/node_modules/playwright
@@ -69,3 +70,5 @@ jobs:
       - run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
       - run: node ${{ github.workspace }}/security/node_modules/playwright/cli.js install --with-deps chromium
       - run: node tests/arduino-blocks-browser.test.cjs
+      - run: node scripts/prepare-avr-toolchain.mjs
+      - run: node tests/arduino-stability-browser.test.cjs

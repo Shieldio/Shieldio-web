@@ -20,7 +20,8 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
     return originalFetch(input, options);
   };
   try {
-    const { buildFirmware, SENSOR } = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+    const { buildFirmware, SENSOR, setAssetsBase } = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+    setAssetsBase(localBase);
     const programs = {
       Experience: await fs.readFile(new URL("../assets/code/experience/experience.ino", import.meta.url), "utf8"),
       LED: 'void setup(){pinMode(5,OUTPUT);} void loop(){digitalWrite(5,HIGH);delay(500);digitalWrite(5,LOW);delay(500);}',
@@ -42,6 +43,10 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
       assert.equal(result.target.board,'arduino:avr:nano:cpu=atmega328');
       console.log(`${name}: ${result.flashBytes} B flash, ${result.ramBytes} B static RAM`);
     }
+    const plain = await buildFirmware({source:'#include <Arduino.h>\n'+programs.LED});
+    const cleared = await buildFirmware({source:'#include <Arduino.h>\n'+withRedOledOff(programs.LED)});
+    assert.ok(cleared.ramBytes-plain.ramBytes<32,'OLED reset adds no framebuffer');
+    console.log(`OLED startup delta: ${cleared.flashBytes-plain.flashBytes} B Flash, ${cleared.ramBytes-plain.ramBytes} B static SRAM`);
     const wrapper = {name:'Wrapper',files:[{path:'src/Wrapper.h',content:'#pragma once\n#include <Servo.h>\nvoid useServo();'},{path:'src/nested/Wrapper.cpp',content:'#include "../Wrapper.h"\nServo wrapped; void useServo(){wrapped.attach(9);wrapped.write(90);}'}]};
     const custom = await buildFirmware({source:'#include <Arduino.h>\n#include <Wrapper.h>\nvoid setup(){useServo();} void loop(){}',libraries:[wrapper]});
     assert.ok(custom.fitsTarget && custom.flashBytes>0,'Custom C++ source links with transitive Servo dependency');
