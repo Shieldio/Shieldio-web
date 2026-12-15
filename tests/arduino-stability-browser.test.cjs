@@ -18,6 +18,10 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
   if(compiler) {active++;peak=Math.max(peak,active);res.once('close',()=>active--);}
   try {
    const headers=addSecurityHeaders(new Headers(),types[path.extname(url.pathname)]||'',url.pathname);
+   // Playwright routing does not consistently intercept dedicated-worker
+   // requests across Chromium versions. Enforce the external outage in the
+   // worker itself; otherwise a healthy CDN can make the offline case succeed.
+   if(url.pathname.endsWith('/arduino-compiler-worker.mjs')) headers.set('Content-Security-Policy',"script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self'; object-src 'none'");
    for(const [key,value]of headers)res.setHeader(key,value);
    res.setHeader('Content-Type',types[path.extname(url.pathname)]||'application/octet-stream');
    if(url.pathname.includes('avr-integrity-')) {res.end(JSON.stringify(integrity.hashes));return;}
