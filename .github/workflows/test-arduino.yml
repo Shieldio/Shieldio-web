@@ -51,6 +51,7 @@ jobs:
       - run: node --test tests/project-assembly.test.mjs
       - run: node tests/site-creative-model.test.mjs
       - run: node tests/arduino-distance.test.mjs
+      - run: node --test tests/code-1.0.7-firmware.test.mjs
       - run: node scripts/prepare-avr-toolchain.mjs
       - run: node --test tests/arduino-compiler.test.mjs
 
@@ -70,5 +71,6 @@ jobs:
       - run: npm ci --prefix security --ignore-scripts --no-audit --no-fund
       - run: node ${{ github.workspace }}/security/node_modules/playwright/cli.js install --with-deps chromium
       - run: node tests/arduino-blocks-browser.test.cjs
+      - run: node tests/code-1.0.7-browser.test.cjs
       - run: node scripts/prepare-avr-toolchain.mjs
       - run: node tests/arduino-stability-browser.test.cjs

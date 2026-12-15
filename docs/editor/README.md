@@ -78,7 +78,7 @@ zápis. Chyba či odpojení nevytváří úspěšný výsledek; po přerušení 
 
 `assets/arduino/ShieldioDisplay.json` obsahuje ShieldioDisplay 0.3.0, licenci MIT
 a přesný upstream commit. Načítá se podle include. Podporuje SSD1306 128×64 na
-A4/A5, ASCII text 16×8, menu a zvířecí tváře Cat/Dog/Lion s pěti náladami a očima.
+A4/A5, ASCII text a UTF-8 znak stupňů (lokální patch 0.3.0-web.3), mřížku 16×8, menu a zvířecí tváře Cat/Dog/Lion s pěti náladami a očima.
 `face()` nahradí displej okamžitě a nepotřebuje render(). Text vyžaduje render();
 na textové třídě další render() po tváři obnovuje předchozí text.
 ShieldioCanvas pro tvary přidává pevný 1024B buffer. Samotný text a tváře jej nemají.

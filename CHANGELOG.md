@@ -6,6 +6,15 @@
 - Stejný krok probíhá před Web testy i při vydání. Produkční verifier porovnává také viditelnou patičku s verzí buildu. Chybějící či duplicitní značka zastaví sestavení.
 - Test dvou po sobě jdoucích verzí kontroluje nezávislost na Code. Browser test kontroluje patičku při čtyřech šířkách ve světlém/tmavém režimu. Produkční ověření po vydání zůstává otevřené (07-014).
 
+## Shieldio Software 1.0.7 — kandidát oprav editoru a periferií
+
+- Neplatná frekvence se nepřevádí do tónu; neplatné číslo má na displeji srozumitelný stav. Sdílený vzorek ultrazvuku a timeout zachované.
+- Hodnoty na zadané pozici mažou vlastní předchozí rozsah, ostatní popisky zůstávají. Přibalený ShieldioDisplay má UTF-8 znak stupňů a zachované zalamování.
+- Uklidit odstraní odložené bloky v jedné Undo operaci. Kopírování zahrnuje celý navazující i vnořený řetězec. Vkládání hodnot respektuje kurzor i uchopení; vložení forever před řetězec přesune původní příkazy do těla s náhledem a Undo. Samotné D nespouští duplikaci; klávesnicový fokus zůstává.
+- Stavový panel má stálou geometrii během jednotlivých fází, kompaktní paměťové ukazatele a zalamované stavové zprávy. Nový seed je propojen od okamžiku vytvoření; uložené projekty se nepřepojují.
+- Neshoda Flash uchovává dvě stránky a přesný offset. Rozdílná čtení zůstanou nepotvrzená, přetečení bufferu končí chybou. Doplněna kontrola nezávislého dumpu AVRDUDE.
+- [Evidence 07-001 až 07-014 a zbývající fyzické testy](docs/editor/opravy-1.0.7.md). Automatické simulace a 100 mock uploadů nenahrazují test desky; záznamy nejsou uzavřené. Web má samostatné vydání.
+
 ## Shieldio Web 1.0.3 — obnovený obsah, fotografie V4 a jednotné vydávání (15. 12. 2026)
 
 - Produkční verifier vyčká i na dočasnou 404 nebo starší manifest během propagace; kontrola souborů opakuje přechodné 5xx s čerstvou kontrolní URL. Čekání je omezené a uspěje pouze s přesným SHA a verzí; regresní test pokrývá skutečnou první 404 po publikaci.

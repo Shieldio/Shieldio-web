@@ -254,7 +254,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     fixtures.morseSOS=regenerate();
     assert.match(fixtures.morseSOS, /#define LED_GREEN 6/);
     assert.match(fixtures.morseSOS, /shieldioPrintWrapped\(0, 0, "SOS"\)/);
-    assert.equal((fixtures.morseSOS.match(/tone\(BUZZER, 660,/g) || []).length,3);
+    assert.equal((fixtures.morseSOS.match(/shieldioTone\(BUZZER, 660,/g) || []).length,3);
     assert.equal((fixtures.morseSOS.match(/delay\(240\);/g) || []).length,2);
     assert.match(fixtures.morseSOS, /delay\(360\);/);
   }
@@ -504,7 +504,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   loop.getInput('LOOP').connection.connect(positioned.previousConnection);
   fixtures.positionedText=regenerate();
   assert.ok(fixtures.positionedText.includes('ShieldioDisplay shieldioDisplay;'));
-  assert.ok(fixtures.positionedText.includes('shieldioPrintWrapped(constrain((int)(4), 0, 15), constrain((int)(2), 0, 7), "Ahoj");'));
+  assert.ok(fixtures.positionedText.includes('shieldioPrintValueAt(constrain((int)(4), 0, 15), constrain((int)(2), 0, 7), "Ahoj", shieldioRegion);'));
   assert.ok(fixtures.positionedText.includes('shieldioDisplay.render();'));
   assert.ok(!fixtures.positionedText.includes('shieldioDisplay.clear()'));
   assert.ok(!fixtures.positionedText.includes('ShieldioCanvas'));
@@ -525,9 +525,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   firstText.nextConnection.connect(secondText.previousConnection);
   secondText.nextConnection.connect(numberText.previousConnection);
   const multi=regenerate();fixtures.multiText=multi;
-  assert.ok(multi.includes('shieldioPrintWrapped(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), "Vzdalenost:");'));
-  assert.ok(multi.includes('shieldioPrintWrapped(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), "Zavora:");'));
-  assert.ok(multi.includes('shieldioPrintWrapped(constrain((int)(8), 0, 15), constrain((int)(1), 0, 7), shieldioValue);'));
+  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), "Vzdalenost:", shieldioRegion);'));
+  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), "Zavora:", shieldioRegion);'));
+  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(8), 0, 15), constrain((int)(1), 0, 7), shieldioValue, shieldioRegion);'));
   assert.ok(!multi.includes('shieldioDisplay.clear()'),'Positioned blocks preserve all other text');
 
   ({setup,loop}=roots());
@@ -560,9 +560,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const buzzerSeconds=make('shieldio_buzzer_seconds');loop.getInput('LOOP').connection.connect(buzzerSeconds.previousConnection);
   fixtures.buzzerSeconds=regenerate();
   assert.match(fixtures.buzzerSeconds,/#define BUZZER 10/);
-  assert.match(fixtures.buzzerSeconds,/tone\(BUZZER, 440, \(unsigned long\)\(\(0.2\) \* 1000.0\)\)/);
+  assert.match(fixtures.buzzerSeconds,/shieldioTone\(BUZZER, 440, \(\(0.2\) \* 1000.0f\)\)/);
   buzzerSeconds.getInputTargetBlock('SECONDS').setFieldValue(1.25,'NUM');
-  assert.match(regenerate(),/\(\(1.25\) \* 1000.0\)/);
+  assert.match(regenerate(),/\(1.25\) \* 1000.0f/);
   assert.ok(api.SHIELDIO_CREATE_TOOLBOX().contents.find(c=>c.name==='Zvuk').contents.some(b=>b.type==='shieldio_buzzer_seconds'));
   assert.ok(!api.SHIELDIO_CREATE_TOOLBOX().contents.find(c=>c.name==='Zvuk').contents.some(b=>b.type==='shieldio_buzzer'));
   assert.ok(api.SHIELDIO_CREATE_TOOLBOX({advanced:true}).contents.find(c=>c.name==='Zvuk').contents.some(b=>b.type==='shieldio_buzzer'));
@@ -628,7 +628,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.match(fixtures.extendedOperators,/tone\(shNotePin, 262, shNoteMs\)/);
   ({setup,loop}=roots());
   const legacyBuzzer=make('shieldio_buzzer');loop.getInput('LOOP').connection.connect(legacyBuzzer.previousConnection);
-  assert.match(regenerate(),/tone\(BUZZER, 440, 200\)/,'Legacy millisecond tone is unchanged');
+  assert.match(regenerate(),/shieldioTone\(BUZZER, 440, 200\)/,'Legacy millisecond tone retains its duration through validation');
   const nanoPin=make('arduino_pin','universal');nanoPin.setFieldValue('A7','PIN');
   api.SHIELDIO_EDITOR.setBoard('uno');
   assert.equal(nanoPin.getFieldValue('PIN'),'A7','Changing board never silently changes existing source');

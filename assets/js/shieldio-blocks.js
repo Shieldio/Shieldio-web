@@ -388,13 +388,13 @@
   arduino.forBlock["shieldio_buzzer"] = function (block) {
     const freq = arduino.valueToCode(block, "FREQ", arduino.ORDER_NONE) || "440";
     const dur = arduino.valueToCode(block, "DURATION", arduino.ORDER_NONE) || "200";
-    return `tone(BUZZER, ${freq}, ${dur});\n`;
+    return `shieldioTone(BUZZER, ${freq}, ${dur});\n`;
   };
 
   arduino.forBlock.shieldio_buzzer_seconds = block => {
     const freq = arduino.valueToCode(block, "FREQ", arduino.ORDER_NONE) || "440";
     const seconds = arduino.valueToCode(block, "SECONDS", arduino.ORDER_NONE) || "0.2";
-    return `tone(BUZZER, ${freq}, (unsigned long)((${seconds}) * 1000.0));\n`;
+    return `shieldioTone(BUZZER, ${freq}, ((${seconds}) * 1000.0f));\n`;
   };
 
   arduino.forBlock.shieldio_buzzer_melody = block => {
@@ -447,20 +447,16 @@
   };
   const coord = (b, name, fallback = "0") => arduino.valueToCode(b, name, arduino.ORDER_NONE) || fallback;
   const draw = code => code + ";\nshieldioDisplay.render();\n";
-  arduino.forBlock.shieldio_oled_text_at = b => {
-    const quoted = arduino.forBlock["text"](b)[0];
-    const x = coord(b, "X");
-    const y = coord(b, "Y");
-    return draw(`shieldioPrintWrapped(constrain((int)(${x}), 0, 15), constrain((int)(${y}), 0, 7), ${quoted})`);
-  };
+  const positionedText = (x,y,text) => `{\n  static uint8_t shieldioRegion[9] = {};\n  shieldioPrintValueAt(${x}, ${y}, ${text}, shieldioRegion);\n  shieldioDisplay.render();\n}\n`;
+  arduino.forBlock.shieldio_oled_text_at = b => positionedText(
+    `constrain((int)(${coord(b,"X")}), 0, 15)`, `constrain((int)(${coord(b,"Y")}), 0, 7)`, arduino.forBlock.text(b)[0]);
   arduino.forBlock.shieldio_oled_value_at = b => {
-    const code = coord(b,"TEXT",'""');
-    const input = b.getInputTargetBlock("TEXT");
+    const code = coord(b,"TEXT",'""'), input = b.getInputTargetBlock("TEXT");
     const x = `constrain((int)(${coord(b,"X")}), 0, 15)`;
     const y = `constrain((int)(${coord(b,"Y")}), 0, 7)`;
-    if (!input || input.type === "text") return draw(`shieldioPrintWrapped(${x}, ${y}, ${code})`);
-    if (input.outputConnection?.getCheck()?.includes("String")) return draw(`shieldioPrintWrapped(${x}, ${y}, String(${code}).c_str())`);
-    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  shieldioPrintWrapped(${x}, ${y}, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
+    if (!input || input.type === "text") return positionedText(x,y,code);
+    if (input.outputConnection?.getCheck()?.includes("String")) return positionedText(x,y,`String(${code}).c_str()`);
+    return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n${positionedText(x,y,"shieldioValue")} }\n`;
   };
   arduino.forBlock.shieldio_oled_pixel = b => draw(`shieldioDisplay.pixel(${coord(b,"X")}, ${coord(b,"Y")})`);
   arduino.forBlock.shieldio_oled_line = b => draw(`shieldioDisplay.line(${coord(b,"X")}, ${coord(b,"Y")}, ${coord(b,"X2")}, ${coord(b,"Y2")})`);

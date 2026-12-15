@@ -65,6 +65,8 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
   const notify = () => { const callback = wake; wake = undefined; callback?.(); };
   const abort = () => { failure = new Error("CANCELLED"); notify(); };
   const read = async count => {
+    checkAbort(signal);
+    if (failure) throw failure;
     const deadline = Date.now() + 1200;
     while (queue.length < count) {
       checkAbort(signal);
@@ -106,7 +108,7 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
           const { value, done } = await reader.read();
           if (done) { if (!stopping) failure = new Error("SERIAL_DISCONNECTED"); break; }
           if (value) queue.push(...value);
-          if (queue.length > 8192) queue = queue.slice(-8192);
+          if (queue.length > 8192) { failure = new Error("SERIAL_OVERFLOW"); notify(); break; }
           notify();
         }
       } catch (error) { if (!stopping) failure = error; }
@@ -145,6 +147,7 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
       // Re-read a mismatching page once, in the same bootloader session.
       // Never reflash or treat a failed comparison as successful.
       let mismatch = -1, actual;
+      const attempts = [];
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           await command([0x55, word & 255, word >> 8]);
@@ -156,12 +159,17 @@ export async function flashArduino(port, hex, { board = "nano", baudRate = 11520
           throw unconfirmed;
         }
         mismatch = actual.findIndex((byte, index) => byte !== image[offset + index]);
+        attempts.push(actual);
         if (mismatch === -1) break;
       }
-      if (mismatch !== -1) {
-        const error = new Error("VERIFY_FAILED");
+      if (attempts.length > 1) {
+        // A second matching read does not explain the first corrupt reply.
+        // Leave the upload unconfirmed and retain both samples for AVRDUDE comparison.
+        const repeated = attempts[0].every((byte,index) => byte === attempts[1][index]);
+        const error = new Error(repeated ? "VERIFY_FAILED" : "VERIFY_UNCONFIRMED");
+        mismatch = attempts[0].findIndex((byte,index) => byte !== image[offset+index]);
         const hexByte = n => n.toString(16).padStart(2, "0");
-        error.details = `Flash 0x${(offset + mismatch).toString(16).padStart(4, "0")}: expected 0x${hexByte(image[offset + mismatch])}, read 0x${hexByte(actual[mismatch])}`;
+        error.details = `Flash 0x${(offset + mismatch).toString(16).padStart(4, "0")}: expected 0x${hexByte(image[offset + mismatch])}, read 0x${hexByte(attempts[0][mismatch])}; page 0x${offset.toString(16).padStart(4,"0")}, offset ${mismatch}; read1=${attempts[0].map(hexByte).join("")}; read2=${attempts[1].map(hexByte).join("")}; ${repeated ? "repeatable mismatch; independent read required" : "inconsistent readback; write not confirmed"}`;
         throw error;
       }
       onProgress("verify", Math.round((offset + PAGE) / image.length * 100));
