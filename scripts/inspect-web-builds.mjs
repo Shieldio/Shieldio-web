@@ -20,9 +20,11 @@ if(process.env.DISABLE_WEB_GIT_BUILDS==='true') {
   for(const trigger of triggers) {
     if(trigger.branch_excludes?.includes('*')) continue;
     if(!/^[a-f0-9-]{36}$/.test(trigger.trigger_uuid || '')) throw Error('Invalid Web trigger identifier');
+    const update=Object.fromEntries(['branch_includes','build_caching_enabled','build_command','build_token_uuid','deploy_command','path_excludes','path_includes','root_directory','trigger_name'].filter(key=>trigger[key]!==undefined).map(key=>[key,trigger[key]]));
+    update.branch_excludes=[...new Set([...(trigger.branch_excludes || []),'*'])];
     const response=await fetch(base+'builds/triggers/'+trigger.trigger_uuid,{
       method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({branch_excludes:[...new Set([...(trigger.branch_excludes || []),'*'])]}),signal:AbortSignal.timeout(25000)
+      body:JSON.stringify(update),signal:AbortSignal.timeout(25000)
     });
     const payload=await response.json();
     if(!response.ok || !payload.success) {

@@ -43,7 +43,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SECURITY_STATUS_PATH: ${{ runner.temp }}/cloudflare-security-status.json
         run: node scripts/cloudflare-security-status.mjs
-      - name: Přečíst Git build metadata hlavního Webu bez změn konfigurace
+      - name: Ověřit nebo zablokovat Git triggery hlavního Webu podle zvoleného režimu
         if: inputs.web_builds_only == true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
