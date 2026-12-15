@@ -1,6 +1,7 @@
 // Run against the static Web server. USB and the production Worker are verified separately.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const path = require('node:path');
 const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../security/node_modules/playwright');
 (async () => {
   const origin = process.env.SHIELDIO_WEB_ORIGIN || 'http://127.0.0.1:3000';
@@ -9,6 +10,7 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../
   const browser = await (engine === 'webkit' ? webkit : chromium).launch(engine === 'webkit' ? {} : { executablePath: process.env.SHIELDIO_BROWSER_EXECUTABLE, args:['--no-sandbox'] });
   const artifactDir = process.env.SHIELDIO_SCREENSHOTS || '/tmp/shieldio-web-checks';
   await fs.mkdir(artifactDir,{recursive:true});
+  const {version}=JSON.parse(await fs.readFile(path.join(__dirname,'../assets/data/web-version.json'),'utf8'));
   const results=[];
   try {
     for (const [width,height] of [[390,844],[768,1024],[1024,600],[1440,900]]) for (const theme of ['light','dark']) {
@@ -38,6 +40,12 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../
       assert.equal(await page.locator('#dotaznik a').count(),1);
       await page.evaluate(async()=>{for(const image of document.images){if(image.loading==='lazy')image.loading='eager';}await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));});
       await page.screenshot({path:`${artifactDir}/${label}-home-${width}-${theme}.png`,fullPage:true});
+      const versionLabel=page.locator('[data-web-version]');
+      assert.equal(await versionLabel.textContent(),`© 2026 Shieldio · Web ${version}`);
+      await versionLabel.scrollIntoViewIfNeeded();
+      const versionBox=await versionLabel.boundingBox();
+      assert.ok(versionBox.x>=0&&versionBox.x+versionBox.width<=width+1,'Web version fits mobile footer');
+      await page.locator('.shieldio-footer').screenshot({path:`${artifactDir}/${label}-footer-${width}-${theme}.png`});
       await ctas.nth(0).click();
       await page.waitForURL('**/start/');
       assert.equal(await page.locator('a[href*="preset=blikani"]').count(),1);
