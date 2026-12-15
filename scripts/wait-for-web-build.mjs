@@ -24,3 +24,18 @@ export async function waitForWebBuild({origin,sha,version,fetchImpl=fetch,sleep=
   }
   throw new Error(`Production Web did not converge to ${sha}/${version}: ${last}`);
 }
+
+// Asset propagation can briefly return 5xx after a successful Worker upload.
+// Keep the expected status checks in the caller, including 404 for retired photos.
+export async function fetchWebResource({url,fetchImpl=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),attempts=8,interval=2000}) {
+  for(let attempt=0;attempt<attempts;attempt++) {
+    const target=new URL(url);
+    target.searchParams.set('__shieldio_check',`${Date.now()}-${attempt}`);
+    try {
+      const response=await fetchImpl(target,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(25000)});
+      if(![408,429].includes(response.status) && response.status<500 || attempt+1===attempts)return response;
+      await response.body?.cancel();
+    } catch(error) {if(attempt+1===attempts)throw error;}
+    await sleep(interval);
+  }
+}

@@ -15,7 +15,7 @@ Jedinou cestou vydání je nyní:
 
 Wrangler ponechává pojistku proti nasazení mimo tento release job. Audit podporuje opakované čtení konfigurace; údržbová akce odpojení je idempotentní a kontroluje identitu konkrétního Workeru. Regresní test ověřuje, že nemůže odstranit triggery jiné aplikace. Shieldio Software se nezvyšuje z 1.0.6; Web změny samy nespouštějí jeho produkční vydání.
 
-První řádné vydání 1.0.3 úspěšně publikovalo Worker, ale jeho bezprostřední živá kontrola narazila na dočasnou 404 manifestu během propagace na vlastní doménu. Původní smyčka opakovala pouze starší manifest 200; požadavek s 404 skončil před opakováním. Oprava opakuje i přechodné HTTP a síťové chyby, čeká omezeně a stále vyžaduje přesný SHA i verzi. Regresní test simuluje první 404, 503, starý build a následně správné vydání; nedostupný manifest ani nesprávná verze nikdy nejsou úspěchem.
+První řádné vydání 1.0.3 úspěšně publikovalo Worker, ale jeho bezprostřední živá kontrola narazila na dočasnou 404 manifestu během propagace na vlastní doménu. Původní smyčka opakovala pouze starší manifest 200; požadavek s 404 skončil před opakováním. Oprava opakuje i přechodné HTTP a síťové chyby, čeká omezeně a stále vyžaduje přesný SHA i verzi. Regresní test simuluje první 404, 503, starý build a následně správné vydání; nedostupný manifest ani nesprávná verze nikdy nejsou úspěchem. Stejná omezená tolerance přechodných 5xx platí pro čtení jednotlivých souborů; používá čerstvé kontrolní URL, zachovává očekávané statusy a trvalé selhání nepovažuje za úspěch.
 
 ## Dodané fotografie
 

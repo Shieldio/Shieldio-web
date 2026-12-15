@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {waitForWebBuild} from './wait-for-web-build.mjs';
+import {waitForWebBuild,fetchWebResource} from './wait-for-web-build.mjs';
 const origin = process.argv[2];
 const sha = process.argv[3];
 assert.ok(origin && /^[a-f0-9]{40}$/.test(sha || ''), 'Pass production origin and expected SHA');
 const {version} = JSON.parse(readFileSync('assets/data/web-version.json', 'utf8'));
 const get = async path => {
-  const response = await fetch(new URL(path, origin), {headers:{'Cache-Control':'no-cache'}, signal:AbortSignal.timeout(25000)});
+  const response = await fetchWebResource({url:new URL(path,origin)});
   assert.equal(response.status, 200, path);
   return response;
 };
@@ -29,7 +29,7 @@ for (const name of ['product','front','theremin','parking-model']) {
 }
 const retired=JSON.parse(readFileSync('docs/reviews/v3-photo-removal.json','utf8')).removed_sources;
 for(let start=0;start<retired.length;start+=6) await Promise.all(retired.slice(start,start+6).map(async({path})=>{
-  const response=await fetch(new URL(path,origin),{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(25000)});
+  const response=await fetchWebResource({url:new URL(path,origin)});
   assert.equal(response.status,404,`Retired V3 photo/video must not remain public: ${path}`);
 }));
 console.log(`Production Shieldio Web ${version}, ${sha}: student journey, V4 photos, ${retired.length} retired V3 sources and independent editor redirect verified.`);
