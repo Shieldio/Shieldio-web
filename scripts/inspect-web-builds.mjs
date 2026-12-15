@@ -1,4 +1,5 @@
-// Narrow read-only metadata check. Never serialize raw responses, environment
+// Narrow Web build metadata check; writes require an explicit workflow input.
+// Never serialize raw responses, environment
 // variables, tokens, build commands or other Workers' configuration.
 const token=process.env.CLOUDFLARE_API_TOKEN;
 if(!token) throw Error('Missing Cloudflare audit credential');
@@ -13,8 +14,21 @@ async function read(path){
 const scripts=await read('workers/scripts');
 const web=scripts.find(script=>script.id==='shieldio-web');
 if(!web?.tag || !/^[a-f0-9]{32}$/.test(web.tag)) throw Error('Cannot resolve shieldio-web system tag');
-const triggers=await read(`builds/workers/${web.tag}/triggers`);
+let triggers=await read(`builds/workers/${web.tag}/triggers`);
 if(!Array.isArray(triggers) || triggers.some(row=>row.external_script_id!==web.tag)) throw Error('Unexpected trigger ownership');
+if(process.env.DISABLE_WEB_GIT_BUILDS==='true') {
+  for(const trigger of triggers) {
+    if(trigger.branch_excludes?.includes('*')) continue;
+    if(!/^[a-f0-9-]{36}$/.test(trigger.trigger_uuid || '')) throw Error('Invalid Web trigger identifier');
+    const response=await fetch(base+'builds/triggers/'+trigger.trigger_uuid,{
+      method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({branch_excludes:[...new Set([...(trigger.branch_excludes || []),'*'])]}),signal:AbortSignal.timeout(25000)
+    });
+    if(!response.ok || !(await response.json()).success) throw Error('Could not block Web Git trigger: HTTP '+response.status);
+  }
+  triggers=await read(`builds/workers/${web.tag}/triggers`);
+  if(!Array.isArray(triggers) || triggers.some(row=>row.external_script_id!==web.tag || !row.branch_excludes?.includes('*'))) throw Error('Web Git trigger block not confirmed');
+}
 console.log(JSON.stringify({worker:'shieldio-web',script_tag:web.tag,triggers:triggers.map(row=>({
   trigger_uuid:row.trigger_uuid,branch_includes:row.branch_includes,branch_excludes:row.branch_excludes,
   trigger_name:row.trigger_name,build_command_present:!!row.build_command,deploy_command_present:!!row.deploy_command,
