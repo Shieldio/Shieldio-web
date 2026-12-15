@@ -1,5 +1,11 @@
 # Shieldio Software
 
+## Shieldio Web 1.0.4 — verze patičky ze sestavení
+
+- Patička, označení hero a manifest nasazeného buildu se generují společně ze samostatného `web-version.json`; další vydání nevyžaduje ruční změnu textu patičky.
+- Stejný krok probíhá před Web testy i při vydání. Produkční verifier porovnává také viditelnou patičku s verzí buildu. Chybějící či duplicitní značka zastaví sestavení.
+- Test dvou po sobě jdoucích verzí kontroluje nezávislost na Code. Browser test kontroluje patičku při čtyřech šířkách ve světlém/tmavém režimu. Produkční ověření po vydání zůstává otevřené (07-014).
+
 ## Shieldio Software 1.0.7 — kandidát oprav editoru a periferií
 
 - Neplatná frekvence se nepřevádí do tónu; neplatné číslo má na displeji srozumitelný stav. Sdílený vzorek ultrazvuku a timeout zachované.

@@ -15,6 +15,7 @@ await waitForWebBuild({origin,sha,version});
 const home = await (await get('/')).text();
 assert.match(home, /href="\/start\/"[^>]*>Jak začít/);
 assert.match(home, new RegExp(`data-home-version="${version.replaceAll('.', '\\.') }"`));
+assert.ok(home.includes(`<span data-web-version>© 2026 Shieldio · Web ${version}</span>`),'Production footer matches Web build metadata');
 for(const path of ['/start/','/instructions/programovani/','/instructions/baseline/red/v4/','/projekty/','/instructions/baseline/red/zavora/','/instructions/baseline/red/theremin/']) await get(path);
 const editor = await fetch(new URL('/instructions/blokovy-editor.html?preset=blikani&module=led', origin), {redirect:'manual',signal:AbortSignal.timeout(25000)});
 assert.ok([301,302,307,308].includes(editor.status),'Main Web redirects to independent editor');
