@@ -6,6 +6,10 @@ on:
         description: Pouze číst Git build metadata shieldio-web, bez změn TLS
         type: boolean
         default: false
+      retire_web_git_builds:
+        description: Odpojit duplicitní Git build triggery pouze shieldio-web; Worker zůstane zachován
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -29,23 +33,29 @@ jobs:
         with:
           node-version: '22'
       - name: Zvýšit minimum TLS na 1.2 bez oslabení přísnějšího nastavení
-        if: inputs.web_builds_only != true
+        if: inputs.web_builds_only != true && inputs.retire_web_git_builds != true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/cloudflare-minimum-tls.mjs
       - name: Číst pouze metadata bez hodnot secrets
-        if: inputs.web_builds_only != true
+        if: inputs.web_builds_only != true && inputs.retire_web_git_builds != true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SECURITY_STATUS_PATH: ${{ runner.temp }}/cloudflare-security-status.json
         run: node scripts/cloudflare-security-status.mjs
       - name: Přečíst Git triggery hlavního Webu bez změn konfigurace
-        if: inputs.web_builds_only == true
+        if: inputs.web_builds_only == true && inputs.retire_web_git_builds != true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/inspect-web-builds.mjs
+      - name: Odpojit duplicitní Git build triggery pouze shieldio-web
+        if: inputs.retire_web_git_builds == true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RETIRE_WEB_GIT_BUILDS: 'true'
+        run: node scripts/retire-web-git-builds.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: inputs.web_builds_only != true
+        if: inputs.web_builds_only != true && inputs.retire_web_git_builds != true
         with:
           name: cloudflare-security-metadata
           path: ${{ runner.temp }}/cloudflare-security-status.json
