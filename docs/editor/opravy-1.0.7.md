@@ -30,6 +30,8 @@ Výchozí revize: `36b9cff` z aktuálního `origin/main`, Code 1.0.6 a Web 1.0.3
 - `tests/code-1.0.7-browser.test.cjs` a stávající browser sada: reálné pointery, spojení, náhled, Undo, kopie a geometrii při 390×844, 768×1024, 1024×600, 1440×900 ve světlém/tmavém režimu. Screenshoty se ukládají do `/tmp/shieldio-1.0.7-renders/`.
 - Kontroly obsahu, překladů, CSP, transportu, startu, knihoven, UI a izolace vydávání.
 
+Při exportu `.ino` se znakem stupňů je potřeba použít stejnou knihovnu s doplněným fontem (`0.3.0-web.3` v `assets/arduino/ShieldioDisplay.json`); původní upstream 0.3.0 má pouze ASCII. Patch ani tento kandidát neznamenají vydání nové upstream knihovny. Nulová délka tónu zachovává původní význam Arduino API: souvislý tón.
+
 ## Nezávislé čtení Flash
 
 Po neshodě ulož přesný původní HEX, technický log (read1/read2) a nastavení Nano/Uno a bootloaderu. Bez nového zápisu přečti desku AVRDUDE. Použij skutečný port a odpovídající rychlost bootloaderu (115200, případně staré Nano 57600):

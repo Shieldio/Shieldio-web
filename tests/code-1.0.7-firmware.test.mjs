@@ -60,6 +60,8 @@ int main(){
   assert(tones==before);
   shieldioTone(10,306.13,100);assert(tones==before+1&&lastHz==306&&lastMs==100);
  }
+ // Arduino duration zero means a continuous tone; preserve that legacy API.
+ int beforeContinuous=tones;shieldioTone(10,440,0);assert(tones==beforeContinuous+1&&lastMs==0);
  // UTF-8 degree maps to one visible cell; explicit pixels rule out '?'/blank.
  shieldioDisplay.clear();shieldioDisplay.text(0,0,"°");shieldioDisplay.render();
  assert(Wire.ram[0]==6&&Wire.ram[1]==9&&Wire.ram[2]==9&&Wire.ram[3]==6);

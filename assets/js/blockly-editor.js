@@ -1257,8 +1257,8 @@ document.addEventListener("DOMContentLoaded", () => {
       globals.push((features.graphics ? "ShieldioCanvas" : "ShieldioDisplay") + " shieldioDisplay;");
       setup.push("shieldioDisplay.begin();");
     }
-    // The existing display library uses an 8x8 ASCII font. Wrap in generated
-    // firmware so exported sketches still work with the public library.
+    // Wrap UTF-8 into cells of the bundled 8x8 font. Exported sketches using
+    // degrees need the same degree-capable ShieldioDisplay font patch.
     if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => (body.includes("shieldioPrintWrapped(") || body.includes("shieldioPrintValueAt(")))) {
       helpers.push(String.raw`char shieldioTextGlyph(const char *&p) {
   uint8_t c = (uint8_t)*p++;
@@ -1393,7 +1393,7 @@ void shieldioPrintValueAt(uint8_t col, uint8_t row, const char *value, uint8_t *
       helpers.push(`void shieldioTone(uint8_t pin, float frequency, float duration) {
   // Validate floats before conversion to AVR's 16-bit frequency / 32-bit time.
   if (!isfinite(frequency) || frequency < 1 || frequency > 65535 ||
-      !isfinite(duration) || duration <= 0 || duration >= 4294967296.0f) {
+      !isfinite(duration) || duration < 0 || duration >= 4294967296.0f) {
     noTone(pin);
     return;
   }
