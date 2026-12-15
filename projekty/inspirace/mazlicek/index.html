@@ -8,18 +8,27 @@
 <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
 <link rel="stylesheet" href="/assets/css/style.css?v=20261125-flow">
 <link rel="stylesheet" href="/assets/css/creative.css">
-<meta name="description" content="Zvířátko na OLED reaguje na péči a s časem mění náladu. Zadání pro Shieldio RED s postupem a kontrolou výsledku.">
+<meta name="description" content="Začni ověřeným zvířátkem ovládaným tlačítkem. Hlad a nálada měnící se s časem jsou rozšíření k vlastnímu naprogramování. Zadání pro Shieldio RED s postupem a kontrolou výsledku.">
 <link rel="canonical" href="https://shieldio.cz/projekty/inspirace/mazlicek/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shieldio.cz/projekty/inspirace/mazlicek/">
 <meta property="og:title" content="Virtuální mazlíček – zadání pro RED | Shieldio">
-<meta property="og:description" content="Zvířátko na OLED reaguje na péči a s časem mění náladu. Zadání pro Shieldio RED s postupem a kontrolou výsledku.">
+<meta property="og:description" content="Začni ověřeným zvířátkem ovládaným tlačítkem. Hlad a nálada měnící se s časem jsou rozšíření k vlastnímu naprogramování. Zadání pro Shieldio RED s postupem a kontrolou výsledku.">
 <meta property="og:locale" content="cs_CZ">
 <meta property="og:site_name" content="Shieldio">
-<meta property="og:image" content="https://shieldio.cz/assets/images/og-image.png">
+<meta property="og:image" content="https://shieldio.cz/assets/images/social-20261215-learn.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Virtuální mazlíček – zadání pro RED | Shieldio">
+<meta name="twitter:description" content="Začni ověřeným zvířátkem ovládaným tlačítkem. Hlad a nálada měnící se s časem jsou rozšíření k vlastnímu naprogramování. Zadání pro Shieldio RED s postupem a kontrolou výsledku.">
+<meta name="twitter:image" content="https://shieldio.cz/assets/images/social-20261215-learn.jpg">
+<meta name="twitter:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
 <!-- seo-generated:start -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Arduino projekty pro Shieldio RED","item":"https://shieldio.cz/projekty/"},{"@type":"ListItem","position":3,"name":"Virtuální mazlíček – zadání pro RED","item":"https://shieldio.cz/projekty/inspirace/mazlicek/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Virtuální mazlíček – zadání pro RED","description":"Zvířátko na OLED reaguje na péči a s časem mění náladu. Zadání pro Shieldio RED s postupem a kontrolou výsledku.","url":"https://shieldio.cz/projekty/inspirace/mazlicek/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Virtuální mazlíček – zadání pro RED","description":"Začni ověřeným zvířátkem ovládaným tlačítkem. Hlad a nálada měnící se s časem jsou rozšíření k vlastnímu naprogramování. Zadání pro Shieldio RED s postupem a kontrolou výsledku.","url":"https://shieldio.cz/projekty/inspirace/mazlicek/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
 <script type="module" src="/assets/js/site-analytics.mjs"></script>
 <!-- seo-generated:end -->
 </head>
@@ -28,13 +37,7 @@
   <div class="topbar-inner">
     <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
     <div class="nav-links">
-      <nav>
-        <a href="/projekty/" data-i18n="nav.creativeProjects" aria-current="page">Projekty</a>
-        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
-        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
-        <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
-        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
-      </nav>
+      <nav><a href="/start/" data-i18n="web.start">Jak začít</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/instructions/blokovy-editor.html" class="nav-code-link" data-i18n="home.hero.v101.editor">Otevřít editor</a></nav>
       <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -43,39 +46,22 @@
 </div>
 <main class="creative-page" id="creativePage" data-page="idea" data-detail="mazlicek">
   <p><a href="/projekty/">Všechny projekty</a></p>
-  <header class="creative-hero"><h1>Virtuální mazlíček – zadání pro RED</h1><p>Zvířátko na OLED reaguje na péči a s časem mění náladu. Zadání pro Shieldio RED s postupem a kontrolou výsledku.</p></header>
-  <p>Vytvoř virtuálního mazlíčka, který reaguje na péči a plynutí času.</p>
+  <header class="creative-hero"><h1>Virtuální mazlíček – zadání pro RED</h1><p>Začni ověřeným zvířátkem ovládaným tlačítkem. Hlad a nálada měnící se s časem jsou rozšíření k vlastnímu naprogramování. Zadání pro Shieldio RED s postupem a kontrolou výsledku.</p></header>
+  <p>Koncept k vlastnímu naprogramování; nejde o ověřený hotový projekt.</p><p>Začni blokovým zvířátkem. Potom navrhni hlad v rozsahu 0–3: B1 nakrmí, B2 si hraje; až po ověření tlačítek přidej změnu stavu po čase.</p>
     <section class="creative-section"><h2>Očekávané chování</h2><ul class="creative-reference-links"><li>Na OLED má mazlíček alespoň dvě nálady, například spokojený a hladový.</li><li>Časem se zhorší nálada, tlačítko B1 mu pomůže.</li></ul></section>
     <section class="creative-section"><h2>První postup</h2><ul class="creative-reference-links"><li>Vyber výrazy v kategorii Displej – Zvířátka.</li><li>Vymysli proměnnou pro potřebu péče a pravidla její změny.</li></ul></section>
     <section class="creative-section"><h2>Rozšíření</h2><p>Dej mu stav hladu a vlastní výrazy obličeje.</p><ul class="creative-reference-links"><li>Přidej krmení, hraní a další výraz obličeje.</li><li>Přidej krátký zvuk nebo indikaci nízké energie.</li></ul></section>
-    <section class="creative-section"><h2>Jak ověřit výsledek</h2><p>Bez zásahu se nálada změní a tlačítkem ji lze opakovaně zlepšit.</p></section>
+    <section class="creative-section"><h2>Jak ověřit výsledek</h2><p>Podržení tlačítka se započítá jen jednou, hlad nepřekročí 0–3 a nová hra obnoví výchozí stav. Časové rozšíření vyzkoušej i bez stisků.</p></section>
     <p><a href="/instructions/blokovy-editor.html?idea=mazlicek">Otevřít zadání v editoru</a></p><ul class="creative-reference-links"><li><a href="/instructions/baseline/red/zviratko/">Nastavení a nápady pro zvířátka</a></li><li><a href="https://github.com/Shieldio/ShieldioDisplay">ShieldioDisplay: zdroj a dokumentace</a></li></ul>
 </main>
-<footer class="shieldio-footer">
-  <div class="wrap">
-    <div class="shieldio-footer-main">
-      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
-      <nav class="footer-nav" aria-label="Shieldio">
-        <div>
-          <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
-          <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
-          <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
-          <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
-        </div>
-        <div>
-          <a href="/start/" data-i18n="welcome.headingPlain">První spuštění</a>
-          <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
-          <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
-          <a href="/company/about.html" data-i18n="nav.about">O nás</a>
-        </div>
-      </nav>
-    </div>
-    <div class="shieldio-footer-end">
-      <span>© 2026 Shieldio</span>
-      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
-    </div>
-  </div>
-</footer>
+<footer class="shieldio-footer"><div class="wrap"><div class="shieldio-footer-main">
+<a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+<nav class="footer-nav" aria-label="Shieldio"><div><h3  data-i18n="web.footer.create">Tvoření a návody</h3>
+<a href="/start/" data-i18n="web.start">Jak začít</a><a href="/instructions/blokovy-editor.html" data-i18n="home.hero.v101.editor">Otevřít editor</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a><a href="/instructions/jak-to-funguje/" data-i18n="home.simple.learn.title">Jak fungují součástky</a><a href="/edu/index.html" data-i18n="nav.edu">Edu</a>
+</div><div><h3  data-i18n="web.footer.project">Shieldio a spolupráce</h3>
+<a href="/products/index.html" data-i18n="nav.products">Produkty</a><a href="/company/about.html" data-i18n="nav.about">O nás</a><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/company/dotaznik.html" data-i18n="web.survey.short">Dotazník</a>
+<a href="/faq.html" data-i18n="footer.faq">FAQ</a><a href="/aktuality/index.html" data-i18n="footer.news">Aktuality</a><a href="/company/beta-testovani.html" data-i18n="beta.homeEntry">Průvodce beta testováním pro učitele a vedoucí</a><a href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
+</div></nav></div><div class="shieldio-footer-end"><span>© 2026 Shieldio · Web 1.0.3</span><p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p></div><p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p></div></footer>
 <script src="/assets/js/navbar.js?v=20261125-flow"></script>
 <script src="/assets/js/theme.js"></script>
 <script src="/assets/js/lang.js"></script>

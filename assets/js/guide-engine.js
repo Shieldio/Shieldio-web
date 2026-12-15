@@ -257,7 +257,7 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
 
   function photoOrPlaceholder(src, label) {
     if (src) return `<img src="${src}" alt="${label}">`;
-    return `<div class="founder-photo-placeholder">FOTO<br>${label.toUpperCase()}</div>`;
+    return "";
   }
 
   function renderProgress() {
@@ -454,6 +454,7 @@ window.SHIELDIO_MOUNT_GUIDE = function(DATA, root, options = {}) {
 
   function renderAssemblyScene(step) {
     const a = DATA.assembly;
+    if (!a.image) return `<figure class="assembly-scene assembly-text-only"><figcaption>${state.uiLang === "en" ? "RED V3 photographs have been retired. Continue with the text instructions. A verified V4 assembly photograph is not available; compare your board labels with the V4 pin map." : "Fotografie RED V3 byly staženy. Pokračuj podle textových kroků. Ověřená fotografie osazení V4 zatím chybí; porovnej popisky své desky s přehledem pinů V4."} <a href="/instructions/baseline/red/v4/">${state.uiLang === "en" ? "V4 pin map" : "Piny V4"}</a></figcaption></figure>`;
     const index = DATA.steps.filter(s => s.scene).findIndex(s => s.id === step.id);
     const target = a.targets[index];
     const [tx, ty, tw, th] = target.box;

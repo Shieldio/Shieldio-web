@@ -65,9 +65,9 @@ window.SHIELDIO_GUIDE = {
       }
     },
     title: { cs: "Automatická závora", en: "Automatic Barrier" },
-    image: "../../../../assets/images/RED_barrier_closed.jpeg",
-    doneVideo: "../../../../assets/videos/RED_demo.mp4",
-    doneVideoPoster: "../../../../assets/images/RED_demo_poster.jpg",
+    image: "/assets/images/red-v4/red-v4-parking-model.webp",
+    doneVideo: null,
+    doneVideoPoster: null,
     tier: "red",
     difficulty: { cs: "Red · Pokročilá", en: "Red · Advanced" },
     duration: { cs: "45 minut · rozšířeně 90", en: "45 minutes · 90 extended" },
@@ -85,7 +85,7 @@ window.SHIELDIO_GUIDE = {
   glossary: {
     servo: {
       term: { cs: "Servo", en: "Servo" },
-      photo: "../../../../assets/images/RED_barrier_open.jpeg",
+      photo: null,
       text: {
         cs: "Motor, který se dokáže natočit do přesného úhlu (obvykle 0–180°) a v něm zůstat. Řídí se elektrickým pulzem (PWM signálem). Délka pulzu určuje úhel natočení.",
         en: "A motor that can turn to a precise angle (usually 0–180°) and hold it. It's controlled by an electrical pulse (a PWM signal), the pulse length sets the angle.",
@@ -141,7 +141,7 @@ window.SHIELDIO_GUIDE = {
     },
     arduino: {
       term: { cs: "Arduino", en: "Arduino" },
-      photo: "../../../../assets/images/RED_detail_nano_oled_white.jpg",
+      photo: null,
       text: {
         cs: "Malý počítač (mikrokontrolér) uvnitř desky Shieldio, který podle nahraného programu ovládá senzory a výstupy.",
         en: "A small computer (microcontroller) inside the Shieldio board, it controls sensors and outputs according to the program you upload.",
@@ -151,7 +151,7 @@ window.SHIELDIO_GUIDE = {
     },
     pin: {
       term: { cs: "Pin", en: "Pin" },
-      photo: "../../../../assets/images/RED_layout_labeled.png",
+      photo: null,
       text: {
         cs: "Kovový kontakt na desce, kterým se propojují jednotlivé součástky: vstupy a výstupy signálu i napájení.",
         en: "A metal contact on the board used to connect individual parts: signal inputs and outputs, and power.",
@@ -185,7 +185,7 @@ window.SHIELDIO_GUIDE = {
     {
       id: "shieldio-red",
       name: { cs: "Shieldio RED", en: "Shieldio RED" },
-      photo: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
+      photo: null,
       what: {
         cs: "Hlavní deska celého projektu. Na ni se připojuje servo i ultrazvukový senzor.",
         en: "The main board for the whole project. The servo and ultrasonic sensor both connect to it.",
@@ -215,7 +215,7 @@ window.SHIELDIO_GUIDE = {
     {
       id: "servo",
       name: { cs: "Servo SG90", en: "SG90 Servo" },
-      photo: "../../../../assets/images/RED_barrier_open.jpeg",
+      photo: null,
       what: { cs: "Motor, který otáčí ramenem závory.", en: "The motor that turns the barrier's arm." },
       how: {
         cs: "Řídí se PWM signálem. Délka pulzu určuje, do jakého úhlu se natočí.",
@@ -282,7 +282,7 @@ window.SHIELDIO_GUIDE = {
         en: "Connect the <span class=\"term\" data-term=\"servo\">servo</span>",
       },
       type: "wiring",
-      photo: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
+      photo: null,
       instructions: {
         cs: "Servo zapoj do konektoru označeného <b>SERVO</b> na desce Shieldio RED. Před zasunutím bez napájení ověř GND, napájení a signál podle potisku desky.",
         en: "Plug the servo into the connector labeled <b>SERVO</b> on the Shieldio RED board. Disconnect power and match the power and signal labels on the module and board.",

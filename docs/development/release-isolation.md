@@ -38,6 +38,6 @@ Interní release PR neopakuje Code testy, které už běží na jeho push commit
 - Nový commit ruší zastaralý běh stejné vývojové větve a starší Web PR testy. Rozběhnuté produkční nasazení se automaticky neruší.
 - Základ prostředí je Ubuntu 24.04 a Node.js 22. Cache obsahuje stažené npm balíčky podle zamčených závislostí; každý job stále provádí `npm ci --ignore-scripts`. `node_modules` ani výsledky testů se necachují.
 - Funkční testy, skutečná AVR kompilace, browser testy, sken tajemství, audit závislostí i OSV zůstávají povinné před nasazením. Sdílené kontrakty se ověřují pro obě aplikace.
-- Produkční Web publikuje pouze `deploy-main-worker.yml`; Code pouze Code pipeline. Souběžné Git nasazování hlavního Webu v Cloudflare musí být vypnuté. Jde o nastavení účtu mimo repozitář; kontrola dashboardu byla při vydání 1.0.5 uživatelem odložena a tento PR ji nepředstírá.
+- Produkční Web publikuje pouze `deploy-main-worker.yml`; Code pouze Code pipeline. Souběžné Git build triggery hlavního Webu v Cloudflare byly odpojené při Web 1.0.3; API potvrdilo nula triggerů pro shieldio-web. Stav lze opakovat přes audit-cloudflare.yml s web_builds_only=true. Produkční pojistka ve wrangler.jsonc povoluje pouze hlavní GitHub release job. Ostatní Workery mají samostatné nastavení.
 
 Repozitář, část assetů a produkční Durable Objects jsou společné; změny sdíleného backendu musí být zpětně kompatibilní. Ochrana větve a povinné GitHub status checks jsou samostatné nastavení účtu, nikoli výsledek změny těchto workflow.

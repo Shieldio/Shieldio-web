@@ -19,12 +19,14 @@ for (const lang of ['cs', 'en']) {
   w.localStorage.setItem('shieldio-lang', lang);
   w.eval(data); w.eval(engine);
   assert.match(w.document.querySelector('.guide-step-title').textContent, /ultrazvuk/);
-  assert.equal(w.document.querySelectorAll('.assembly-target.is-current').length, 1);
+  assert.equal(w.document.querySelectorAll('.assembly-target.is-current').length, 0);
+  assert.ok(w.document.querySelector('.assembly-text-only'), 'Text instructions remain when V4 placement photography is missing');
   assert.match(w.document.querySelector('figcaption').textContent, /V3/);
   assert.match(w.document.querySelector('figcaption').textContent, /V4/);
   w.document.querySelector('[data-action="ok"]').click();
   assert.equal(w.location.hash, '#step=connect-oled');
-  assert.equal(w.document.querySelectorAll('.assembly-target.is-done').length, 1);
+  assert.equal(w.document.querySelectorAll('.assembly-target.is-done').length, 0);
+  assert.match(w.document.querySelector('.guide-step-title').textContent, /displej|display|OLED/i);
   w.document.querySelector('[data-action="ok"]').click();
   assert.equal(w.location.hash, '#step=connect');
   w.document.querySelector('[data-action="ok"]').click();

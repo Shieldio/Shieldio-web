@@ -1,28 +1,33 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inspirations, inspirationDetails, lessons, practicalResources, projects } from "../assets/js/creative-content.mjs";
+import { inspirations, inspirationDetails, lessons, practicalResources, projects, withdrawnIdeas, exerciseIdeas } from "../assets/js/web-catalog.mjs";
 import { ideaPath, lessonPath, projectPath } from "../assets/js/seo-routes.mjs";
 
 const root = new URL("../", import.meta.url);
 const site = "https://shieldio.cz";
 // Use only the approved RED product photo and logo already present in the repository.
 // A new filename is intentional: shared-link crawlers cache images independently.
-const socialRevision = "20261213";
-const socialAsset = kind => "assets/images/social-" + socialRevision + "-" + kind + ".jpg";
+const socialRevision = kind => kind === "code" ? "20261213" : "20261215";
+const socialAsset = kind => "assets/images/social-" + socialRevision(kind) + "-" + kind + ".jpg";
 const socialImageFor = path => path === "/instructions/blokovy-editor" || path.startsWith("/moje-vytvory") || path.startsWith("/arduino-online-editor") ? "code" : /^\/(?:pro-ucitele|instructions|edu|projekty|start)(?:\/|$)/.test(path) || /^\/company\/(?:pro-ucitele|metodika)/.test(path) ? "learn" : "red";
 const socialAlt = {"red":"Shieldio RED – elektronika a blokové programování","learn":"Shieldio – výuka elektroniky a programování s deskou RED","code":"Shieldio Code – online editor pro Arduino a Shieldio RED"};
 const socialUrl = kind => site + "/" + socialAsset(kind);
 const image = socialUrl("red");
 const originalCard = fileURLToPath(new URL("assets/images/shieldio-red-social.jpg", root));
-copyFileSync(originalCard, fileURLToPath(new URL(socialAsset("red"), root)));
+// Keep the existing official logo/text artwork; replace only the old product
+// photograph with the owner's supplied image, fitted whole into the right half.
+execFileSync("convert", [originalCard, "-fill", "#f8f8fa", "-draw", "rectangle 590,0 1199,629",
+  "(", fileURLToPath(new URL("assets/images/red-v4/red-v4-product.webp", root)), "-resize", "590x590", ")",
+  "-gravity", "East", "-geometry", "+10+0", "-composite", "-strip", "-quality", "91",
+  fileURLToPath(new URL(socialAsset("red"), root))]);
 for (const [kind, title, first, second] of [
   ["learn", "Pro učitele", "Výuka elektroniky", "a programování"],
   ["code", "Shieldio Code", "Arduino editor", "v prohlížeči"],
 ]) {
   // Retain the original logo and unmodified product photograph on the right.
-  execFileSync("convert", [originalCard, "-fill", "#f8f8fa", "-draw", "rectangle 40,190 585,515",
+  execFileSync("convert", [fileURLToPath(new URL(socialAsset("red"), root)), "-fill", "#f8f8fa", "-draw", "rectangle 40,190 585,515",
     "-font", "DejaVu-Sans-Bold", "-pointsize", "57", "-fill", "#1d1d1f", "-annotate", "+66+278", title,
     "-font", "DejaVu-Sans", "-pointsize", "39", "-annotate", "+66+370", first,
     "-annotate", "+66+425", second, "-strip", "-quality", "91",
@@ -72,7 +77,7 @@ for (const [id, item] of Object.entries(projects)) {
 for (const [id, [title, pitch, extension]] of Object.entries(inspirations)) {
   if (Object.hasOwn(projects, id) || !inspirationDetails[id]) continue;
   const [goal, behavior, steps, variations, done] = inspirationDetails[id];
-  const content = `<p>${cs(goal)}</p>
+  const content = `<p>Koncept k vlastnímu naprogramování; nejde o ověřený hotový projekt.</p><p>${cs(goal)}</p>
     ${heading("Očekávané chování", list(behavior.map(cs)))}
     ${heading("První postup", list(steps.map(cs)))}
     ${heading("Rozšíření", `<p>${cs(extension)}</p>${list(variations.map(cs))}`)}
@@ -98,24 +103,34 @@ for (const [path, { id, kind, title, description, content, parent }] of details)
   const pageType = kind === "lesson" ? "teachers" : kind;
   const pageHeading = kind === "project" ? title + " s Arduinem" : kind === "idea" ? title + " – zadání pro RED" : title;
   const pageTitle = title + (kind === "lesson" ? " – příprava hodiny" : kind === "idea" ? " – zadání pro RED" : " – Arduino projekt") + " | Shieldio";
+  const withdrawn = kind === "idea" && withdrawnIdeas.includes(id);
+  const visibleContent = withdrawn ? `<p>Toto zadání bylo staženo z nabídky. Pro otázky a volby použij ${link(projectPath("kviz"), "interaktivní kvíz")}; další zadání najdeš v ${link(projectHub, "projektech")}.</p>` : content;
   const html = template.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n" + generatedDetail)
+    .replace("<head>", withdrawn ? '<head>\n<meta name="robots" content="noindex,follow">' : "<head>")
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${site + path}">`)
     .replace(/<title>[^<]+<\/title>/, `<title>${escaped(pageTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escaped(description)}">`)
     .replace(/<body[^>]*>/, "<body>")
     .replace(/<main[\s\S]*?<\/main>/, () => `<main class="creative-page" id="creativePage" data-page="${pageType}" data-detail="${escaped(id)}">
   <p>${link(parent, kind === "lesson" ? "Všechny přípravy hodin" : "Všechny projekty")}</p>
-  <header class="creative-hero"><h1>${escaped(pageHeading)}</h1><p>${escaped(description)}</p></header>
-  ${content}
+  <header class="creative-hero"><h1>${escaped(pageHeading)}</h1><p>${withdrawn ? "Zadání bylo staženo z nabídky." : escaped(description)}</p></header>
+  ${visibleContent}
 </main>`);
   write(path.slice(1) + "index.html", html);
 }
 
-const entryList = kind => list([...details].filter(([, item]) => item.kind === kind)
-  .map(([path, item]) => link(path, item.title)));
+const entryList = kind => {
+  const entries = [...details].filter(([, item]) => kind === "exercise" ? item.kind === "idea" && exerciseIdeas.includes(item.id) : item.kind === kind && !withdrawnIdeas.includes(item.id) && !exerciseIdeas.includes(item.id) && item.id !== "hudba");
+  if (kind === "project") {
+    entries.sort(([, a], [, b]) => (a.id === "zavora" ? -2 : a.id === "parkovani" ? -1 : 0) - (b.id === "zavora" ? -2 : b.id === "parkovani" ? -1 : 0));
+    entries.splice(1, 0, ["/instructions/baseline/red/theremin/", {title:"Bezdotykový teremin"}]);
+  }
+  return list(entries.map(([path, item]) => link(path, item.title)));
+};
 const replaceBlock = (html, name, content) => html.replace(
   new RegExp(`<!-- ${name}:start -->[\\s\\S]*?<!-- ${name}:end -->`, "g"),
   () => `<!-- ${name}:start -->\n${content}\n<!-- ${name}:end -->`);
-write("projekty/index.html", replaceBlock(projectTemplate, "seo-projects", entryList("project"))
+write("projekty/index.html", replaceBlock(replaceBlock(projectTemplate, "seo-exercises", entryList("exercise")), "seo-projects", entryList("project"))
   .replace(/<!-- seo-ideas:start -->[\s\S]*?<!-- seo-ideas:end -->/g,
     () => `<!-- seo-ideas:start -->\n${entryList("idea")}\n<!-- seo-ideas:end -->`));
 write("pro-ucitele/index.html", replaceBlock(lessonTemplate, "seo-lessons", entryList("lesson")));

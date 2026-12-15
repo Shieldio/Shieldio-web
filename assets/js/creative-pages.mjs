@@ -1,5 +1,5 @@
 import { projectPath as projectUrl, ideaPath as ideaUrl, lessonPath as lessonUrl } from "./seo-routes.mjs";
-import { capabilities, checkpoints, exercises, inspirations, lessons, levels, practicalResources, projects, references, statuses } from "./creative-content.mjs";
+import { capabilities, checkpoints, exercises, inspirations, lessons, levels, practicalResources, projects, references, statuses, inspirationDetails, withdrawnIdeas, exerciseIdeas } from "./web-catalog.mjs";
 import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, scope, teacherPath, workHref } from "./creative-state.mjs";
 import { button, details, el, fact, group, inspirationBrief, link, t } from "./creative-dom.mjs";
 
@@ -26,7 +26,8 @@ const meta = text => el("p", { class: "creative-meta" }, text);
 
 function art(project) {
   const attrs = { class: "creative-art creative-art-" + project.visual, "aria-hidden": "true" };
-  if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/RED_barrier_open_white.jpg", alt: "", loading: "lazy", width: "1254", height: "1254" }));
+  if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/red-v4/red-v4-parking-model.webp", alt: "", loading: "lazy", width: "1448", height: "1086" }));
+  if (project.visual === "parking") return el("div", attrs, el("span", {}, t("Ultrazvuk → vzdálenost → LED", "Ultrasonic sensor → distance → LEDs")));
   if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
   const labels = {
     parking: ["OLED · cm", "20"], alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"], dice: ["BODY / SCORE", "⚃ ⚃ ⚄"]
@@ -61,14 +62,26 @@ function library() {
     el("nav", { class: "creative-anchors", "aria-label": t("Obsah projektů", "Project contents") },
       secondary(t("Hlavní projekty", "Main projects"), "#hlavni"), secondary(t("Inspirace", "Ideas"), "#inspirace"),
       secondary(t("Kombinátor", "Combiner"), "#kombinator")),
-    section("hlavni", t("Hlavní projekty", "Main projects"), el("div", { class: "creative-grid" },
-      Object.entries(projects).map(([id, item]) => projectCard(id, item)))),
-    section("kombinator", t("Kreativní kombinátor", "Creative combiner"), combiner()),
-    section("inspirace", t("Inspirace", "Ideas"), el("div", { class: "creative-grid" },
-      Object.entries(inspirations).filter(([id]) => !Object.hasOwn(projects, id)).map(([id, item]) => inspirationCard(id, item)))),
-    section("zacatek", t("První pokus a dokumentace", "First experiment and documentation"),
+    section("zacatek", t("První pokus", "First experiment"),
       el("article", { class: "creative-card creative-card-body" }, el("h3", {}, link(pick(exercises.blink.title), exercises.blink.href)),
-        el("p", {}, pick(exercises.blink.goal))),
+        el("p", {}, pick(exercises.blink.goal)), secondary(t("Připojení a nahrání programu", "Connect and upload"), "/start/"))),
+    section("hlavni", t("Hlavní projekty", "Main projects"), el("div", { class: "creative-grid" },
+      projectCard("zavora", projects.zavora),
+      el("article", { class: "creative-card creative-card-body" }, el("img", {class:"web-project-photo",src:"/assets/images/red-v4/red-v4-theremin.webp",alt:pick(["Ruka ovládá teremin pomocí ultrazvuku","Hand controls the theremin using ultrasound"]),width:"1448",height:"1086",loading:"lazy"}), el("h3", {}, link(t("Bezdotykový teremin", "Touchless theremin"), "/instructions/baseline/red/theremin/")),
+        el("p", {}, t("Pohyb ruky mění výšku tónu. Postup a ukázka v existujícím návodu.", "Moving your hand changes the pitch. Follow the existing guide and example."))),
+      projectCard("parkovani", projects.parkovani)),
+      el("p", {}, t("Reakční hra je zatím koncept. Zadání najdeš níže; nejde o hotový program.", "The reaction game is currently a concept. Find its brief below; it is not a finished program."))),
+    section("dalsi", t("Další projekty", "More projects"), el("div", { class: "creative-grid" },
+      Object.entries(projects).filter(([id]) => !["zavora", "parkovani"].includes(id)).map(([id, item]) => projectCard(id, item)))),
+    section("inspirace", t("Koncepty k vlastní tvorbě", "Concepts to develop"),
+      el("p", {}, t("Zadání a nápady k naprogramování. Nemají ověřený kompletní postup ani hotovou implementaci.", "Briefs and ideas to program yourself. These do not have a verified complete guide or finished implementation.")),
+      el("div", { class: "creative-grid" }, Object.entries(inspirations)
+        .filter(([id]) => !Object.hasOwn(projects, id) && !withdrawnIdeas.includes(id) && !exerciseIdeas.includes(id) && id !== "hudba")
+        .map(([id, item]) => inspirationCard(id, item)))),
+    section("cviceni", t("Cvičení", "Exercises"), el("div", { class: "creative-grid" },
+      exerciseIdeas.map(id => inspirationCard(id, inspirations[id])))),
+    section("kombinator", t("Vlastní tvorba: vyber součástky", "Create your own: choose components"), combiner()),
+    section("dokumentace", t("Návody a materiály", "Guides and resources"),
       el("ul", { class: "creative-reference-links" }, references.map(([title, path]) => el("li", {}, link(pick(title), path)))))
   ];
 }
@@ -86,7 +99,7 @@ function combiner() {
       results.replaceChildren();
       return;
     }
-    const found = matches(cap);
+    const found = matches(cap).filter(item => !withdrawnIdeas.includes(item.id));
     const full = found.filter(item => item.hits === cap.length);
     const partial = found.filter(item => item.hits !== cap.length);
     message.textContent = full.length
@@ -159,12 +172,17 @@ function projectPage(id, project) {
 }
 
 function inspirationPage(id, [title, pitch,, level, cap]) {
+  if (withdrawnIdeas.includes(id)) return [header(t("Zadání bylo staženo", "Brief withdrawn"), t(
+    "Tento námět právě není v nabídce. Pro otázky a volby použij sjednocený interaktivní kvíz.",
+    "This brief is currently unavailable. Use the unified interactive quiz for questions and choices.")),
+    primary(t("Interaktivní kvíz", "Interactive quiz"), projectUrl("kviz")), secondary(t("Všechny projekty", "All projects"), libraryPath)];
   if (!root.dataset.detail || document.documentElement.lang === "en") document.title = pick(title) + " | Shieldio";
   else document.title = initialTitle;
   return [link(t("← Inspirace", "← Ideas"), libraryPath + "#inspirace", "creative-back"),
-    header(root.dataset.detail && document.documentElement.lang === "cs" ? initialHeading : pick(title), pick(pitch), t("Inspirace pro RED", "Idea for RED")),
+    header(root.dataset.detail && document.documentElement.lang === "cs" ? initialHeading : pick(title), pick(pitch), t("Koncept pro RED · k vlastnímu naprogramování", "RED concept · program it yourself")),
     meta(pick(levels[level])), pills(cap),
-    inspirationBrief(id),
+    el("p", { class: "creative-meta" }, t("Koncept nemá ověřenou hotovou implementaci. Editor otevře pracovní prostor, nikoli dokončený projekt.", "This concept has no verified finished implementation. The editor opens a workspace, not a finished project.")),
+    inspirationBrief(id, inspirationDetails),
     id === "mazlicek" ? el("p", {}, t(
       "V editoru otevři Displej → Zvířátka. Blok pro výraz používá vestavěnou knihovnu ShieldioDisplay.",
       "Open Display → Animals in the editor. The face block uses the bundled ShieldioDisplay library.")) : null,

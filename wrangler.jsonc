@@ -88,5 +88,8 @@
   ],
   "vars": {
     "PLATFORM_SPLIT": "true"
+  },
+  "build": {
+    "command": "node scripts/require-web-release.mjs"
   }
 }

@@ -25,8 +25,8 @@ export const fact = (heading, copy) => el("section", {}, el("h2", {}, heading), 
 
  
 // Shared project brief for the library and editor; keep optional extensions expandable.
-export function inspirationBrief(id) {
-  const brief = inspirationDetails[id];
+export function inspirationBrief(id, briefs = inspirationDetails) {
+  const brief = briefs[id];
   if (!brief) return null;
   const [goal, behavior, steps, extension, done] = brief;
   const section = (heading, ...body) => el("section", { class: "creative-idea-section" }, el("h3", {}, heading), body);

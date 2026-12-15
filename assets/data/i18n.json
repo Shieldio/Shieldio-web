@@ -1312,8 +1312,8 @@
     "en": "I want lessons and clubs to work directly with electronics: measure a distance, change a condition and observe the servo."
   },
   "about.photo_caption": {
-    "cs": "vývoj prototypu",
-    "en": "prototype development"
+    "cs": "Aktuální testovaná deska RED V4",
+    "en": "The RED V4 board currently being tested"
   },
   "about.start_eyebrow": {
     "cs": "Jak projekt vzniká",
@@ -1668,56 +1668,56 @@
     "en": "calculations, units and limits of the models"
   },
   "learn_hub.ohm_h3": {
-    "cs": "01 · Ohmův zákon",
-    "en": "01 · Ohm's law"
+    "cs": "Ohmův zákon",
+    "en": "Ohm's law"
   },
   "learn_hub.ohm_p": {
     "cs": "Proč zrovna 220 Ω u LED, a interaktivní kalkulačka, která to spočítá za tebe.",
     "en": "Why an LED uses a 220 Ω resistor, with an interactive calculator that works it out for you."
   },
   "learn_hub.debounce_h3": {
-    "cs": "02 · Tlačítka a debounce",
-    "en": "02 · Buttons and debounce"
+    "cs": "Tlačítka a debounce",
+    "en": "Buttons and debounce"
   },
   "learn_hub.debounce_p": {
     "cs": "Simuluj skutečný stisk, sleduj zákmity a změň dobu softwarového debounce.",
     "en": "Simulate a real button press, watch the contact bounce, and adjust the software debounce time."
   },
   "learn_hub.diode_h3": {
-    "cs": "03 · Dioda a LED",
-    "en": "03 · Diode and LED"
+    "cs": "Dioda a LED",
+    "en": "Diode and LED"
   },
   "learn_hub.diode_p": {
     "cs": "Měň napětí a typ diody, sleduj směr proudu, práh i jas LED.",
     "en": "Change the voltage and diode type, then observe current direction, threshold, and LED brightness."
   },
   "learn_hub.pwm_h3": {
-    "cs": "04 · PWM",
-    "en": "04 · PWM"
+    "cs": "PWM",
+    "en": "PWM"
   },
   "learn_hub.pwm_p": {
     "cs": "Porovnej střídu pro LED s řídicím pulzem serva a sleduj oba signály v čase.",
     "en": "Compare LED duty cycle with a servo control pulse and observe both signals over time."
   },
   "learn_hub.ultrasonic_h3": {
-    "cs": "05 · Ultrazvuk",
-    "en": "05 · Ultrasonic"
+    "cs": "Ultrazvuk",
+    "en": "Ultrasonic"
   },
   "learn_hub.ultrasonic_p": {
     "cs": "Posuň překážku, změň teplotu a změř dobu letu pulzu tam i zpět.",
     "en": "Move the obstacle, change the temperature, and measure the pulse's round-trip time."
   },
   "learn_hub.capacitor_h3": {
-    "cs": "06 · Kondenzátory",
-    "en": "06 · Capacitors"
+    "cs": "Kondenzátory",
+    "en": "Capacitors"
   },
   "learn_hub.capacitor_p": {
     "cs": "Prozkoumej nabíjecí a vybíjecí křivku a měň odpor, kapacitu i čas.",
     "en": "Explore charging and discharging curves while changing resistance, capacitance, and time."
   },
   "learn_hub.pcb_h3": {
-    "cs": "07 · Co je PCB",
-    "en": "07 · What is a PCB"
+    "cs": "Co je PCB",
+    "en": "What is a PCB"
   },
   "learn_hub.pcb_p": {
     "cs": "Měň rozměry měděné cestičky a sleduj odpor, úbytek napětí i ztrátový výkon.",
@@ -7422,5 +7422,157 @@
   "programming.stageLoad": {
     "cs": "Načítání kompilátoru",
     "en": "Loading compiler"
+  },
+  "web.start": {
+    "cs": "Jak začít",
+    "en": "Get started"
+  },
+  "web.theremin": {
+    "cs": "Bezdotykový teremin",
+    "en": "Touchless theremin"
+  },
+  "web.reaction": {
+    "cs": "Reakční hra",
+    "en": "Reaction game"
+  },
+  "web.reaction.status": {
+    "cs": "Koncept k vlastní tvorbě. Hotový program a ověřený návod zatím nejsou připravené.",
+    "en": "A concept for your own creation. A finished program and verified guide are not available yet."
+  },
+  "web.reaction.link": {
+    "cs": "Prohlédnout zadání konceptu",
+    "en": "Read the concept brief"
+  },
+  "web.start.assembly": {
+    "cs": "Máš nesestavenou desku? Nejdřív ověř její revizi v <a href=\"/instructions/index.html#archiv-v3\">technických podkladech</a>.",
+    "en": "Have an unassembled board? Check its revision in the <a href=\"/instructions/index.html#archiv-v3\">technical documentation</a> first."
+  },
+  "web.first": {
+    "cs": "První pokus",
+    "en": "First experiment"
+  },
+  "web.first.body": {
+    "cs": "Rozblikej zelenou LED na pinu D6. V editoru otevři připravené blikání, použij „Spustit na desce“ a vyber USB port. Po hlášení „Nahráno“ má LED půl sekundy svítit a půl sekundy nesvítit.",
+    "en": "Blink the green LED on D6. Open the blink preset in the editor, choose “Run on board” and select the USB port. After “Uploaded”, the LED should alternate on and off every half second."
+  },
+  "web.first.change": {
+    "cs": "Změň obě čekání na 1 s, nahraj program znovu a porovnej rytmus. Pokud LED nebliká, zkontroluj datový kabel a vybraný port podle návodu.",
+    "en": "Change both waits to 1 s, upload again and compare the rhythm. If the LED stays off, check your data cable and selected port using the guide."
+  },
+  "web.first.open": {
+    "cs": "Otevřít blikání LED",
+    "en": "Open LED blink"
+  },
+  "web.first.help": {
+    "cs": "Podrobný postup připojení a nahrání",
+    "en": "Connection and upload instructions"
+  },
+  "web.create": {
+    "cs": "Vlastní tvorba",
+    "en": "Create your own"
+  },
+  "web.create.cycle": {
+    "cs": "Vymysli → Naprogramuj → Vyzkoušej → Vylepši.",
+    "en": "Imagine → Program → Test → Improve."
+  },
+  "web.create.body": {
+    "cs": "Vyber problém ze svého okolí. Popiš očekávané chování, sestav program z bloků a vyzkoušej ho na desce. Změň vždy jednu věc a porovnej výsledek.",
+    "en": "Choose a problem around you. Describe the expected behavior, build a block program and try it on the board. Change one thing at a time and compare the result."
+  },
+  "web.create.link": {
+    "cs": "Najít zadání a náměty",
+    "en": "Find briefs and ideas"
+  },
+  "web.v4": {
+    "cs": "RED V4: součástky a piny",
+    "en": "RED V4: components and pins"
+  },
+  "web.programming": {
+    "cs": "Připojení a první program",
+    "en": "Connect and write your first program"
+  },
+  "web.archive": {
+    "cs": "Archiv RED V3",
+    "en": "RED V3 archive"
+  },
+  "web.contact": {
+    "cs": "Kontakt a spolupráce",
+    "en": "Contact and collaboration"
+  },
+  "web.current": {
+    "cs": "Aktuální dokumentace RED V4",
+    "en": "Current RED V4 documentation"
+  },
+  "web.v4.body": {
+    "cs": "LED, tlačítka, ultrazvuk, servo, bzučák a OLED. Programovací přehled pro sestavenou V4.",
+    "en": "LEDs, buttons, ultrasonic sensor, servo, buzzer and OLED. Programming reference for an assembled V4."
+  },
+  "web.v4.missing": {
+    "cs": "Ověřený fotonávod sestavení V4 zatím chybí. Montážní fotografie V3 nepoužívej jako osazovací podklad pro V4.",
+    "en": "A verified V4 assembly photo guide is not available yet. Do not use V3 assembly photos as a V4 placement reference."
+  },
+  "web.archive.title": {
+    "cs": "Archiv RED V3: sestavení a technické podklady",
+    "en": "RED V3 archive: assembly and technical documentation"
+  },
+  "web.tools": {
+    "cs": "Užitečné nástroje",
+    "en": "Useful tools"
+  },
+  "web.resistor": {
+    "cs": "Kalkulačka rezistoru pro LED",
+    "en": "LED resistor calculator"
+  },
+  "web.photos.product.alt": {
+    "cs": "Sestavená Shieldio RED s viditelným logem, displejem, senzorem a servem",
+    "en": "Assembled Shieldio RED with its logo, display, sensor and servo"
+  },
+  "web.photos.parking-model.alt": {
+    "cs": "Model parkoviště se Shieldio RED, OLED a zvednutým ramenem serva",
+    "en": "Parking model with Shieldio RED, OLED and a raised servo arm"
+  },
+  "web.photos.theremin.alt": {
+    "cs": "Ruka nad ultrazvukovým senzorem Shieldio RED při hraní na bezdotykový teremin",
+    "en": "Hand above the Shieldio RED ultrasonic sensor while playing the touchless theremin"
+  },
+  "web.photos.front.alt": {
+    "cs": "Čelní pohled na sestavenou desku Shieldio RED a její součástky",
+    "en": "Front view of the assembled Shieldio RED board and components"
+  },
+  "web.photos.reference": {
+    "cs": "Dodaná fotografie sestavené RED. Piny pro programování najdeš v tabulce níže.",
+    "en": "Supplied assembled RED photograph. Find the programming pins in the table below."
+  },
+  "web.interest.link": {
+    "cs": "Mám zájem o RED",
+    "en": "Register interest in RED"
+  },
+  "web.survey.title": {
+    "cs": "Pomozte nám vylepšit Shieldio",
+    "en": "Help us improve Shieldio"
+  },
+  "web.survey.body": {
+    "cs": "Krátký dotazník pro školy a kroužky pomáhá ověřit potřeby výuky a další vývoj RED.",
+    "en": "A short questionnaire for schools and clubs helps us understand teaching needs and develop RED."
+  },
+  "web.survey.open": {
+    "cs": "Vyplnit dotazník",
+    "en": "Complete the questionnaire"
+  },
+  "web.tools.editor": {
+    "cs": "Arduino online editor",
+    "en": "Arduino online editor"
+  },
+  "web.footer.create": {
+    "cs": "Tvoření a návody",
+    "en": "Create and learn"
+  },
+  "web.footer.project": {
+    "cs": "Shieldio a spolupráce",
+    "en": "Shieldio and collaboration"
+  },
+  "web.survey.short": {
+    "cs": "Dotazník",
+    "en": "Questionnaire"
   }
 }

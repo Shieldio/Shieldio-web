@@ -7,6 +7,14 @@
    2) --tier-*    = barvy úrovní Zelená/Žlutá/Červená — jen u prvků vázaných na desku
    ========================================================================== */
 
+/* Local Czech-capable font: the same URL on Windows, macOS and Linux. */
+@font-face{
+  font-family:Inter;
+  src:url('../type/inter-latin-ext-variable.woff2') format('woff2');
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+}
 :root{
   /* povrchy — světlé, téměř bílé, jak to má Apple */
   --paper:#fbfbfd;
@@ -2183,3 +2191,11 @@ body.has-cookie-banner .back-to-top{ bottom:132px; }
   .shieldio-footer-main { display: grid; gap: 18px; }
   .shieldio-footer .footer-nav { display:grid; }
 }
+/* Restore readable footer information without changing its layout. */
+.shieldio-footer .footer-nav{font-size:15px;}
+.shieldio-footer .footer-nav h3{grid-column:1/-1;font-size:15px;margin:0 0 8px;}
+.shieldio-footer .footer-nav a{line-height:1.55;padding-block:4px;max-width:28ch;}
+.shieldio-footer-end{font-size:14px;}
+.shieldio-footer .form-privacy-note{font-size:13px;}
+.guide-intro-photo:empty,.guide-part-photo:empty,.guide-wiring-media:empty,.term-modal-photo:empty{display:none;}
+img[src*="/images/red-v4/"]{object-fit:contain;object-position:center;}

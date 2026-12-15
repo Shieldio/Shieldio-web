@@ -22,7 +22,8 @@ test("úvod popisuje výukové využití RED věcně i bez JavaScriptu", () => {
   const intro = i18n["home.hero.v101.lead"].cs;
   assert.match(intro, /blokové programování.*elektronikou/);
   assert.ok(home.indexOf(intro) > 0 && home.indexOf(intro) < home.indexOf(lead));
-  assert.match(home, /class="btn btn-primary" href="\/instructions\/blokovy-editor\.html"/);
+  assert.match(home, /class="btn btn-primary" href="\/start\/"/);
+  assert.match(home, /class="btn btn-ghost" href="\/instructions\/blokovy-editor\.html"/);
   assert.ok(home.includes(lead));
   assert.equal(i18n["home.hero.v101.description"].cs, lead);
   const status = i18n["home.hero.v101.status"].cs;
@@ -56,7 +57,7 @@ test("průvodce je veřejný, čitelný bez JavaScriptu a transparentní", () =>
     "/instructions/programovani/", "/instructions/baseline/red/zavora/",
     "/company/pro-ucitele.html", "/products/RED.html", "/instructions/blokovy-editor.html"
   ]) assert.ok(guide.includes(`href="${link}"`), link);
-  assert.ok(!guide.includes("data-i18n="));
+  assert.ok(!guide.split("<main", 2)[1].split("</main>", 1)[0].includes("data-i18n="));
   assert.ok(!guide.includes('name="robots" content="noindex"'));
   assert.ok(edu.includes('href="/edu/pro-koho-je-shieldio/"'));
   assert.ok(sitemap.includes("https://shieldio.cz/edu/pro-koho-je-shieldio/"));

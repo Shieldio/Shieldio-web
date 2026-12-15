@@ -111,10 +111,11 @@ for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>',PA
         for index,question in enumerate(obj['mainEntity'],1):
             if question['acceptedAnswer']['text']!=plain(D[f'faq.a{index}']['cs']):errors.append('FAQ visible text and structured data disagree')
 # Homepage hero revision: preserve clear entry paths and one responsive product image.
-hero=PAGES['index.html'].split('<!-- HERO',1)[1].split('<section id="projekty"',1)[0]
-assert 'data-home-version="1.0.1"' in hero
+hero=PAGES['index.html'].split('<!-- HERO',1)[1].split('<section id="jak-to-funguje"',1)[0]
+web_version = json.loads((ROOT/'assets/data/web-version.json').read_text())['version']
+assert f'data-home-version="{web_version}"' in hero
 assert hero.count('<picture>')==1 and hero.count('<img ')==1
-for target in ['/instructions/blokovy-editor.html','/projekty/','/pro-ucitele/']:
+for target in ['/start/','/instructions/blokovy-editor.html','/pro-ucitele/']:
     assert f'href="{target}"' in hero
 for key in re.findall(r'data-i18n="(home\.hero\.v101\.[^"]+)"',hero):
     assert D[key]['cs'] and D[key]['en']

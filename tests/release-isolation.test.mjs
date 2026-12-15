@@ -17,3 +17,56 @@ test("Web and Code test and publish independently; shared safety remains",()=>{
   assert.match(release,/deploy-platform-apps\.yml\/runs/);
   assert.match(release,/git rev-parse HEAD\^\{tree\}/);
 });
+
+test('Web-only changes cannot request a Code production release', async () => {
+  const {codeReleaseRequested} = await import('../scripts/code-release-intent.mjs');
+  assert.equal(codeReleaseRequested('1.0.6','1.0.6','push'), false);
+  assert.equal(codeReleaseRequested('1.0.6','1.0.7','push'), true);
+  assert.equal(codeReleaseRequested('1.0.6','1.0.6','workflow_dispatch'), true);
+  const pipeline=read('deploy-platform-apps.yml');
+  assert.match(pipeline, /needs: \[security, editor_tests, release_intent\]/);
+  assert.match(pipeline, /needs.release_intent.outputs.requested == 'true'/);
+  assert.match(read('deploy-main-worker.yml'), /verify-web-release\.mjs https:\/\/shieldio.cz/);
+});
+
+test('Production Web refuses direct Git builds, unmerged branches and stale identities', async()=>{
+  const {requireWebRelease}=await import('../scripts/require-web-release.mjs');
+  const sha='a'.repeat(40),build={sha,version:'1.0.2'};
+  const env={GITHUB_ACTIONS:'true',GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW:'Nasadit hlavní web na Cloudflare Workers',GITHUB_JOB:'deploy',GITHUB_SHA:sha};
+  assert.doesNotThrow(()=>requireWebRelease(env,build,sha,'1.0.2'));
+  for(const [key,value] of [['GITHUB_ACTIONS',''],['GITHUB_REF','refs/heads/fix/web'],['GITHUB_WORKFLOW','Workers Builds'],['GITHUB_JOB','web_tests'],['GITHUB_SHA','b'.repeat(40)]]) {
+    assert.throws(()=>requireWebRelease({...env,[key]:value},build,sha,'1.0.2'));
+  }
+  assert.throws(()=>requireWebRelease(env,{sha:'b'.repeat(40),version:'1.0.2'},sha,'1.0.2'));
+  assert.throws(()=>requireWebRelease(env,build,sha,'1.0.3'));
+  const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+  assert.equal(config.build.command,'node scripts/require-web-release.mjs');
+});
+
+test('Retiring duplicate Git builds is idempotent and can only delete the known Web triggers',async()=>{
+  const {retireWebGitBuilds}=await import('../scripts/retire-web-git-builds.mjs');
+  const tag='17b9026a5e52402d89fa14d5c4872dd3';
+  const initial=['87604189-0876-4860-9340-f104d24d088e','4faee595-a428-4568-9d1b-7a50d6540b76'].map(trigger_uuid=>({trigger_uuid,external_script_id:tag}));
+  for(const retire of [false,true]) {
+    let triggers=structuredClone(initial);const deleted=[];
+    const fetchImpl=async(url,{method})=>{
+      const path=new URL(url).pathname;
+      if(method==='DELETE') {
+        const id=path.split('/').at(-1);assert.ok(initial.some(row=>row.trigger_uuid===id));deleted.push(id);
+        triggers=triggers.filter(row=>row.trigger_uuid!==id);
+        return Response.json({success:true,result:{}});
+      }
+      if(path.endsWith('/workers/scripts')) return Response.json({success:true,result:[{id:'shieldio-web',tag},{id:'shieldio-code',tag:'f'.repeat(32)}]});
+      assert.ok(path.endsWith(`/builds/workers/${tag}/triggers`));
+      return Response.json({success:true,result:triggers});
+    };
+    const result=await retireWebGitBuilds({token:'test',retire,fetchImpl,log:()=>{}});
+    assert.equal(deleted.length,retire?2:0);
+    assert.equal(result.automaticGitBuildsDisabled,retire);
+    if(retire) {
+      await retireWebGitBuilds({token:'test',retire,fetchImpl,log:()=>{}});
+      assert.equal(deleted.length,2,'Second execution performs no deletion');
+    }
+  }
+  await assert.rejects(()=>retireWebGitBuilds({token:'test',retire:true,log:()=>{},fetchImpl:async()=>Response.json({success:true,result:[{id:'shieldio-web',tag:'f'.repeat(32)}]})}),/Unexpected Web Worker identity/);
+});

@@ -55,6 +55,7 @@ jobs:
       - run: node scripts/generate-readable-guides.mjs
       - run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
       - run: node scripts/generate-seo.mjs
+      - run: node --test tests/site-restoration.test.mjs
       - run: node --test tests/site-seo.test.mjs
       - run: node --test tests/readable-guides.test.mjs
       - run: node --test tests/subdomain-seo.test.mjs
@@ -75,4 +76,10 @@ jobs:
       - run: node --test tests/project-assembly.test.mjs tests/project-sharing.test.mjs
       - run: node tests/site-creative-model.test.mjs
       - run: node --test tests/webmcp.test.mjs tests/agent-skills-discovery.test.mjs tests/mcp-server.test.mjs tests/access-oauth.test.mjs tests/oauth-discovery.test.mjs tests/api-catalog.test.mjs tests/block-project-validation.test.mjs
+      - name: Ověřit první cestu studenta a responzivní Web v prohlížeči
+        run: |
+          node security/node_modules/playwright/cli.js install --with-deps chromium
+          python3 -m http.server 3000 --bind 0.0.0.0 > /tmp/shieldio-web-server.log 2>&1 &
+          for attempt in 1 2 3 4 5; do curl -fsS http://127.0.0.1:3000/ > /dev/null && break || sleep 1; done
+          node tests/web-stabilization-browser.test.cjs
       - run: node --check assets/js/block-project-validation.js && node --check assets/js/blockly-editor.js && node --check assets/js/arduino-programming.mjs

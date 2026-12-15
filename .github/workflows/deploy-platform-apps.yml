@@ -61,6 +61,7 @@ on:
       - 'scripts/generate-script-policy.mjs'
       - 'scripts/generate-seo.mjs'
       - 'scripts/verify-platform.mjs'
+      - 'scripts/code-release-intent.mjs'
       - 'security/**'
       - '.github/workflows/security.yml'
   pull_request:
@@ -123,6 +124,7 @@ on:
       - 'scripts/generate-script-policy.mjs'
       - 'scripts/generate-seo.mjs'
       - 'scripts/verify-platform.mjs'
+      - 'scripts/code-release-intent.mjs'
       - 'security/**'
       - '.github/workflows/security.yml'
   workflow_dispatch:
@@ -133,6 +135,24 @@ concurrency:
   group: shieldio-code-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  release_intent:
+    # Shared styles/translations still run Code regression tests. Publishing Code
+    # requires its own version change, so a Web release cannot redeploy the editor.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      requested: ${{ steps.intent.outputs.requested }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - id: intent
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: node scripts/code-release-intent.mjs >> "$GITHUB_OUTPUT"
   security:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/security.yml
@@ -145,7 +165,7 @@ jobs:
     uses: ./.github/workflows/deploy-code-stage.yml
     secrets: inherit
   deploy:
-    needs: [security, editor_tests]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [security, editor_tests, release_intent]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.release_intent.outputs.requested == 'true'
     uses: ./.github/workflows/deploy-code-release.yml
     secrets: inherit

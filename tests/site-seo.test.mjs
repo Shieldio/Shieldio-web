@@ -58,7 +58,7 @@ test("Sitemap, canonical, unikátní metadata a veřejný obsah bez JavaScriptu"
         html = await response.text();
       } else html = read(relative(path));
       assert.equal(canonical(html), (live&&split?origins[owner(path)]:site) + path, path);
-      const image = "https://shieldio.cz/assets/images/social-20261213-" + socialImageFor(path) + ".jpg";
+      const image = "https://shieldio.cz/assets/images/social-" + (socialImageFor(path)==="code"?"20261213":"20261215") + "-" + socialImageFor(path) + ".jpg";
       assert.deepEqual([...html.matchAll(/<meta property="og:image" content="([^"]+)"/g)].map(m=>m[1]), [image], path);
       assert.deepEqual([...html.matchAll(/<meta name="twitter:image" content="([^"]+)"/g)].map(m=>m[1]), [image], path);
       assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, path);
@@ -133,7 +133,7 @@ function jpegSize(buf) {
 test("Social preview JPEGs exist, differ, and are 1200×630",async()=>{
   const cards=[];
   for(const kind of ["red","learn","code"]){
-    const path="/assets/images/social-20261213-"+kind+".jpg";
+    const path="/assets/images/social-"+(kind==="code"?"20261213":"20261215")+"-"+kind+".jpg";
     let bytes;
     if(live){const response=await get(path,site);assert.equal(response.status,200);assert.match(response.headers.get("Content-Type"),/^image\/jpeg/i);bytes=Buffer.from(await response.arrayBuffer());}
     else bytes=readFileSync(new URL(".."+path,import.meta.url));

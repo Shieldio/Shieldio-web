@@ -54,7 +54,7 @@ window.SHIELDIO_GUIDE = {
       }
     },
     title: "Parkovací asistent",
-    image: "/assets/images/RED_hand_hold_with_parts.jpeg",
+    image: "/assets/images/red-v4/red-v4-product.webp",
     tier: "red",
     difficulty: "Red · Pokročilá",
     duration: "20–30 minut",
@@ -66,7 +66,7 @@ window.SHIELDIO_GUIDE = {
   },
 
   assembly: {
-    image: "/assets/images/red-build-clean/58-cela-pcb-hotova.jpg",
+    image: null,
     alt: {cs: "Skutečná deska RED V3 s vyznačením patic HC-SR04, OLED a polohy Nano s USB-C", en: "Actual RED V3 with HC-SR04 and OLED sockets and the Nano USB-C position highlighted"},
     caption: {cs: "Referenční rozmístění: RED V3", en: "Reference layout: RED V3"},
     revisionNote: {cs: "Fotografie dokumentuje V3. U V4 není fyzické rozmístění konektorů tímto podkladem ověřené. Piny V4 jsou doložené zvlášť; před zapojením porovnej revizi a popisky své desky. Animace a obrys ukazují místo, nikoli natočení modulu ani pořadí pinů.", en: "This photo documents V3. It does not verify physical connector positions on V4. V4 pins are documented separately; compare your board revision and labels before connecting. The animation and outline show the location, not module orientation or pin order."},
@@ -95,14 +95,14 @@ window.SHIELDIO_GUIDE = {
     },
     arduino: {
       term: "Arduino",
-      photo: "/assets/images/RED_detail_nano_oled_white.jpg",
+      photo: null,
       text: "Malý počítač (mikrokontrolér) uvnitř desky Shieldio, který podle nahraného programu ovládá senzory a výstupy.",
       fact: "Deska RED používá modul kompatibilní s Arduino® Nano.",
       datasheet: null,
     },
     pin: {
       term: "Pin",
-      photo: "/assets/images/RED_layout_labeled.png",
+      photo: null,
       text: "Kovový kontakt na desce, kterým se propojují jednotlivé součástky: vstupy a výstupy signálu i napájení.",
       fact: null,
       datasheet: null,
@@ -141,7 +141,7 @@ window.SHIELDIO_GUIDE = {
     {
       id: "shieldio-red",
       name: "Shieldio RED",
-      photo: "/assets/images/RED_hand_hold_with_parts.jpeg",
+      photo: null,
       what: "Hlavní deska celého projektu. LED jsou napájené přímo na desce. V sestavené sadě jsou ultrazvukový senzor i OLED displej už zapojené, v nesestavené je zasuneš sám do patic z návodu na pájení.",
       how: "Uvnitř desky je modul kompatibilní s Arduino® Nano, které podle nahraného programu vyhodnocuje vzdálenost a ovládá LED i displej.",
       fact: "Deska RED vychází z otestovaných prototypů; u vývojové série zjišťujeme zájem o budoucí využití.",
