@@ -28,3 +28,17 @@ test('Web-only changes cannot request a Code production release', async () => {
   assert.match(pipeline, /needs.release_intent.outputs.requested == 'true'/);
   assert.match(read('deploy-main-worker.yml'), /verify-web-release\.mjs https:\/\/shieldio.cz/);
 });
+
+test('Production Web refuses direct Git builds, unmerged branches and stale identities', async()=>{
+  const {requireWebRelease}=await import('../scripts/require-web-release.mjs');
+  const sha='a'.repeat(40),build={sha,version:'1.0.2'};
+  const env={GITHUB_ACTIONS:'true',GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW:'Nasadit hlavní web na Cloudflare Workers',GITHUB_JOB:'deploy',GITHUB_SHA:sha};
+  assert.doesNotThrow(()=>requireWebRelease(env,build,sha,'1.0.2'));
+  for(const [key,value] of [['GITHUB_ACTIONS',''],['GITHUB_REF','refs/heads/fix/web'],['GITHUB_WORKFLOW','Workers Builds'],['GITHUB_JOB','web_tests'],['GITHUB_SHA','b'.repeat(40)]]) {
+    assert.throws(()=>requireWebRelease({...env,[key]:value},build,sha,'1.0.2'));
+  }
+  assert.throws(()=>requireWebRelease(env,{sha:'b'.repeat(40),version:'1.0.2'},sha,'1.0.2'));
+  assert.throws(()=>requireWebRelease(env,build,sha,'1.0.3'));
+  const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+  assert.equal(config.build.command,'node scripts/require-web-release.mjs');
+});

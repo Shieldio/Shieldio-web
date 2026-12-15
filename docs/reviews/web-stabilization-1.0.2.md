@@ -62,3 +62,9 @@ Web používá stávající PR → main → `deploy-main-worker.yml`, s bezpečn
 Code pipeline nadále testuje sdílené změny, ale produkční nasazení Code vyžaduje změnu jeho verze oproti předchozímu main, případně výslovné ruční spuštění. Tato změna verzi Code nezvyšuje. CodeStage a jeho schválení zůstávají podmínkou skutečného Code vydání.
 
 Po merge musí `scripts/verify-web-release.mjs https://shieldio.cz SHA` ověřit skutečný Web SHA, verzi, dostupnost prvních návodů a přesměrování do nezávislého Code se zachovaným presetem. Úspěšný lokální test ani vytvořený PR nejsou potvrzením produkčního nasazení. Stav CI a živého vydání bude uveden při předání.
+
+## Nalezený problém produkčního vydávání
+
+Při přípravě PR #44 začala produkce vracet homepage 1.0.2 ještě před merge; `assets/data/deployed-build.json` současně vracel 404. Samostatný Cloudflare Workers Builds tedy publikuje mimo předepsaný GitHub proces. Read-only audit přes existující token na Builds endpointu vrátil HTTP 404; nastavení účtu tím není ověřené.
+
+Produkční `wrangler.jsonc` proto nově vyžaduje `require-web-release.mjs`: správný GitHub workflow, deploy job po kontrolách, main, SHA checkoutu a shodný manifest Web buildu. Chybějící či zastaralé metadata, lokální deploy a přímý Cloudflare Git build jsou zamítnuté před bundlováním. Ostatní Workery se nemění. Dashboardové vypnutí Git integrace je stále otevřené; tato pojistka brání dalšímu publikování mimo hlavní release job i při zapomenutém nastavení.
