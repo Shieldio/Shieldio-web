@@ -2,6 +2,7 @@
 
 ## Shieldio Web 1.0.3 — obnovený obsah, fotografie V4 a jednotné vydávání (15. 12. 2026)
 
+- Produkční verifier vyčká i na dočasnou 404 nebo starší manifest během propagace; kontrola souborů opakuje přechodné 5xx s čerstvou kontrolní URL. Čekání je omezené a uspěje pouze s přesným SHA a verzí; regresní test pokrývá skutečnou první 404 po publikaci.
 - Odpojené oba Cloudflare Git build triggery pouze hlavního Webu; API potvrdilo nula zbývajících triggerů. Web vydává jediný GitHub workflow z ověřeného main, s manifestem SHA/verze a živým ověřením.
 - Čtyři dodané fotografie RED: hero s logem, teremin s rukou a USB, čelní přehled a model parkoviště se závorou. Responzivní WebP bez ořezu a zásahů do hardwaru; aktualizovaná galerie a sociální náhledy Webu.
 - Obnoven přehled desky, učebna součástek, dostupnost dotazníku a původní užitečné odkazy. Kontaktní formuláře a současné rozložení zůstávají zachované; patička má opět úplné skupiny odkazů.
