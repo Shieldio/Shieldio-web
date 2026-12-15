@@ -70,3 +70,16 @@ test('Retiring duplicate Git builds is idempotent and can only delete the known 
   }
   await assert.rejects(()=>retireWebGitBuilds({token:'test',retire:true,log:()=>{},fetchImpl:async()=>Response.json({success:true,result:[{id:'shieldio-web',tag:'f'.repeat(32)}]})}),/Unexpected Web Worker identity/);
 });
+
+
+test('Production verifier waits through the first manifest 404 and stale builds, but never accepts the wrong release', async()=>{
+  const {waitForWebBuild}=await import('../scripts/wait-for-web-build.mjs');
+  const sha='a'.repeat(40),version='1.0.3',statuses=[404,503,200,200];let calls=0,waits=0;
+  const build=await waitForWebBuild({origin:'https://shieldio.cz',sha,version,sleep:async()=>{waits++;},fetchImpl:async url=>{
+    assert.match(url.search,/build=/);const status=statuses[calls++];return {status,json:async()=>({sha:calls===3?'b'.repeat(40):sha,version})};
+  }});
+  assert.equal(build.sha,sha);assert.equal(calls,4);assert.equal(waits,3);
+  await assert.rejects(waitForWebBuild({origin:'https://shieldio.cz',sha,version,attempts:2,sleep:async()=>{},fetchImpl:async()=>({status:404})}),/did not converge.*HTTP 404/);
+  await assert.rejects(waitForWebBuild({origin:'https://shieldio.cz',sha,version,attempts:2,sleep:async()=>{},fetchImpl:async()=>({status:200,json:async()=>({sha,version:'1.0.2'})})}),/did not converge/);
+  await assert.rejects(waitForWebBuild({origin:'https://shieldio.cz',sha,version,sleep:async()=>{},fetchImpl:async()=>({status:403})}),/HTTP 403/);
+});

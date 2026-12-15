@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {waitForWebBuild} from './wait-for-web-build.mjs';
 const origin = process.argv[2];
 const sha = process.argv[3];
 assert.ok(origin && /^[a-f0-9]{40}$/.test(sha || ''), 'Pass production origin and expected SHA');
@@ -9,15 +10,8 @@ const get = async path => {
   assert.equal(response.status, 200, path);
   return response;
 };
-// Allow bounded propagation; an older successful deploy is never accepted.
-let build;
-for (let attempt=0; attempt<12; attempt++) {
-  build = await (await get(`/assets/data/deployed-build.json?build=${sha}-${attempt}`)).json();
-  if (build.sha === sha && build.version === version) break;
-  await new Promise(resolve=>setTimeout(resolve,3000));
-}
-assert.equal(build.sha,sha,'Production Web SHA');
-assert.equal(build.version,version,'Production Web version');
+// Accept only the exact release after bounded public-domain propagation.
+await waitForWebBuild({origin,sha,version});
 const home = await (await get('/')).text();
 assert.match(home, /href="\/start\/"[^>]*>Jak začít/);
 assert.match(home, new RegExp(`data-home-version="${version.replaceAll('.', '\\.') }"`));
