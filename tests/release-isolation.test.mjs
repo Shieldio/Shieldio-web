@@ -17,3 +17,14 @@ test("Web and Code test and publish independently; shared safety remains",()=>{
   assert.match(release,/deploy-platform-apps\.yml\/runs/);
   assert.match(release,/git rev-parse HEAD\^\{tree\}/);
 });
+
+test('Web-only changes cannot request a Code production release', async () => {
+  const {codeReleaseRequested} = await import('../scripts/code-release-intent.mjs');
+  assert.equal(codeReleaseRequested('1.0.6','1.0.6','push'), false);
+  assert.equal(codeReleaseRequested('1.0.6','1.0.7','push'), true);
+  assert.equal(codeReleaseRequested('1.0.6','1.0.6','workflow_dispatch'), true);
+  const pipeline=read('deploy-platform-apps.yml');
+  assert.match(pipeline, /needs: \[security, editor_tests, release_intent\]/);
+  assert.match(pipeline, /needs.release_intent.outputs.requested == 'true'/);
+  assert.match(read('deploy-main-worker.yml'), /verify-web-release\.mjs https:\/\/shieldio.cz/);
+});

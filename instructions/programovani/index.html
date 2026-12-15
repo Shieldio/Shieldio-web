@@ -13,7 +13,16 @@
 <meta property="og:description" content="Rozblikej zelenou LED na Shieldio RED ve třech krocích. Připoj desku, spusť připravený program a změň rytmus blikání.">
 <meta property="og:locale" content="cs_CZ">
 <meta property="og:site_name" content="Shieldio">
-<meta property="og:image" content="https://shieldio.cz/assets/images/og-image.png">
+<meta property="og:image" content="https://shieldio.cz/assets/images/social-20261213-learn.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rozblikej LED na RED | Shieldio">
+<meta name="twitter:description" content="Rozblikej zelenou LED na Shieldio RED ve třech krocích. Připoj desku, spusť připravený program a změň rytmus blikání.">
+<meta name="twitter:image" content="https://shieldio.cz/assets/images/social-20261213-learn.jpg">
+<meta name="twitter:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
 <!-- seo-generated:start -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Návody a materiály","item":"https://shieldio.cz/instructions/"},{"@type":"ListItem","position":3,"name":"Rozblikej LED. Pak změň její rytmus.","item":"https://shieldio.cz/instructions/programovani/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Rozblikej LED. Pak změň její rytmus.","description":"Rozblikej zelenou LED na Shieldio RED ve třech krocích. Připoj desku, spusť připravený program a změň rytmus blikání.","url":"https://shieldio.cz/instructions/programovani/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
@@ -25,13 +34,7 @@
   <div class="topbar-inner">
     <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
     <div class="nav-links">
-      <nav>
-        <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
-        <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
-        <a href="/company/pro-ucitele.html" data-i18n="nav.teachers">Pro učitele</a>
-        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
-        <a href="/instructions/blokovy-editor.html" class="nav-code-link" data-i18n="nav.code_editor">Programování</a>
-      </nav>
+      <nav><a href="/start/" data-i18n="web.start">Jak začít</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/instructions/blokovy-editor.html" class="nav-code-link" data-i18n="home.hero.v101.editor">Otevřít editor</a></nav>
       <a class="cta-small" href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
       <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -61,25 +64,18 @@
 <details id="desky" class="guide-accordion"><summary data-i18n="start.advanced">Vlastní C++, Uno/Nano a knihovny</summary><p data-i18n="start.advancedText">Otevři <b>Pokročilý režim</b>. Vlastní kód vlož do <b>Arduino C++</b> nebo načti soubor .ino. Vlastní funkce deklaruj před použitím. C++ knihovnu pro AVR přidej přes <b>Knihovny → Přidat složku knihovny</b>; ZIP nejdřív rozbal. C, assembler a předkompilované knihovny zatím nepodporujeme.</p><p data-i18n="start.target">V pokročilém režimu vyber v nabídce <b>Deska</b> Shieldio RED, Arduino Nano nebo Arduino Uno R3. RED používá přednastavené moduly; Uno/Nano nabízejí vlastní piny. Podporované jsou klasické desky s ATmega328P na 16 MHz, nikoli Uno R4, Nano Every, Nano 33 ani ESP32.</p><p data-i18n="start.boardBootloader">Pro Uno R3 se používá 115200 baud. U Nano/RED v Pokročilý režim → Nastavení desky zvol Optiboot 115200 nebo starý Nano 57600 podle bootloaderu v desce. Tato volba bootloader nepřepisuje. Změna desky zahodí předchozí kompilaci a připraví nový program pro zvolený cíl.</p></details>
 <p style="margin-top:24px;" data-i18n="start.next">Pokračuj <a href="/instructions/baseline/red/zavora/">automatickou závorou</a>, nebo si otevři <a href="/instructions/jak-to-funguje/">vysvětlení součástek</a>.</p>
 </div></section>
-<footer>
-  <div class="wrap footer-inner">
-    <div class="logo"><img class="logo-full logo-full-light" src="../../assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="../../assets/icons/logo-full-white.svg" alt="Shieldio"></div>
-    <nav class="footer-nav">
-      <a href="../../index.html#reseni" data-i18n="footer.solutions">Řešení</a>
-      <a href="../../instructions/index.html" data-i18n="nav.guides">Návody</a>
-      <a href="../../edu/index.html" data-i18n="nav.edu">Edu</a>
-      <a href="../../company/about.html" data-i18n="nav.about">O nás</a>
-      <a href="../../company/pro-ucitele.html" data-i18n="footer.teachers">Pro učitele</a>
-      <a href="../../faq.html" data-i18n="footer.faq">FAQ</a>
-      <a href="../../aktuality/index.html" data-i18n="footer.news">Aktuality</a>
-      <a href="../../company/privacy.html" data-i18n="footer.privacy">Ochrana údajů</a>
-      <a href="../../index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
-      <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
-    </nav>
-    <div class="footer-note" data-i18n="footer.tagline">ELEKTRONIKA A ROBOTIKA SROZUMITELNĚ PRO KAŽDÉHO</div>
-    <div>© 2026 Shieldio</div>
+<footer class="shieldio-footer">
+  <div class="wrap">
+    <div class="shieldio-footer-main">
+      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+      <nav class="footer-nav" aria-label="Shieldio">
+        <div><a href="/start/" data-i18n="web.start">Jak začít</a><a href="/instructions/blokovy-editor.html" data-i18n="home.hero.v101.editor">Otevřít editor</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a></div>
+        <div><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/products/index.html" data-i18n="nav.products">Produkty</a><a href="/company/about.html" data-i18n="nav.about">O nás</a><a href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a></div>
+      </nav>
+    </div>
+    <div class="shieldio-footer-end"><span>© 2026 Shieldio · Web 1.0.2</span><p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p></div>
+    <p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p>
   </div>
-  <div class="wrap"><p class="form-privacy-note" data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p><p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p></div>
 </footer>
 
 <script src="../../assets/js/animations.js"></script>

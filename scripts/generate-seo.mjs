@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkS
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inspirations, inspirationDetails, lessons, practicalResources, projects } from "../assets/js/creative-content.mjs";
+import { inspirations, inspirationDetails, lessons, practicalResources, projects, withdrawnIdeas, exerciseIdeas } from "../assets/js/web-catalog.mjs";
 import { ideaPath, lessonPath, projectPath } from "../assets/js/seo-routes.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -72,7 +72,7 @@ for (const [id, item] of Object.entries(projects)) {
 for (const [id, [title, pitch, extension]] of Object.entries(inspirations)) {
   if (Object.hasOwn(projects, id) || !inspirationDetails[id]) continue;
   const [goal, behavior, steps, variations, done] = inspirationDetails[id];
-  const content = `<p>${cs(goal)}</p>
+  const content = `<p>Koncept k vlastnímu naprogramování; nejde o ověřený hotový projekt.</p><p>${cs(goal)}</p>
     ${heading("Očekávané chování", list(behavior.map(cs)))}
     ${heading("První postup", list(steps.map(cs)))}
     ${heading("Rozšíření", `<p>${cs(extension)}</p>${list(variations.map(cs))}`)}
@@ -98,24 +98,34 @@ for (const [path, { id, kind, title, description, content, parent }] of details)
   const pageType = kind === "lesson" ? "teachers" : kind;
   const pageHeading = kind === "project" ? title + " s Arduinem" : kind === "idea" ? title + " – zadání pro RED" : title;
   const pageTitle = title + (kind === "lesson" ? " – příprava hodiny" : kind === "idea" ? " – zadání pro RED" : " – Arduino projekt") + " | Shieldio";
+  const withdrawn = kind === "idea" && withdrawnIdeas.includes(id);
+  const visibleContent = withdrawn ? `<p>Toto zadání bylo staženo z nabídky. Pro otázky a volby použij ${link(projectPath("kviz"), "interaktivní kvíz")}; další zadání najdeš v ${link(projectHub, "projektech")}.</p>` : content;
   const html = template.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n" + generatedDetail)
+    .replace("<head>", withdrawn ? '<head>\n<meta name="robots" content="noindex,follow">' : "<head>")
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${site + path}">`)
     .replace(/<title>[^<]+<\/title>/, `<title>${escaped(pageTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escaped(description)}">`)
     .replace(/<body[^>]*>/, "<body>")
     .replace(/<main[\s\S]*?<\/main>/, () => `<main class="creative-page" id="creativePage" data-page="${pageType}" data-detail="${escaped(id)}">
   <p>${link(parent, kind === "lesson" ? "Všechny přípravy hodin" : "Všechny projekty")}</p>
-  <header class="creative-hero"><h1>${escaped(pageHeading)}</h1><p>${escaped(description)}</p></header>
-  ${content}
+  <header class="creative-hero"><h1>${escaped(pageHeading)}</h1><p>${withdrawn ? "Zadání bylo staženo z nabídky." : escaped(description)}</p></header>
+  ${visibleContent}
 </main>`);
   write(path.slice(1) + "index.html", html);
 }
 
-const entryList = kind => list([...details].filter(([, item]) => item.kind === kind)
-  .map(([path, item]) => link(path, item.title)));
+const entryList = kind => {
+  const entries = [...details].filter(([, item]) => kind === "exercise" ? item.kind === "idea" && exerciseIdeas.includes(item.id) : item.kind === kind && !withdrawnIdeas.includes(item.id) && !exerciseIdeas.includes(item.id) && item.id !== "hudba");
+  if (kind === "project") {
+    entries.sort(([, a], [, b]) => (a.id === "zavora" ? -2 : a.id === "parkovani" ? -1 : 0) - (b.id === "zavora" ? -2 : b.id === "parkovani" ? -1 : 0));
+    entries.splice(1, 0, ["/instructions/baseline/red/theremin/", {title:"Bezdotykový teremin"}]);
+  }
+  return list(entries.map(([path, item]) => link(path, item.title)));
+};
 const replaceBlock = (html, name, content) => html.replace(
   new RegExp(`<!-- ${name}:start -->[\\s\\S]*?<!-- ${name}:end -->`, "g"),
   () => `<!-- ${name}:start -->\n${content}\n<!-- ${name}:end -->`);
-write("projekty/index.html", replaceBlock(projectTemplate, "seo-projects", entryList("project"))
+write("projekty/index.html", replaceBlock(replaceBlock(projectTemplate, "seo-exercises", entryList("exercise")), "seo-projects", entryList("project"))
   .replace(/<!-- seo-ideas:start -->[\s\S]*?<!-- seo-ideas:end -->/g,
     () => `<!-- seo-ideas:start -->\n${entryList("idea")}\n<!-- seo-ideas:end -->`));
 write("pro-ucitele/index.html", replaceBlock(lessonTemplate, "seo-lessons", entryList("lesson")));

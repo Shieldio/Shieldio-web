@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inteligentní semafor – Arduino projekt | Shieldio</title>
+<title>Semafor s tlačítkem – Arduino projekt | Shieldio</title>
 <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
 <link rel="stylesheet" href="/assets/css/style.css?v=20261125-flow">
 <link rel="stylesheet" href="/assets/css/creative.css">
@@ -12,14 +12,23 @@
 <link rel="canonical" href="https://shieldio.cz/projekty/semafor/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shieldio.cz/projekty/semafor/">
-<meta property="og:title" content="Inteligentní semafor – Arduino projekt | Shieldio">
+<meta property="og:title" content="Semafor s tlačítkem – Arduino projekt | Shieldio">
 <meta property="og:description" content="Přechod, který pustí chodce až na požádání. Projekt pro Shieldio RED s postupem a úkoly.">
 <meta property="og:locale" content="cs_CZ">
 <meta property="og:site_name" content="Shieldio">
-<meta property="og:image" content="https://shieldio.cz/assets/images/og-image.png">
+<meta property="og:image" content="https://shieldio.cz/assets/images/social-20261213-learn.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Semafor s tlačítkem – Arduino projekt | Shieldio">
+<meta name="twitter:description" content="Přechod, který pustí chodce až na požádání. Projekt pro Shieldio RED s postupem a úkoly.">
+<meta name="twitter:image" content="https://shieldio.cz/assets/images/social-20261213-learn.jpg">
+<meta name="twitter:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
 <!-- seo-generated:start -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Arduino projekty pro Shieldio RED","item":"https://shieldio.cz/projekty/"},{"@type":"ListItem","position":3,"name":"Inteligentní semafor s Arduinem","item":"https://shieldio.cz/projekty/semafor/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Inteligentní semafor s Arduinem","description":"Přechod, který pustí chodce až na požádání. Projekt pro Shieldio RED s postupem a úkoly.","url":"https://shieldio.cz/projekty/semafor/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Arduino projekty pro Shieldio RED","item":"https://shieldio.cz/projekty/"},{"@type":"ListItem","position":3,"name":"Semafor s tlačítkem s Arduinem","item":"https://shieldio.cz/projekty/semafor/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Semafor s tlačítkem s Arduinem","description":"Přechod, který pustí chodce až na požádání. Projekt pro Shieldio RED s postupem a úkoly.","url":"https://shieldio.cz/projekty/semafor/","inLanguage":"cs","isAccessibleForFree":true,"publisher":{"@id":"https://shieldio.cz/#organization"},"learningResourceType":"Návod"}</script>
 <script type="module" src="/assets/js/site-analytics.mjs"></script>
 <!-- seo-generated:end -->
 </head>
@@ -28,13 +37,7 @@
   <div class="topbar-inner">
     <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
     <div class="nav-links">
-      <nav>
-        <a href="/projekty/" data-i18n="nav.creativeProjects" aria-current="page">Projekty</a>
-        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
-        <a href="/company/about.html" data-i18n="nav.about">O nás</a>
-        <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
-        <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor" class="nav-code-link">Programování</a>
-      </nav>
+      <nav><a href="/start/" data-i18n="web.start">Jak začít</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/instructions/blokovy-editor.html" class="nav-code-link" data-i18n="home.hero.v101.editor">Otevřít editor</a></nav>
       <button class="nav-toggle" type="button" aria-label="Otevřít menu" data-i18n-aria-label="nav.menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -43,7 +46,7 @@
 </div>
 <main class="creative-page" id="creativePage" data-page="project" data-detail="semafor">
   <p><a href="/projekty/">Všechny projekty</a></p>
-  <header class="creative-hero"><h1>Inteligentní semafor s Arduinem</h1><p>Přechod, který pustí chodce až na požádání. Projekt pro Shieldio RED s postupem a úkoly.</p></header>
+  <header class="creative-hero"><h1>Semafor s tlačítkem s Arduinem</h1><p>Přechod, který pustí chodce až na požádání. Projekt pro Shieldio RED s postupem a úkoly.</p></header>
   <p>Dvě LED na RED nahradí světla pro auta. Tlačítko představuje žádost chodce o přechod.</p><p>Rozsviť správné světlo podle toho, zda někdo požádal o přechod.</p>
     <section class="creative-section"><h2>Než začneš</h2><p>Zapni zelenou, vypni červenou. Připrav si model přechodu na papíru a tlačítko B1.</p></section>
     <section class="creative-section"><h2>Jak má projekt fungovat</h2><p>Bez stisku zůstává zelená. Po stisku zhasne, červená svítí alespoň tři sekundy a pak se vrátí zelená. Obě LED nikdy nesvítí zároveň.</p></section>
@@ -56,24 +59,12 @@
     <div class="shieldio-footer-main">
       <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
       <nav class="footer-nav" aria-label="Shieldio">
-        <div>
-          <a href="/instructions/blokovy-editor.html" data-i18n="nav.code_editor">Programování</a>
-          <a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a>
-          <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
-          <a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a>
-        </div>
-        <div>
-          <a href="/start/" data-i18n="welcome.headingPlain">První spuštění</a>
-          <a href="/instructions/index.html" data-i18n="nav.guides">Návody</a>
-          <a href="/products/index.html" data-i18n="nav.products">Produkty</a>
-          <a href="/company/about.html" data-i18n="nav.about">O nás</a>
-        </div>
+        <div><a href="/start/" data-i18n="web.start">Jak začít</a><a href="/instructions/blokovy-editor.html" data-i18n="home.hero.v101.editor">Otevřít editor</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a></div>
+        <div><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/products/index.html" data-i18n="nav.products">Produkty</a><a href="/company/about.html" data-i18n="nav.about">O nás</a><a href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a></div>
       </nav>
     </div>
-    <div class="shieldio-footer-end">
-      <span>© 2026 Shieldio</span>
-      <p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p>
-    </div>
+    <div class="shieldio-footer-end"><span>© 2026 Shieldio · Web 1.0.2</span><p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p></div>
+    <p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p>
   </div>
 </footer>
 <script src="/assets/js/navbar.js?v=20261125-flow"></script>
