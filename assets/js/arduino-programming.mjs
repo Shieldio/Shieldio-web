@@ -1,4 +1,3 @@
-import { redOledState, withRedOledOff } from "./red-oled-transition.mjs?v=1.0.5-rc8";
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
 import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-multichannel";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
@@ -67,6 +66,7 @@ const messages = {
   usbPortBusy: ["USB port nelze otevřít. Zavři Arduino IDE a ostatní sériové monitory, ověř ovladač a kabel a zkus to znovu.", "Could not open the USB port. Close Arduino IDE and other serial monitors, check the driver and cable, then retry."],
   cancel: ["Zrušit", "Cancel"],
   failure: ["Operace selhala", "Operation failed"],
+  loadingCompiler: ["Načítání kompilátoru…", "Loading compiler…"],
   compileError: ["Chyba kompilace", "Compilation error"],
   errorsTitle: ["Chyba v programu", "Program error"],
   blockErrorContext: ["Tento kód vznikl z bloků. Uprav bloky a spusť kontrolu znovu.", "This code was generated from blocks. Edit the blocks, then check again."],
@@ -103,7 +103,6 @@ function usbErrorKey(error) {
   return null;
 }
 let selectedPort = null, busy = false, cached = null, worker = null, controller = null, disconnected = false;
-let previousRedOLED = null; // Only the last verified upload in this USB session.
 let libraries = [], expanded = false, toolsOpen = false, importedProject = false, uploadRequested = false;
 let statusKey = "ready", statusError = false, statusPercent = null;
 let memorySnapshot = null;
@@ -539,13 +538,13 @@ function paint() {
   $("uploadPercent").textContent=statusPercent===null?"":Math.round(statusPercent)+" %";
   $("uploadPercent").hidden=statusPercent===null;
   $("uploadProgress").hidden=!busy;
-  const running=busy && ["compiling","reset","bootloaderFallback","exampleLoading"].includes(statusKey);
+  const running=busy && ["loadingCompiler","compiling","reset","bootloaderFallback","exampleLoading"].includes(statusKey);
   if(running) $("uploadProgress").removeAttribute("value");
   else if(statusPercent!==null) $("uploadProgress").value=statusPercent;
   else $("uploadProgress").value=["compiled","done"].includes(statusKey)?100:0;
-  const stage=["compiling","compiled"].includes(statusKey)?"compile":statusKey==="write"||statusKey==="reset"||statusKey==="bootloaderFallback"?"write":statusKey==="verify"||statusKey==="done"?"verify":null;
-  const order=["compile","write","verify"];
-  for(const [i,id]of ["stageCompile","stageWrite","stageVerify"].entries()) {
+  const stage=statusKey==="loadingCompiler"?"load":["compiling","compiled"].includes(statusKey)?"compile":statusKey==="write"||statusKey==="reset"||statusKey==="bootloaderFallback"?"write":statusKey==="verify"||statusKey==="done"?"verify":null;
+  const order=["load","compile","write","verify"];
+  for(const [i,id]of ["stageLoad","stageCompile","stageWrite","stageVerify"].entries()) {
     $(id).dataset.state=stage===order[i]?(["compiled","done"].includes(statusKey)?"done":"active"):stage && order.indexOf(stage)>i?"done":"idle";
     if(stage===order[i]) $(id).setAttribute("aria-current","step");else $(id).removeAttribute("aria-current");
   }
@@ -565,7 +564,7 @@ function paint() {
   const compatibility = $("usbCompatibility");
   compatibility.hidden = supported && !blocked;
   compatibility.querySelector("strong").textContent = t(blocked ? "usbBlockedTitle" : !window.isSecureContext ? "usbInsecure" : "usbBrowserTitle");
-  compatibility.querySelector("p").textContent = blocked ? t("usbBlockedHelp") : (en ? "You can create, edit and save programs here. To upload over USB, open this editor in desktop Chrome or Edge on Windows, macOS or Linux, using a data-capable USB cable. USB support depends on browser and device permissions." : "Programy zde můžeš vytvářet, upravovat a ukládat. Pro nahrání přes USB otevři editor v desktopovém Chrome nebo Edge na Windows, macOS či Linuxu a použij datový USB kabel. Podpora závisí také na oprávnění prohlížeče a zařízení."); 
+  compatibility.querySelector("p").textContent = blocked ? t("usbBlockedHelp") : (en ? "You can create, edit and save programs here. To upload over USB, open this editor in desktop Chrome or Edge on Windows, macOS or Linux, using a data-capable USB cable. USB support depends on browser and device permissions." : "Programy zde můžeš vytvářet, upravovat a ukládat. Pro nahrání přes USB otevři editor v desktopovém Chrome nebo Edge na Windows, macOS či Linuxu a použij datový USB kabel. Podpora závisí také na oprávnění prohlížeče a zařízení.");
   const browserHelp=compatibility.querySelector("summary");
   if(browserHelp) browserHelp.textContent=en?"How to upload via USB":"Jak nahrávat přes USB";
   $("uploadBtn").title = supported ? "" : t("unsupported");
@@ -814,7 +813,6 @@ async function selectPort(signal) {
   const port = await navigator.serial.requestPort();
   if (signal?.aborted) throw new Error("CANCELLED");
   selectedPort = port;
-  previousRedOLED = null;
   disconnected = false;
   if (!failedBuild) { $("compilerLog").textContent = ""; $("compilerDetails").hidden = true; $("compilerDetails").open = false; }
   status("connected");
@@ -826,7 +824,7 @@ async function toggleBoardConnection() {
     serialChanging = true; paintSerial();
     try { await boundedSerial(() => serialMonitor.stop(), { timeout: 3500 }); status("ready"); }
     catch (error) { serialStatusKey = "serialError"; showError(error, "connect"); }
-    finally { selectedPort = null; previousRedOLED = null; disconnected = false; serialChanging = false; paint(); }
+    finally { selectedPort = null; disconnected = false; serialChanging = false; paint(); }
     return;
   }
   setBusy(true); controller = new AbortController();
@@ -842,7 +840,7 @@ $("connectBoardBtn").addEventListener("click", toggleBoardConnection);
 $("reconnectBoardBtn").addEventListener("click", () => { if (!selectedPort && !busy && !serialChanging) return toggleBoardConnection(); });
 if (supported) navigator.serial.addEventListener("disconnect", event => {
   if ((event.port || event.target) !== selectedPort) return;
-  selectedPort = null; previousRedOLED = null; disconnected = true;
+  selectedPort = null; disconnected = true;
   serialStatusKey = "serialError";
   void serialMonitor.stop().catch(() => {}).finally(paintSerial);
   if (uploadRequested) controller?.abort();
@@ -853,38 +851,37 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
 function compileInWorker(text, signal) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error("CANCELLED")); return; }
-    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.5-rc7", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.6", import.meta.url), { type: "module" });
     const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
     const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
-    const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 120000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 240000);
     signal.addEventListener("abort", cancel, { once: true });
-    worker.onmessage = ({ data }) => { cleanup(); if(data.error) {const error = new Error(data.error);error.details=data.details;reject(error);} else resolve(data.result); };
-    worker.onerror = event => { event.preventDefault(); cleanup(); reject(new Error("loadFailure")); };
+    worker.onmessage = ({ data }) => { if (data.phase) { status(data.phase); return; } cleanup(); if(data.error) {const error = new Error(data.error);error.details=data.details;reject(error);} else resolve(data.result); };
+    worker.onerror = event => { event.preventDefault(); cleanup(); const error=new Error("loadFailure"); error.details=`MODULE_WORKER: ${event.filename || new URL("./arduino-compiler-worker.mjs?v=1.0.6", import.meta.url).href}; ${event.message || "Network, MIME or module initialization failure"}`; reject(error); };
     worker.postMessage({ source: text, libraries, board: selectedBoard() });
   });
 }
-async function compile(signal, { reuseCached, onBuild, oledTransition=false }) {
+async function compile(signal, { reuseCached, onBuild }) {
   const text = source(), board = selectedBoard();
   lastCompile={source:text,mode:mode()};
   if (mode() === "blocks" && !window.SHIELDIO_EDITOR) throw new Error("codeUnavailable");
   if (mode() === "blocks" && window.SHIELDIO_EDITOR.getError()) throw new Error("errorGenerated");
   if (!text.trim()) throw new Error("HEX_EMPTY");
-  if (!oledTransition && reuseCached && cached?.source === text && cached.board === board) {
+  if (reuseCached && cached?.source === text && cached.board === board) {
     const result=cached.result,oled=result.oledBufferBytes??(/Adafruit_SSD1306\.h/.test(text)?1024:0);
     memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oled,oled};status("compiled");return result;
   }
   onBuild();
-  status("compiling");
+  status("loadingCompiler");
   $("uploadProgress").removeAttribute("value");
-  const result = await compileInWorker(oledTransition ? withRedOledOff(text) : text, signal);
+  const result = await compileInWorker(text, signal);
   if (!result.fitsTarget || result.flashBytes > flashLimit()) throw new Error("FLASH_OVERFLOW");
   const oledBytes = result.oledBufferBytes ?? (/Adafruit_SSD1306\.h/.test(text) ? 1024 : 0);
   if (result.ramBytes + oledBytes >= 2048) throw new Error("RAM_OVERFLOW");
   parseHex(result.hex, flashLimit());
   if (text !== source() || board !== selectedBoard()) throw new Error("codeChanged");
-  // The transition-specific binary is not the normal exported program.
-  cached = oledTransition ? null : { source: text, board, result };
-  $("downloadHexBtn").disabled = oledTransition;
+  cached = { source: text, board, result };
+  $("downloadHexBtn").disabled = false;
   memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oledBytes,oled:oledBytes};
   $("compilerLog").textContent = result.stderr.join("\n");
   $("compilerDetails").hidden = !$("compilerLog").textContent.trim();
@@ -897,7 +894,7 @@ function showError(error, stage) {
   if (stage === "compile") clearMemory();
   const log=[error.message,error.details].filter(Boolean).join("\n");
   const diagnostics=parseCompilerDiagnostics(log,lastCompile?.source||source());
-  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : stage==="compile" && /AVR_ASSET_LOAD|Failed to fetch|Cannot load AVR asset|HTTP \d+ for .*avr-toolchain|NetworkError|Load failed/i.test(log) ? "loadFailure" : diagnostics.length ? "compileError" : "failure");
+  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : stage==="compile" && /AVR_ASSET_LOAD|AVR_COMPILER_INIT|Failed to fetch|Cannot load AVR asset|HTTP \d+ for .*avr-toolchain|NetworkError|Load failed/i.test(log) ? "loadFailure" : diagnostics.length ? "compileError" : "failure");
   failedBuild=key==="cancelled" || stage!=="compile" ? null : {source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
   status(key, key !== "cancelled");
   const details = error.details || (messages[error.message] ? "" : (error.message || String(error)));
@@ -920,6 +917,7 @@ async function run(upload) {
   } catch {}
   uploadRequested = upload;
   clearCompilerErrors();lastCompile=null;
+  status("ready");
   setBusy(true);
   controller = new AbortController();
   disconnected = false;
@@ -931,10 +929,8 @@ async function run(upload) {
     }
     stage = "compile";
     attempt?.startPhase();
-    const nextRedOLED = redOledState(source(), $("boardSelect").value, mode());
-    const oledTransition = upload && previousRedOLED === true && nextRedOLED === false;
     const result = await compile(controller.signal, {
-      reuseCached: upload, oledTransition,
+      reuseCached: upload,
       onBuild: () => { freshBuild = true; },
     });
     if (freshBuild) attempt?.compileSucceeded();
@@ -979,7 +975,6 @@ async function run(upload) {
         }
       }
       uploaded = true;
-      previousRedOLED = nextRedOLED;
       attempt?.uploadSucceeded();
     }
   } catch (error) {
@@ -990,11 +985,9 @@ async function run(upload) {
         else analytics?.diagnostic(failure, "connect");
       } else attempt?.failed(failure, stage);
     } catch {}
-    // A failed flash may leave a partially changed firmware; do not guess.
-    if (upload && ["upload","reset","write","verify"].includes(stage)) previousRedOLED = null;
     // A disconnected or stalled USB session is no longer safe to reuse.
     if (upload && (disconnected || controller.signal.aborted || usbErrorKey(error) || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
-      selectedPort = null; previousRedOLED = null;
+      selectedPort = null;
     }
     showError(controller.signal.aborted && !disconnected ? failure : error, stage);
   } finally {
@@ -1251,3 +1244,5 @@ if (!reloadView && entryParams.get("blank") === "1" && ["nano","uno"].includes(s
   if (!existing) { proBoard = starterBoard; setTools(true); $("boardSelect").value = starterBoard; boardTargetChanged(); }
 }
 
+window.SHIELDIO_PROGRAMMING_READY = true;
+window.dispatchEvent(new Event("shieldio:programming-ready"));

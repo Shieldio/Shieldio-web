@@ -1,3 +1,4 @@
+import {withRedOledOff} from "../assets/js/red-oled-transition.mjs";
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -22,7 +23,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   let ready,workspace,toolbox,theme;
   const windowEvents = {},dispatchedEvents=[];
   const storage=new Map(Object.entries(initialStore)),storageReads=[];
-  const context=vm.createContext({console,setTimeout,clearTimeout,structuredClone,URLSearchParams,location:{search},
+  const context=vm.createContext({withRedOledOff,console,setTimeout,clearTimeout,structuredClone,URLSearchParams,location:{search},
     Event:class{constructor(type){this.type=type;}},ResizeObserver:class{observe(){}},
     localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{alert(){},addEventListener(name,fn){windowEvents[name]=fn;},removeEventListener(name,fn){if(windowEvents[name]===fn)delete windowEvents[name];},dispatchEvent(event){dispatchedEvents.push(event.type);}},
     document:{documentElement:{lang:'cs',dataset:{}},getElementById:get,addEventListener(name,fn){if(name==='DOMContentLoaded')ready=fn;},createElement:()=>new Element('temp'),createElementNS:(ns,name)=>xml.createElementNS(ns,name)},DOMParser,XMLSerializer});
@@ -34,7 +35,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   Blockly.inject=(container,options)=>{toolbox=options.toolbox;theme=options.theme;workspace=new Blockly.Workspace();workspace.updateToolbox=value=>{toolbox=value;};workspace.setTheme=value=>{theme=value;};workspace.zoomToFit=()=>{};workspace.cleanUp=()=>{};return workspace;};
   Blockly.svgResize=()=>{};
   for(const method of ['initSvg','render','moveBy'])Blockly.Block.prototype[method]=function(){};
-  vm.runInContext(await fs.readFile(new URL('../assets/js/blockly-editor.js',import.meta.url),'utf8'),context);ready();
+  vm.runInContext((await fs.readFile(new URL('../assets/js/blockly-editor.js',import.meta.url),'utf8')).replace(/^import .+;\n/gm,''),context);ready();
   const make=(type,profile='red')=>{
     const config=api.SHIELDIO_CREATE_TOOLBOX({profile,advanced:true}).contents.flatMap(c=>c.contents||[]).find(b=>b.type===type) || {type,inputs:Object.fromEntries(Object.entries(api.SHIELDIO_INPUT_DEFAULTS[type] || {}).map(([name,shadow])=>[name,{shadow}]))};
     return Blockly.serialization.blocks.append(config,workspace);
@@ -657,9 +658,17 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const text=make('text');text.setFieldValue('a\nb"\\','TEXT');assert.equal(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(text)[0],'"a\\012b\\"\\\\"');
   assert.ok(api.SHIELDIO_EDITOR.hasContent());
   api.SHIELDIO_EDITOR.clear(true);
-  assert.equal(api.SHIELDIO_EDITOR.hasContent(),false);
+  assert.equal(api.SHIELDIO_EDITOR.hasContent(),true,'New projects contain a working blink example');
   assert.equal(api.SHIELDIO_EDITOR.getPresetId(),null);
-  assert.equal(workspace.getAllBlocks(false).length,2,'Reset keeps both entry blocks');
+  assert.equal(workspace.getTopBlocks(false).length,1,'New project is one connected stack');
+  const start=workspace.getTopBlocks(false)[0];
+  assert.equal(start.type,'shieldio_setup');
+  const forever=start.getNextBlock();assert.equal(forever.type,'shieldio_loop');
+  assert.equal(forever.getInputTargetBlock('LOOP').type,'shieldio_led');
+  api.SHIELDIO_EDITOR.clear(false);
+  assert.equal(api.SHIELDIO_EDITOR.hasContent(),false);
+  assert.equal(workspace.getAllBlocks(false).length,2,'Clear keeps a connected empty skeleton');
+  assert.equal(workspace.getTopBlocks(false).length,1);
   api.SHIELDIO_EDITOR.persist();
   assert.ok(storage.get('shieldio-workspace-v1').includes('shieldio_setup'));
   workspace.dispose();console.log('Blockly: editable inputs, formula replacement, old project migration, module filtering, universal pins, variables, OLED, servo, precedence and string escaping passed.');return fixtures;

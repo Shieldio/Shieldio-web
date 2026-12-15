@@ -1,5 +1,17 @@
 # Shieldio Software
 
+## Shieldio Software 1.0.6 – School Stability Update (15. 12. 2026)
+
+- Blockly 13.2.1 a jeho média jsou lokální na Shieldio; první start editoru není závislý na unpkg. Neúspěšný start má samostatnou diagnostiku, limit 45 s a odkaz pro opakované načtení.
+- AVR kompilátor ověřuje integritu lokálních i záložních souborů. Opakuje i přerušená těla odpovědí a poškozené odpovědi 200, omezuje stahování na čtyři souběžné požadavky a hlídá nečinnost i celkový čas. Pomalé stahování s průběžnými daty pokračuje. Selhání uvádí URL a typ chyby; další operace může inicializaci zopakovat.
+- Nový projekt začíná skutečně propojeným startem, nekonečným cyklem a blikáním zelené LED po 0,5 s. Vymazání ponechá propojenou prázdnou kostru. Nové šablony mají propojený vstup; uložené a importované projekty se svévolně nepřepojují. Více nezávislých větví zůstává podporováno.
+- Každý generovaný blokový program RED při startu zkusí vymazat celou paměť SSD1306 na 0x3C bez framebufferu. Běh není závislý na historii stránky. Chybějící a zablokovaná I²C zařízení mají omezené čekání; watchdog se obsluhuje. Zobrazený, exportovaný i kompilovaný kód je totožný. Ručně psané C++ a jiné desky tento zásah nedostávají.
+- Načítání kompilátoru, překlad, nahrávání a ověřování mají oddělené stavy. Neznámý postup je neurčitý; další operace resetuje stav a dokončení či chyba zastaví indikátor.
+- Soubor a Deska jsou vlevo, celá obrazovka uprostřed, Nápověda před Nastavením vpravo. Zachováno kompaktní Basic/Pro a hlavní akce Spustit na desce.
+- Doplněny automatické testy síťových poruch, deseti kompilací, integrity, startu, I²C protokolu a geometrie. Produkční verifier kontroluje všechny soubory připnutého kompilátoru a graf závislostí editoru.
+
+Rozsah ověření a neověřené fyzické testy: [report stabilizace](docs/editor/school-stability-1.0.6.md). Vydání Code používá stávající oddělenou pipeline CodeStage → Code.
+
 ### 1.0.5 — dokončení produkčního vydání
 - Opraven protichůdný test výstupního spojení startovacího bloku. Diagnostika neúspěšného porovnání celého grafu Blockly vyčerpávala paměť a ukončovala CI. Test nyní ověřuje přítomnost spojení pro každý typ bloku.
 - Jeden Code workflow provádí úplné funkční a bezpečnostní kontroly před CodeStage i produkcí. Odstraněny souběžné kopie testů a dílčí validační job; Web si zachovává vlastní vydávání.

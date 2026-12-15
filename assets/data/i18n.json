@@ -7391,7 +7391,6 @@
     "cs": "Všechny modely Shieldio na Printables",
     "en": "All Shieldio models on Printables"
   },
-
   "home.hero.v101.eyebrow": {
     "cs": "Shieldio RED",
     "en": "Shieldio RED"
@@ -7419,5 +7418,9 @@
   "home.hero.v101.status": {
     "cs": "RED V4 testujeme ve výuce a kroužcích. Zatím se neprodává.",
     "en": "We are testing RED V4 in classrooms and clubs. Not on sale yet."
+  },
+  "programming.stageLoad": {
+    "cs": "Načítání kompilátoru",
+    "en": "Loading compiler"
   }
 }

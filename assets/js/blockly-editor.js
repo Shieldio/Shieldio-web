@@ -1,3 +1,4 @@
+import { withRedOledOff } from "./red-oled-transition.mjs?v=1.0.6";
 // Shieldio — block editor page glue: workspace, live code panel, download/copy
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -110,6 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("shieldio-lang-change", localizeComments);
   const workspace = Blockly.inject(container, {
     toolbox: window.SHIELDIO_TOOLBOX,
+    media: "/assets/vendor/blockly-13.2.1/media/",
     renderer: "zelos",
     plugins: {metricsManager: ShieldioMetrics, flyoutsVerticalToolbox: ShieldioFlyout},
     theme: buildShieldioTheme(isDarkNow),
@@ -458,8 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
     workspace.setTheme(buildShieldioTheme(e.detail.theme === "dark"));
   });
 
-  // seed the workspace with the two always-present entry-point blocks —
-  // separate hats for setup/loop, mirroring Arduino's own two functions
+  // Seed candidates only. Stored/imported workspaces retain their connections.
   const setupBlock = workspace.newBlock("shieldio_setup");
   setupBlock.initSvg();
   setupBlock.render();
@@ -708,7 +709,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let workspaceStorageKey = "shieldio-workspace-v1" + (workId ? ":work:" + workId : presetId ? (entryParams.get("lesson") === "first" ? ":lesson:first:" : ":preset:") + presetId : "");
   if (presetId) {
     PRESETS[presetId](workspace, loopBlock);
+    if (!loopBlock.getParent()) {
+      let tail=setupBlock;
+      while(tail.getNextBlock()) tail=tail.getNextBlock();
+      tail.nextConnection.connect(loopBlock.previousConnection);
+    }
     workspace.cleanUp();
+  } else {
+    setupBlock.nextConnection.connect(loopBlock.previousConnection);
   }
 
   const profileSelect = document.getElementById("blockProfileSelect");
@@ -1037,6 +1045,7 @@ document.addEventListener("DOMContentLoaded", () => {
         field.getOptions(false); // Refresh dynamic choices without changing the saved pin.
         block.setWarningText?.(window.SHIELDIO_BOARD === "uno" && ["A6","A7"].includes(field.getValue()) ? L("A6/A7 jsou pouze na Nano. Pro Uno použij A0–A5.", "A6/A7 are Nano-only. Use A0–A5 on Uno.") : null);
       }
+      regenerate();
       Blockly.svgResize(workspace);
     },
     hasContent: () => workspace.getAllBlocks(false).some(block => !["shieldio_setup","shieldio_loop"].includes(block.type)),
@@ -1048,9 +1057,10 @@ document.addEventListener("DOMContentLoaded", () => {
       Blockly.Events.setGroup(true);
       try {
         workspace.clear();
-        for (const [type,y] of [["shieldio_setup",30],["shieldio_loop",220]]) {
-          const root=workspace.newBlock(type);root.initSvg();root.render();root.moveBy(30,y);
-        }
+        const root=workspace.newBlock("shieldio_setup");root.initSvg();root.render();root.moveBy(30,30);
+        const loop=workspace.newBlock("shieldio_loop");loop.initSvg();loop.render();
+        root.nextConnection.connect(loop.previousConnection);
+        if (newProject) PRESETS.blikani(workspace,loop);
         if (newProject) {
           presetId=null;workspaceStorageKey="shieldio-workspace-v1";proSettings={profile:"red",advanced:true};
           profileSelect.value="red";moduleSelect.value="red";advancedToggle.checked=experienceMode === "pro";updateToolbox();
@@ -1455,7 +1465,13 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         signature: gen.functionSignature(definition),
         body: gen.functionBody(definition),
       }));
-      const scheduled = setups.length!==1 || loops.length!==1 || executable.some(b=>b.type==="shieldio_loop" && b.getParent());
+      let connectedLoop=null;
+      if (setups.length===1 && roots.length===1) {
+        let tail=setups[0].getNextBlock();
+        while(tail && tail.type!=="shieldio_loop") tail=tail.getNextBlock();
+        if(tail && executable.filter(b=>b.type==="shieldio_loop").length===1) connectedLoop=tail;
+      }
+      const scheduled = !connectedLoop && (setups.length!==1 || loops.length!==1 || executable.some(b=>b.type==="shieldio_loop" && b.getParent()));
       const features = detectFeatures(executable);
       if (scheduled) {
         // Functions currently execute synchronously. Do not silently admit
@@ -1470,14 +1486,16 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
         features.servoSlow = false;
       } else {
         const setupStart = setups[0].getNextBlock();
-        const loopStart = loops[0].getInputTargetBlock("LOOP");
+        const loopStart = (connectedLoop || loops[0]).getInputTargetBlock("LOOP");
         setupBody = setupStart ? gen.blockToCode(setupStart) : "";
         loopBody = loopStart ? gen.blockToCode(loopStart) : "";
         if (Array.isArray(setupBody)) setupBody = setupBody[0];
         if (Array.isArray(loopBody)) loopBody = loopBody[0];
       }
-      codeEl.textContent = assembleSketch(setupBody, loopBody, features, functions, arrays,
+      let sketch = assembleSketch(setupBody, loopBody, features, functions, arrays,
         gen.usedGlobalVariables(executable));
+      if ((document.getElementById("boardSelect").value || "red") === "red") sketch=withRedOledOff(sketch);
+      codeEl.textContent = sketch;
       generationError = null;
       window.dispatchEvent(new Event("shieldio:code-change"));
       if (statusEl) {
@@ -1681,6 +1699,7 @@ ${features.distance ? "  shieldioDistanceCm = shieldioReadDistance();\n" : ""}${
     toggleBtn.setAttribute("aria-expanded", String(showing));
     Blockly.svgResize(workspace);
   });
+  window.SHIELDIO_BLOCKS_READY = true;
   window.dispatchEvent(new Event("shieldio:editor-ready"));
 });
 

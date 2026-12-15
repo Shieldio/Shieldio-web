@@ -1,4 +1,4 @@
-import { redOledState, withRedOledOff } from "../assets/js/red-oled-transition.mjs";
+import { withRedOledOff } from "../assets/js/red-oled-transition.mjs";
 // Behavior tests using a minimal DOM model; no browser, hardware or network.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -47,22 +47,22 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   get('blocksTab').attributes['aria-selected']='true';get('codeTab').attributes['aria-selected']='false';
   let portRequests=0,compilations=0,fetches=0,uploads=0;
   const editorModes=[],editorBoards=[];
-  const progressStates=[],downloads=[],buildMessages=[],windowEvents={},documentEvents={},storage=new Map([["shieldio-source-v1",savedSource]]);
+  const phaseStates=[],progressStates=[],downloads=[],buildMessages=[],windowEvents={},documentEvents={},storage=new Map([["shieldio-source-v1",savedSource]]);
   if(reloadView) storage.set("shieldio-reload-view:/instructions/blokovy-editor"+search,JSON.stringify(reloadView));
   let blockSource="void setup(){} void loop(){}",cleared=0,persisted=0,reloads=0,confirmations=0;
   const serialEvents={};
   const navigator=serial?{serial:{async requestPort(){portRequests++;if(portError){const error=typeof portError==="function"?portError(portRequests):portError;if(error)throw error;}return mockPort || {direct:true};},addEventListener(name,handler){serialEvents[name]=handler;}}}:{};
-  const window={confirm(){confirmations++;return confirmReset;},location:{search,pathname:"/instructions/blokovy-editor",reload(){reloads++;}},isSecureContext:true,SHIELDIO_EDITOR:{hasContent:()=>blockSource!=="void setup(){} void loop(){}",clear(){cleared++;blockSource="void setup(){} void loop(){}";},persist(){persisted++;},getCode:()=>blockSource,getError:()=>null,resize(){},setExperienceMode(value){editorModes.push(value);},setBoard(value){editorBoards.push(value);}},addEventListener(name,handler){windowEvents[name]=handler;}};
+  const window={dispatchEvent(event){windowEvents[event.type]?.(event);},confirm(){confirmations++;return confirmReset;},location:{search,pathname:"/instructions/blokovy-editor",reload(){reloads++;}},isSecureContext:true,SHIELDIO_EDITOR:{hasContent:()=>blockSource!=="void setup(){} void loop(){}",clear(){cleared++;blockSource="void setup(){} void loop(){}";},persist(){persisted++;},getCode:()=>blockSource,getError:()=>null,resize(){},setExperienceMode(value){editorModes.push(value);},setBoard(value){editorBoards.push(value);}},addEventListener(name,handler){windowEvents[name]=handler;}};
   const context=vm.createContext({
     window,navigator,document:{addEventListener(name,handler){documentEvents[name]=handler;},body:{classList:{toggle(){}}},documentElement:{lang:'cs'},getElementById:get,querySelectorAll:()=>[],createElement:()=>new Element('generated')},
     MutationObserver:class{observe(){}},
     localStorage:{getItem:key=>storage.get(key) || null,setItem:(key,value)=>storage.set(key,value)},
     async fetch(url){fetches++;assert.match(String(url),/^https:\/\/shieldio.cz\/assets\/code\/(?:digitalni_metr|ultrazvukovy_radar|seriova_linka)\//);return {ok:!exampleFailure,text:async()=>exampleText};},
-    redOledState,withRedOledOff,SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
+    withRedOledOff,SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
     AbortController,URLSearchParams,Blob,console,setTimeout,clearTimeout,NANO_FLASH_BYTES:30720,UNO_FLASH_BYTES:32256,
     URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return 'blob:test';}static revokeObjectURL(){}},
     Worker:class {
-      postMessage(data){buildMessages.push(data);compilations++;Promise.resolve().then(()=>this.onmessage({data:compileError?{error:compileError}:{result:{fitsTarget:true,flashBytes:2,ramBytes:0,hex:':test',stderr:[],...compileResult}}}));}
+      postMessage(data){for(const phase of ["loadingCompiler","compiling"]){this.onmessage({data:{phase}});phaseStates.push({phase,indeterminate:!("value" in get("uploadProgress").attributes),active:get(phase==="loadingCompiler"?"stageLoad":"stageCompile").dataset.state});}buildMessages.push(data);compilations++;Promise.resolve().then(()=>this.onmessage({data:compileError?{error:compileError}:{result:{fitsTarget:true,flashBytes:2,ramBytes:0,hex:':test',stderr:[],...compileResult}}}));}
       terminate(){}
     },
     parseHex(){},async flashArduino(port,hex,options){if(flashOverride)return flashOverride(port,hex,options,serialEvents);assert.ok(!port.readable?.locked,'Monitor reader must release the port before upload');assert.ok(!port.opened,'Monitor must close the port before upload');if(!flashSuccess)throw Error('Discovery must not flash hardware');uploads++;for(const [phase,percent] of [['reset',0],['write',50],['write',100],['verify',0],['verify',100],['done',100]]){options.onProgress(phase,percent);progressStates.push({phase,value:get('uploadProgress').value,label:get('uploadPercent').textContent});}}
@@ -80,7 +80,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   };
   context.document.querySelector=selector=>selector==='.programming-workspace'?get('programmingStudio'):null;
   vm.runInContext(source,context,{filename:'arduino-programming.mjs'});
-  return {get,progressStates,downloads,buildMessages,windowEvents,storage,editorModes,editorBoards,setLanguage(lang){context.document.documentElement.lang=lang;documentEvents["shieldio-lang-change"]?.();},setBlockSource(value){blockSource=value;},actions:()=>({cleared,persisted,reloads,confirmations}),counts:()=>({portRequests,compilations,fetches,uploads})};
+  return {get,phaseStates,progressStates,downloads,buildMessages,windowEvents,storage,editorModes,editorBoards,setLanguage(lang){context.document.documentElement.lang=lang;documentEvents["shieldio-lang-change"]?.();},setBlockSource(value){blockSource=value;},actions:()=>({cleared,persisted,reloads,confirmations}),counts:()=>({portRequests,compilations,fetches,uploads})};
 }
 {
   const m=model(),pro=m.get('toggleToolsBtn'),basic=m.get('basicModeBtn');
@@ -537,26 +537,26 @@ console.log('Compact status: reconnect action and language switching passed.');
   assert.equal(m.get('blockProfileSelect').value,'universal');
 }
 
-// Only the first known OLED -> no OLED upload in one RED USB session adds the command.
+// The UI compiles exactly the displayed sketch, regardless of USB/page history.
 {
-  const m=model({serial:true,flashSuccess:true});
-  assert.equal(m.get('boardSelect').value,'red');
   const plain="void setup(){} void loop(){}";
-  m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
-  await m.get("uploadBtn").listeners.click();
-  m.setBlockSource(plain);
-  await m.get("compileBtn").listeners.click();
-  assert.equal(m.buildMessages.at(-1).source,plain,"ordinary compilation is unchanged");
-  await m.get("uploadBtn").listeners.click();
-  assert.match(m.buildMessages.at(-1).source,/void setup\(\)\s*\{ shOledOff\(\);/);
-  assert.match(m.buildMessages.at(-1).source,/shOledByte\(0xAE\)/);
-  assert.doesNotMatch(m.buildMessages.at(-1).source,/#include <(?:Wire|ShieldioDisplay)\.h>/);
-  await m.get("uploadBtn").listeners.click();
-  assert.equal(m.buildMessages.at(-1).source,plain,"subsequent upload has no OLED overhead");
-  m.setBlockSource("#include <ShieldioDisplay.h>\n"+plain);
-  await m.get("uploadBtn").listeners.click();
-  await m.get("connectBoardBtn").listeners.click();
-  m.setBlockSource(plain);
-  await m.get("uploadBtn").listeners.click();
-  assert.equal(m.buildMessages.at(-1).source,plain,"unknown USB session does not inject a command");
+  const generated=withRedOledOff(plain);
+  for (const upload of [false,true]) {
+    const m=model({serial:true,flashSuccess:true});
+    m.setBlockSource(generated);
+    await m.get(upload?"uploadBtn":"compileBtn").listeners.click();
+    assert.equal(m.buildMessages.at(-1).source,generated);
+    assert.equal(m.get('uploadProgress').hidden,true);
+  }
+  const m=model({serial:true,flashSuccess:true});
+  m.get('codeTab').listeners.click();m.get('arduinoSource').value=plain;
+  await m.get('compileBtn').listeners.click();
+  assert.equal(m.buildMessages.at(-1).source,plain,'Handwritten C++ remains byte-for-byte unchanged');
+}
+
+{
+ const m=model();await m.get('compileBtn').listeners.click();
+ assert.deepEqual(m.phaseStates,[{phase:'loadingCompiler',indeterminate:true,active:'active'},{phase:'compiling',indeterminate:true,active:'active'}]);
+ assert.equal(m.get('uploadProgress').hidden,true);
+ assert.equal(m.get('uploadPercent').hidden,true);
 }

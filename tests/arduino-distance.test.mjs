@@ -10,15 +10,19 @@ const fixtures=JSON.parse(await fs.readFile(process.env.BLOCKLY_FIXTURES,'utf8')
 assert.ok(fixtures.barrierStarter);
 const dir=await fs.mkdtemp(path.join(os.tmpdir(),'shieldio-distance-'));
 try {
+  await fs.mkdir(path.join(dir,'avr'));
+  await fs.writeFile(path.join(dir,'avr/wdt.h'),'#define wdt_reset() ((void)0)\n');
   await fs.writeFile(path.join(dir,'Servo.h'),`#pragma once
 extern int lastAngle, servoWrites;
 class Servo {public: void attach(int) {} void write(int angle) {lastAngle=angle; ++servoWrites;}};
 `);
   const harness=`#include <cassert>
 #include <cmath>
+#include <cstdint>
 unsigned long nowMs=0, nextEcho=0;
 int pulseReads=0, lastAngle=-1, servoWrites=0;
-const int LOW=0,HIGH=1,OUTPUT=1,INPUT=0;
+const int LOW=0,HIGH=1,OUTPUT=1,INPUT=0,INPUT_PULLUP=2,A4=18,A5=19;
+int digitalRead(int) {return 1;}
 void pinMode(int,int) {} void digitalWrite(int,int) {} void delayMicroseconds(int) {}
 void delay(int ms) {nowMs+=ms;} unsigned long millis() {return nowMs;}
 unsigned long pulseIn(int,int,unsigned long) {++pulseReads; return nextEcho;}
@@ -40,8 +44,10 @@ int main() {
   execFileSync(path.join(dir,'test'),[],{stdio:'pipe'});
   const nested=`#include <cassert>
 #include <cmath>
+#include <cstdint>
 unsigned long nowMs=0; int pulseReads=0;
-const int LOW=0,HIGH=1,OUTPUT=1,INPUT=0;
+const int LOW=0,HIGH=1,OUTPUT=1,INPUT=0,INPUT_PULLUP=2,A4=18,A5=19;
+int digitalRead(int) {return 1;}
 void pinMode(int,int) {} void digitalWrite(int,int) {} void delayMicroseconds(int) {}
 void delay(int ms) {nowMs+=ms;} unsigned long millis() {return nowMs;}
 unsigned long pulseIn(int,int,unsigned long) {return ++pulseReads < 3 ? 583 : 1166;}
