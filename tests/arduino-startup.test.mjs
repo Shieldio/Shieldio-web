@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 test('startup watchdog times out, preserves retry and only hides after complete initialization',async()=>{
- const source=await readFile(new URL('../assets/js/editor-startup.js',import.meta.url),'utf8');
+ const html=await readFile(new URL('../instructions/blokovy-editor.html',import.meta.url),'utf8');
+ const source=html.match(/<script id="editorStartupWatchdog">([\s\S]*?)<\/script>/)[1];
+ assert.ok(html.indexOf('id="editorStartupWatchdog"')<html.indexOf('rel="stylesheet"'),'Watchdog must start before styles can block scripts');
  const events={},nodes={};let timeout;
  const window={addEventListener:(name,fn)=>events[name]=fn};
  const document={documentElement:{lang:'cs'},getElementById:id=>nodes[id]??={hidden:false,dataset:{}},addEventListener:(name,fn)=>events[name]=fn};

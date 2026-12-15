@@ -2,7 +2,7 @@
 
 ## Shieldio Software 1.0.6 – School Stability Update (15. 12. 2026)
 
-- Blockly 13.2.1 a jeho média jsou lokální na Shieldio; první start editoru není závislý na unpkg. Neúspěšný start má samostatnou diagnostiku, limit 45 s a odkaz pro opakované načtení.
+- Blockly 13.2.1 a jeho média jsou lokální na Shieldio; první start editoru není závislý na unpkg. Neúspěšný start má samostatnou diagnostiku, limit 45 s a odkaz pro opakované načtení; hlídání v HTML před CSS funguje i při zablokovaném stylesheetu.
 - AVR kompilátor ověřuje integritu lokálních i záložních souborů. Opakuje i přerušená těla odpovědí a poškozené odpovědi 200, omezuje stahování na čtyři souběžné požadavky a hlídá nečinnost i celkový čas. Pomalé stahování s průběžnými daty pokračuje. Selhání uvádí URL a typ chyby; další operace může inicializaci zopakovat.
 - Nový projekt začíná skutečně propojeným startem, nekonečným cyklem a blikáním zelené LED po 0,5 s. Vymazání ponechá propojenou prázdnou kostru. Nové šablony mají propojený vstup; uložené a importované projekty se svévolně nepřepojují. Více nezávislých větví zůstává podporováno.
 - Každý generovaný blokový program RED při startu zkusí vymazat celou paměť SSD1306 na 0x3C bez framebufferu. Běh není závislý na historii stránky. Chybějící a zablokovaná I²C zařízení mají omezené čekání; watchdog se obsluhuje. Zobrazený, exportovaný i kompilovaný kód je totožný. Ručně psané C++ a jiné desky tento zásah nedostávají.

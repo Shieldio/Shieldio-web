@@ -102,12 +102,24 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
   await page.waitForFunction(()=>!document.fullscreenElement);
   assert.equal(await page.evaluate(()=>Boolean(document.fullscreenElement)),false);
   assert.deepEqual(errors,[]);
-  console.log('Chromium: cold start, local Blockly, interrupted WASM, corrupt 200, slow downloads, failed initialization/retry, ten builds, phases, themes, viewports and fullscreen passed. Peak AVR requests:',peak);
   // Failed module startup must expose retry and its concrete resource URL.
   const broken=await context.newPage();await broken.route('**/shieldio-blocks.js*',r=>r.abort());await broken.goto(url);
   await broken.waitForFunction(()=>document.querySelector('#editorStartup').dataset.state==='error');
   assert.equal(await broken.locator('#editorStartupRetry').isVisible(),true);
   assert.match(await broken.locator('#editorStartupLog').textContent(),/shieldio-blocks.js/);
+  // A stalled stylesheet blocks later scripts, but must not block the watchdog.
+  const stalled=await context.newPage();await stalled.clock.install();
+  let releaseStyle;const gate=new Promise(resolve=>releaseStyle=resolve);
+  await stalled.route('**/arduino-programming.css*',async route=>{await gate;await route.abort();});
+  try {
+   await stalled.goto(url,{waitUntil:'commit'});
+   await stalled.waitForSelector('#editorStartup');
+   await stalled.clock.runFor(45001);
+   assert.equal(await stalled.locator('#editorStartup').getAttribute('data-state'),'error');
+   assert.match(await stalled.locator('#editorStartupLog').textContent(),/INITIALIZATION_TIMEOUT/);
+   assert.equal(await stalled.locator('#editorStartupRetry').isVisible(),true);
+  }finally{releaseStyle();await stalled.close();}
   await context.close();
+  console.log('Chromium: cold start, local Blockly, interrupted WASM, corrupt 200, slow downloads, recovery, ten builds, phases, themes, viewports, fullscreen, new project, failed module and stalled stylesheet passed. Peak AVR requests:',peak);
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

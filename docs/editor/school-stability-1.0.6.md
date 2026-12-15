@@ -6,7 +6,7 @@ Stabilizace podle hlášení ze školních počítačů z 15. 12. 2026. Cílem j
 
 | Problém | Zjištění ve verzi 1.0.5 | Zásah |
 | --- | --- | --- |
-| Editor zůstává načítat | Blockly se načítal z unpkg; při selhání Blockly nebo modulu nebyla nezávislá obsluha neúspěšného startu. | Lokální připnuté Blockly a média, SRI, hlídání úplného startu, chyba s URL a možnost obnovy; limit 45 s. |
+| Editor zůstává načítat | Blockly se načítal z unpkg; při selhání Blockly nebo modulu nebyla nezávislá obsluha neúspěšného startu. | Lokální připnuté Blockly a média, SRI, hlídání úplného startu přímo v HTML před CSS (přesný CSP hash), chyba s URL a možnost obnovy; limit 45 s. |
 | První kompilace | Retry pokrýval pouze `fetch()` do hlaviček, nikoli `arrayBuffer()`/`json()`. Chyběl timeout požadavku. Nativní import lokální továrny neměl retry. Předchozí souběžnost byla osm souborů. | Ověřené stažení celého souboru před použitím, retry těla i integrity, 30 s limit nečinnosti a 180 s limit jednoho stažení, nejvýše čtyři souběžné přenosy. UI má 240 s limit celé kompilace a zrušení. |
 | Výchozí bloky | Inicializace a reset vytvářely dva nezávislé vstupy. | Propojení přes Blockly connection API; nový projekt s blikáním, vymazání s prázdným propojeným startem a cyklem. |
 | OLED po obnovení stránky | Stav `previousRedOLED` žil pouze v aktuální stránce a přechod posílal jen `0xAE`, bez vymazání RAM. Upload mohl kompilovat jiný kód než zobrazený. | Vymazání všech 1 024 B SSD1306 při každém startu generovaného RED programu; žádná závislost na předchozím uploadu, žádný framebuffer. |
@@ -20,6 +20,7 @@ Stabilizace podle hlášení ze školních počítačů z 15. 12. 2026. Cílem j
 - Headless skutečné Blockly: šablony, nový/vymazaný program, import/export, obnovy vlastních a starších projektů, více startovacích bloků a cyklů; uložené projekty se nepřepojují.
 - Skutečné AVR GCC WASM: RED periferie, ukázkové projekty, generované blokové programy, nezávislé větve, Nano/Uno, vlastní knihovny, chybné C++ a paměťové limity.
 - Chromium s novým kontextem a blokovanými externími službami: první editor z lokálních souborů, první kompilace s přerušeným tělem velkého WASM, poškozený HTTP 200 soubor, zpoždění přenosů, selhání inicializace a následný úspěch, deset opakovaných kompilací. Naměřené maximum čtyři souběžné AVR požadavky.
+- Skutečný prohlížeč se zablokovaným stylesheetem: hlídání startu nečeká na CSS a po 45 s nabídne chybu a opakování.
 - Jednotkové síťové testy: timeout i po přijetí hlaviček, přerušený stream, prázdná odpověď, HTTP 206/503/404, přesná URL a typ chyby; test se zkrácenými limity ověřuje pomalu postupující stream trvající déle než limit nečinnosti. Externí soubor s nesprávným SHA-256 je odmítnut, správný přijat.
 - Pinová simulace v C++: adresování 0x3C, příkaz vypnutí, horizontální adresování celé RAM, 64 datových paketů po 16 nulách, ACK/NACK, SDA/SCL zablokované, uvolnění pinů a watchdog. Při modelovaných nákladech GPIO vymazání ~233 ms, chybějící OLED ~0,3 ms, trvale nízké SCL ~4,3 ms. Nejde o měření na desce.
 - UI model: stavy přípravy, překladu, USB zápisu a ověření, dokončení/chyby/zrušení, USB fallback, uvolnění sériového monitoru, reset ukazatelů, přesná shoda předaného a zobrazeného zdroje, beze změny ručně psaného C++.
