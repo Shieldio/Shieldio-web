@@ -667,7 +667,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   }
   await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
   await page.getByRole('link',{name:'Otevřít SOS v blocích',exact:true}).first().click();
-  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('tone(BUZZER, 660'));
+  await page.waitForFunction(() => window.SHIELDIO_EDITOR?.getCode()?.includes('shieldioTone(BUZZER, 660'));
   await page.goto(`http://127.0.0.1:${server.address().port}/projekty/?project=morzeovka`);
   await page.getByRole('link',{name:'Otevřít telegraf v C++',exact:true}).click();
   await page.waitForFunction(() => document.getElementById('codeTab').getAttribute('aria-selected') === 'true'
