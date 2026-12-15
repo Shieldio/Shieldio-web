@@ -1,0 +1,329 @@
+{
+  "policy": "No RED V3 complete-board or assembly photographs are published, including the archive. Standalone component/tool photographs remain. V4 product images are owner-supplied.",
+  "removed_sources": [
+    {
+      "path": "/assets/images/RED_barrier_closed.jpeg",
+      "previous_uses": [
+        "assets/js/guide-data-zavora.js"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_barrier_open.jpeg",
+      "previous_uses": [
+        "assets/js/guide-data-zavora.js",
+        "instructions/baseline/red/radar/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_barrier_open_white.jpg",
+      "previous_uses": [
+        "instructions/baseline/red/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_demo_poster.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-zavora.js"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_detail_button_qr_clean.jpg",
+      "previous_uses": [
+        "instructions/baseline/red/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_detail_nano_oled_white.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-casovac.js",
+        "assets/js/guide-data-parkovaci-asistent.js",
+        "assets/js/guide-data-theremin.js",
+        "assets/js/guide-data-zavora.js"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_hand_hold_gallery.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_hand_hold_with_parts.jpeg",
+      "previous_uses": [
+        "assets/js/guide-data-casovac.js",
+        "assets/js/guide-data-parkovaci-asistent.js",
+        "assets/js/guide-data-theremin.js",
+        "assets/js/guide-data-zavora.js",
+        "products/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/RED_layout_labeled.png",
+      "previous_uses": [
+        "assets/js/guide-data-casovac.js",
+        "assets/js/guide-data-parkovaci-asistent.js",
+        "assets/js/guide-data-zavora.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/00-cover.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/01-hola-deska.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/02-vsechny-soucastky.jpg",
+      "previous_uses": [
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/24-pracovni-misto.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/25-pocinovani-hrotu.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/26-cin-na-pajce.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/27-vlozeni-do-der.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/28-ohnuti-nozicek.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/29-drzeni-pajky.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/30-nahrati-padu.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/31-spoj.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/32-spravny-spoj-detail.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/33-ustrihnuti-nozicek.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/34-po-ustrihnuti.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/35-cisteni-hrotu.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/36-osazeni-r1-r2.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/37-spoje-r1-r2.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/38-spravne-osazeny-resistor.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/39-pajeni-r1-r5.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/40-vsechny-resistory-osazene.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/41-analog-identity-detail.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/42-dioda-osazeni.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/44-led-cervena-smer.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/45-led-zelena-osazeni.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/46-keramicke-kondenzatory.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/47-osazeni-r-d-c.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/48-pajeni-tlacitek.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/49-spoje-tlacitek.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/50-horizontalni-konektor.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/51-konektor-servo.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/52-orientace-power-data.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/53-power-data-detail.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/54-socket-ultrazvuk-displej.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/55-buzzer-pripajen.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/56-socket-arduino.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/57-elektrolyticky-kondenzator.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js",
+        "instructions/baseline/red/prehled/index.html"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/58-cela-pcb-hotova.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-parkovaci-asistent.js",
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/59-backplate-dil.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/60-zacvaknuti-framu.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/images/red-build-clean/61-zacvaknuti-backplate.jpg",
+      "previous_uses": [
+        "assets/js/guide-data-sestaveni-red.js"
+      ]
+    },
+    {
+      "path": "/assets/videos/RED_demo.mp4",
+      "previous_uses": [
+        "assets/js/guide-data-zavora.js"
+      ]
+    },
+    {
+      "path": "/assets/images/v_dilne.jpeg",
+      "previous_uses": [
+        "company/about.html"
+      ]
+    }
+  ]
+}

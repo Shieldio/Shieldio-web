@@ -1,0 +1,33 @@
+{
+  "source": "Čtyři produktové fotografie dodané uživatelem v tomto chatu 15. 12. 2026. Obsah produktu nebyl generován ani retušován v tomto vydání.",
+  "images": [
+    {
+      "file": "red-v4-product.webp",
+      "original_sha256": "7eb4c1e66f52082206df965a4f7a445a1ca7aa68bc7f09348db8e33047462265",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-theremin.webp",
+      "original_sha256": "be59164f36b47977ada8ba23ec6e823ab0ee74359cc18171ef41bf6225648058",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-front.webp",
+      "original_sha256": "02d713dd856e32d4f2b64081f0fddb211492619756494bc105abc01d8a2bddee",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-parking-model.webp",
+      "original_sha256": "03b9a2e69ab406f1d57de13655c921cc80cabc093abaf00a4e9c847a5ac9bdd3",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    }
+  ]
+}

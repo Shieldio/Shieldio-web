@@ -6,7 +6,7 @@ Web je česky, s runtime přepínáním do angličtiny. Píše se česky, i comm
 ## Základní fakta
 
 - **48 HTML souborů hlavního webu**, žádný build proces, žádné node_modules, žádný package.json.
-- Deploy: **`git push` na `main`** → Cloudflare Workers (static assets). Nic víc.
+- Deploy: **`git push` na `main`** → GitHub Actions (bezpečnost + Web testy) → Cloudflare Worker. Přímé Cloudflare Git build triggery Webu jsou odpojené.
   Odkazy, překlady a projektové cesty kontrolují `tests/site-content.test.py` a `tests/site-journeys.test.mjs` v CI.
 - Struktura: `index.html`, `faq.html`, `404.html` v kořeni; složky `products/`,
   `instructions/`, `company/`, `aktuality/`, `edu/`, `assets/`.
@@ -20,7 +20,7 @@ Web je česky, s runtime přepínáním do angličtiny. Píše se česky, i comm
 - Před zahájením změn vždy načti aktuální `origin/main`; samostatná větev musí vycházet z aktuálního main. Před sloučením zkontroluj nové commity a integruj je bez přepsání ostatních změn.
 - Produkční web `shieldio.cz` smí nasazovat pouze workflow `deploy-main-worker.yml` z aktuálního `main`. Nevydávej starší lokální pracovní kopii ani PR preview za produkci. Nepoužívej force push nebo plošný rollback jako opravu jediné funkce.
 - GitHub Actions musí před nasazením dokončit bezpečnostní kontroly a testy příslušné aplikace. Web používá `test-web.yml` + `deploy-main-worker.yml`. Code řídí `deploy-platform-apps.yml`: volá bezpečnost a `test-arduino.yml`, poté na release větvi `deploy-code-stage.yml`, na main `deploy-code-release.yml`. Web nesmí spouštět nasazení Code ani vyžadovat totožný SHA jeho produkce. Sdílené routování, bezpečnost a datové kontrakty se testují v obou. Code release vyžaduje zelený živý CodeStage se stejným stromem, schválený merge a ověření skutečné produkce.
-- V Cloudflare dashboardu musí být pro Worker `shieldio-web` vypnuté paralelní automatické produkční nasazování z Git integrace, pokud nasazuje GitHub Actions. Ostatní Workery neměň. Toto je samostatné nastavení mimo GitHub repozitář a musí se ověřit v dashboardu.
+- Pro Worker `shieldio-web` musí být odpojené paralelní automatické Git build triggery, pokud nasazuje GitHub Actions. Ostatní Workery neměň. Stav ověř přes Cloudflare API (nula triggerů pro systémový tag tohoto Workeru) nebo v dashboardu; samotná změna workflow v repozitáři nestačí. Audit umí stávající `audit-cloudflare.yml` s `web_builds_only=true`. Produkční vydání následně řídí pouze `deploy-main-worker.yml` z main a potvrzuje živý SHA a verzi.
 - Před ohlášením hotového nasazení ověř konkrétní commit v CI a živou produkci, ne jen úspěšné vytvoření PR. Pokud něco selže, uveď to a neobcházej regresní testy.
 
 ## i18n — nejdůležitější kontrakt v repu

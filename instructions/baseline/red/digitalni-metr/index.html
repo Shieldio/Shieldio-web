@@ -23,7 +23,7 @@
 <meta property="og:description" content="Digitální metr s HC-SR04 a OLED: zapojení RED, výpočet z rychlosti zvuku, Arduino program a ověření měření.">
 <meta property="og:locale" content="cs_CZ">
 <meta property="og:site_name" content="Shieldio">
-<meta property="og:image" content="https://shieldio.cz/assets/images/social-20261213-learn.jpg">
+<meta property="og:image" content="https://shieldio.cz/assets/images/social-20261215-learn.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -31,7 +31,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Digitální metr s RED | Shieldio">
 <meta name="twitter:description" content="Digitální metr s HC-SR04 a OLED: zapojení RED, výpočet z rychlosti zvuku, Arduino program a ověření měření.">
-<meta name="twitter:image" content="https://shieldio.cz/assets/images/social-20261213-learn.jpg">
+<meta name="twitter:image" content="https://shieldio.cz/assets/images/social-20261215-learn.jpg">
 <meta name="twitter:image:alt" content="Shieldio – výuka elektroniky a programování s deskou RED">
 <!-- seo-generated:start -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Shieldio","item":"https://shieldio.cz/"},{"@type":"ListItem","position":2,"name":"Návody a materiály","item":"https://shieldio.cz/instructions/"},{"@type":"ListItem","position":3,"name":"Nejdřív rozblikej LED .","item":"https://shieldio.cz/instructions/baseline/red/"},{"@type":"ListItem","position":4,"name":"Digitální metr","item":"https://shieldio.cz/instructions/baseline/red/digitalni-metr/"}]}</script>
@@ -127,19 +127,14 @@ void loop() {
   display.display();
 }
 </code></pre></details></section><section class="reference-section" id="overeni"><h2 data-i18n="meter.test" >4. Porovnej výsledek s pravítkem</h2><div data-i18n="meter.checklist" ><ol><li>Postav rovnou pevnou překážku kolmo k senzoru. Vzdálenost měř od čela senzoru, ne od zadní hrany desky.</li><li>Vyzkoušej 10, 30 a 50 cm. Pro každou vzdálenost si zapiš několik údajů z displeje a rozdíl proti pravítku.</li><li>Otoč senzor do volného prostoru. Bez platného odrazu očekávej -- cm, nikoli 0 cm.</li><li>Zkus šikmou plochu nebo látku. Vysvětli, proč může odraz zeslábnout nebo zmizet.</li></ol></div></section><section class="reference-section" id="meter.help"><h2 data-i18n="meter.help" >Když se nedaří</h2><p data-i18n="meter.help.text" ><b>Prázdný OLED:</b> zkontroluj GND/VCC, SDA=A4, SCL=A5 a adresu displeje (některé moduly mají 0x3D). Naměřená hodnota se vypisuje i do Seriového monitoru.<br><b>Stále -- cm:</b> ověř D7/TRIG a D8/ECHO, společnou zem a zkus větší tvrdý předmět 20–50 cm před senzorem.<br><b>Skákající hodnoty:</b> zpevni uchycení, natoč plochu kolmo a vypni další ultrazvukové senzory v okolí.</p></section><div class="reference-actions"><a class="btn btn-primary" href="/instructions/blokovy-editor.html?example=digitalni_metr" target="_blank" rel="noopener"><span data-i18n="project.openEditor">Otevřít program v editoru</span></a><a data-i18n="meter.next" class="btn btn-primary" href="../radar/index.html">Pokračovat na ultrazvukový radar →</a></div><aside class="reference-note"><h2 data-i18n="ref.review.title" >Pomoz návod vylepšit</h2><p data-i18n="ref.review.text" >Něco nefunguje nebo chybí? Do hlášení přidej odkaz na návod, revizi desky, použitý program a očekávaný i skutečný výsledek. Fotka zapojení pomůže.</p><a href="https://github.com/Shieldio/Shieldio-web/issues/new"><span data-i18n="ref.review.issue" >Nahlásit problém na GitHubu</span></a> · <a href="https://github.com/Shieldio/Shieldio-web/tree/main/instructions"><span data-i18n="ref.review.source" >Zdrojové návody</span></a></aside></main>
-<footer class="shieldio-footer">
-  <div class="wrap">
-    <div class="shieldio-footer-main">
-      <a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
-      <nav class="footer-nav" aria-label="Shieldio">
-        <div><a href="/start/" data-i18n="web.start">Jak začít</a><a href="/instructions/blokovy-editor.html" data-i18n="home.hero.v101.editor">Otevřít editor</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a></div>
-        <div><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/products/index.html" data-i18n="nav.products">Produkty</a><a href="/company/about.html" data-i18n="nav.about">O nás</a><a href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a></div>
-      </nav>
-    </div>
-    <div class="shieldio-footer-end"><span>© 2026 Shieldio · Web 1.0.2</span><p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p></div>
-    <p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p>
-  </div>
-</footer>
+<footer class="shieldio-footer"><div class="wrap"><div class="shieldio-footer-main">
+<a class="logo" href="/index.html"><img class="logo-full logo-full-light" src="/assets/icons/logo-full-color.svg" alt="Shieldio"><img class="logo-full logo-full-dark" src="/assets/icons/logo-full-white.svg" alt="Shieldio"></a>
+<nav class="footer-nav" aria-label="Shieldio"><div><h3  data-i18n="web.footer.create">Tvoření a návody</h3>
+<a href="/start/" data-i18n="web.start">Jak začít</a><a href="/instructions/blokovy-editor.html" data-i18n="home.hero.v101.editor">Otevřít editor</a><a href="/projekty/" data-i18n="nav.creativeProjects">Projekty</a><a href="/moje-vytvory/" data-i18n="nav.creations">Moje výtvory</a><a href="/instructions/index.html" data-i18n="nav.guides">Návody</a><a href="/instructions/jak-to-funguje/" data-i18n="home.simple.learn.title">Jak fungují součástky</a><a href="/edu/index.html" data-i18n="nav.edu">Edu</a>
+</div><div><h3  data-i18n="web.footer.project">Shieldio a spolupráce</h3>
+<a href="/products/index.html" data-i18n="nav.products">Produkty</a><a href="/company/about.html" data-i18n="nav.about">O nás</a><a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a><a href="/company/dotaznik.html" data-i18n="web.survey.short">Dotazník</a>
+<a href="/faq.html" data-i18n="footer.faq">FAQ</a><a href="/aktuality/index.html" data-i18n="footer.news">Aktuality</a><a href="/company/beta-testovani.html" data-i18n="beta.homeEntry">Průvodce beta testováním pro učitele a vedoucí</a><a href="/index.html#kontakt" data-i18n="footer.contact">Kontakt</a>
+</div></nav></div><div class="shieldio-footer-end"><span>© 2026 Shieldio · Web 1.0.3</span><p data-i18n="legal.links"><a href="/company/terms.html">Podmínky používání</a> · <a href="/company/privacy.html">Ochrana osobních údajů</a> · <a href="/index.html#kontakt">Kontakt</a></p></div><p class="form-privacy-note" data-i18n="legal.trademarks">Arduino® je ochranná známka Arduino SA.</p></div></footer>
 
 <script src="../../../../assets/js/animations.js"></script>
 <script src="../../../../assets/js/navbar.js"></script>

@@ -1,5 +1,14 @@
 # Shieldio Software
 
+## Shieldio Web 1.0.3 — obnovený obsah, fotografie V4 a jednotné vydávání (15. 12. 2026)
+
+- Odpojené oba Cloudflare Git build triggery pouze hlavního Webu; API potvrdilo nula zbývajících triggerů. Web vydává jediný GitHub workflow z ověřeného main, s manifestem SHA/verze a živým ověřením.
+- Čtyři dodané fotografie RED: hero s logem, teremin s rukou a USB, čelní přehled a model parkoviště se závorou. Responzivní WebP bez ořezu a zásahů do hardwaru; aktualizovaná galerie a sociální náhledy Webu.
+- Obnoven přehled desky, učebna součástek, dostupnost dotazníku a původní užitečné odkazy. Kontaktní formuláře a současné rozložení zůstávají zachované; patička má opět úplné skupiny odkazů.
+- Staré fotografie a demo video V3 odstraněné z celého veřejného Webu včetně archivu. Textové postupy a kroky zachované, neověřené montážní fotografie vynechané. Nová regrese porovnává původní cíle odkazů a brání návratu V3 snímků.
+- Regresní test odpojení chrání ostatní Workery; testy používají Web manifest místo pevně zapsané verze hero. Code zůstává na vlastní verzi 1.0.6.
+- [Příčina problémů, oprava a rozsah ověření](docs/reviews/web-release-1.0.3.md).
+
 ## Shieldio Web 1.0.2 — stabilizace před výukou (15. 12. 2026)
 
 - Jak začít a editor přímo v hero, první pokus před projekty, jednotná navigace a kompaktní patička. Opravené načítání lokálního fontu a celý snímek desky na mobilu; RED používá existující červené tokeny.

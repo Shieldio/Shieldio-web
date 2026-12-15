@@ -54,7 +54,7 @@ window.SHIELDIO_GUIDE = {
       }
     },
     title: "Theremin",
-    image: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
+    image: "/assets/images/red-v4/red-v4-theremin.webp",
     tier: "red",
     difficulty: "Red · Pokročilá",
     duration: "20–30 minut",
@@ -96,7 +96,7 @@ window.SHIELDIO_GUIDE = {
     },
     arduino: {
       term: "Arduino",
-      photo: "../../../../assets/images/RED_detail_nano_oled_white.jpg",
+      photo: null,
       text: "Malý počítač (mikrokontrolér) uvnitř desky Shieldio, který podle nahraného programu vyhodnocuje vzdálenost a ovládá bzučák.",
       fact: "Deska RED používá modul kompatibilní s Arduino® Nano.",
       datasheet: null,
@@ -121,7 +121,7 @@ window.SHIELDIO_GUIDE = {
     {
       id: "shieldio-red",
       name: "Shieldio RED",
-      photo: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
+      photo: null,
       what: "Hlavní deska projektu. Bzučák je napájený přímo na desce. V sestavené sadě je ultrazvukový senzor už zapojený, v nesestavené ho zasuneš sám do patice z návodu na pájení.",
       how: "Uvnitř desky je modul kompatibilní s Arduino® Nano, které podle naměřené vzdálenosti mění výšku tónu bzučáku.",
       fact: "Deska RED vychází z otestovaných prototypů; u vývojové série zjišťujeme zájem o budoucí využití.",

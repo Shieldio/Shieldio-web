@@ -28,4 +28,14 @@ const target = new URL(editor.headers.get('Location'), origin);
 assert.equal(target.origin,'https://code.shieldio.cz');
 assert.equal(target.searchParams.get('preset'),'blikani');
 assert.equal(target.searchParams.get('module'),'led');
-console.log(`Production Shieldio Web ${version}, ${sha}: student journey and independent editor redirect verified.`);
+for (const path of ['/company/dotaznik.html','/products/RED.html','/company/contact.html']) await get(path);
+for (const name of ['product','front','theremin','parking-model']) {
+  const response=await get(`/assets/images/red-v4/red-v4-${name}.webp`);
+  assert.match(response.headers.get('content-type'),/^image\/webp/,'Current product photo');
+}
+const retired=JSON.parse(readFileSync('docs/reviews/v3-photo-removal.json','utf8')).removed_sources;
+for(let start=0;start<retired.length;start+=6) await Promise.all(retired.slice(start,start+6).map(async({path})=>{
+  const response=await fetch(new URL(path,origin),{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(25000)});
+  assert.equal(response.status,404,`Retired V3 photo/video must not remain public: ${path}`);
+}));
+console.log(`Production Shieldio Web ${version}, ${sha}: student journey, V4 photos, ${retired.length} retired V3 sources and independent editor redirect verified.`);

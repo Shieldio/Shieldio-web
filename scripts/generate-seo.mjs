@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,20 +9,25 @@ const root = new URL("../", import.meta.url);
 const site = "https://shieldio.cz";
 // Use only the approved RED product photo and logo already present in the repository.
 // A new filename is intentional: shared-link crawlers cache images independently.
-const socialRevision = "20261213";
-const socialAsset = kind => "assets/images/social-" + socialRevision + "-" + kind + ".jpg";
+const socialRevision = kind => kind === "code" ? "20261213" : "20261215";
+const socialAsset = kind => "assets/images/social-" + socialRevision(kind) + "-" + kind + ".jpg";
 const socialImageFor = path => path === "/instructions/blokovy-editor" || path.startsWith("/moje-vytvory") || path.startsWith("/arduino-online-editor") ? "code" : /^\/(?:pro-ucitele|instructions|edu|projekty|start)(?:\/|$)/.test(path) || /^\/company\/(?:pro-ucitele|metodika)/.test(path) ? "learn" : "red";
 const socialAlt = {"red":"Shieldio RED – elektronika a blokové programování","learn":"Shieldio – výuka elektroniky a programování s deskou RED","code":"Shieldio Code – online editor pro Arduino a Shieldio RED"};
 const socialUrl = kind => site + "/" + socialAsset(kind);
 const image = socialUrl("red");
 const originalCard = fileURLToPath(new URL("assets/images/shieldio-red-social.jpg", root));
-copyFileSync(originalCard, fileURLToPath(new URL(socialAsset("red"), root)));
+// Keep the existing official logo/text artwork; replace only the old product
+// photograph with the owner's supplied image, fitted whole into the right half.
+execFileSync("convert", [originalCard, "-fill", "#f8f8fa", "-draw", "rectangle 590,0 1199,629",
+  "(", fileURLToPath(new URL("assets/images/red-v4/red-v4-product.webp", root)), "-resize", "590x590", ")",
+  "-gravity", "East", "-geometry", "+10+0", "-composite", "-strip", "-quality", "91",
+  fileURLToPath(new URL(socialAsset("red"), root))]);
 for (const [kind, title, first, second] of [
   ["learn", "Pro učitele", "Výuka elektroniky", "a programování"],
   ["code", "Shieldio Code", "Arduino editor", "v prohlížeči"],
 ]) {
   // Retain the original logo and unmodified product photograph on the right.
-  execFileSync("convert", [originalCard, "-fill", "#f8f8fa", "-draw", "rectangle 40,190 585,515",
+  execFileSync("convert", [fileURLToPath(new URL(socialAsset("red"), root)), "-fill", "#f8f8fa", "-draw", "rectangle 40,190 585,515",
     "-font", "DejaVu-Sans-Bold", "-pointsize", "57", "-fill", "#1d1d1f", "-annotate", "+66+278", title,
     "-font", "DejaVu-Sans", "-pointsize", "39", "-annotate", "+66+370", first,
     "-annotate", "+66+425", second, "-strip", "-quality", "91",

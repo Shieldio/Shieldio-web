@@ -54,7 +54,7 @@ window.SHIELDIO_GUIDE = {
       }
     },
     title: "Časovač",
-    image: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
+    image: "/assets/images/red-v4/red-v4-product.webp",
     tier: "red",
     difficulty: "Red · Pokročilá",
     duration: "20–30 minut",
@@ -82,14 +82,14 @@ window.SHIELDIO_GUIDE = {
     },
     arduino: {
       term: "Arduino",
-      photo: "../../../../assets/images/RED_detail_nano_oled_white.jpg",
+      photo: null,
       text: "Malý počítač (mikrokontrolér) uvnitř desky Shieldio, který podle nahraného programu ovládá senzory a výstupy.",
       fact: "Deska RED používá modul kompatibilní s Arduino® Nano.",
       datasheet: null,
     },
     pin: {
       term: "Pin",
-      photo: "../../../../assets/images/RED_layout_labeled.png",
+      photo: null,
       text: "Kovový kontakt na desce, kterým se propojují jednotlivé součástky: vstupy a výstupy signálu i napájení.",
       fact: null,
       datasheet: null,
@@ -121,7 +121,7 @@ window.SHIELDIO_GUIDE = {
     {
       id: "shieldio-red",
       name: "Shieldio RED",
-      photo: "../../../../assets/images/RED_hand_hold_with_parts.jpeg",
+      photo: null,
       what: "Hlavní deska celého projektu. V sestavené sadě jsou ultrazvukový senzor i OLED displej už zapojené, v nesestavené je zasuneš sám do patic z návodu na pájení.",
       how: "Uvnitř desky je modul kompatibilní s Arduino® Nano, které podle nahraného programu měří čas mezi událostmi zachycenými senzorem.",
       fact: "Deska RED vychází z otestovaných prototypů; u vývojové série zjišťujeme zájem o budoucí využití.",

@@ -26,7 +26,7 @@ const meta = text => el("p", { class: "creative-meta" }, text);
 
 function art(project) {
   const attrs = { class: "creative-art creative-art-" + project.visual, "aria-hidden": "true" };
-  if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/RED_barrier_open_white.jpg", alt: "", loading: "lazy", width: "1254", height: "1254" }));
+  if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/red-v4/red-v4-parking-model.webp", alt: "", loading: "lazy", width: "1448", height: "1086" }));
   if (project.visual === "parking") return el("div", attrs, el("span", {}, t("Ultrazvuk → vzdálenost → LED", "Ultrasonic sensor → distance → LEDs")));
   if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
   const labels = {
@@ -67,7 +67,7 @@ function library() {
         el("p", {}, pick(exercises.blink.goal)), secondary(t("Připojení a nahrání programu", "Connect and upload"), "/start/"))),
     section("hlavni", t("Hlavní projekty", "Main projects"), el("div", { class: "creative-grid" },
       projectCard("zavora", projects.zavora),
-      el("article", { class: "creative-card creative-card-body" }, el("h3", {}, link(t("Bezdotykový teremin", "Touchless theremin"), "/instructions/baseline/red/theremin/")),
+      el("article", { class: "creative-card creative-card-body" }, el("img", {class:"web-project-photo",src:"/assets/images/red-v4/red-v4-theremin.webp",alt:pick(["Ruka ovládá teremin pomocí ultrazvuku","Hand controls the theremin using ultrasound"]),width:"1448",height:"1086",loading:"lazy"}), el("h3", {}, link(t("Bezdotykový teremin", "Touchless theremin"), "/instructions/baseline/red/theremin/")),
         el("p", {}, t("Pohyb ruky mění výšku tónu. Postup a ukázka v existujícím návodu.", "Moving your hand changes the pitch. Follow the existing guide and example."))),
       projectCard("parkovani", projects.parkovani)),
       el("p", {}, t("Reakční hra je zatím koncept. Zadání najdeš níže; nejde o hotový program.", "The reaction game is currently a concept. Find its brief below; it is not a finished program."))),

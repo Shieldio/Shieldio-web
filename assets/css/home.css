@@ -126,3 +126,12 @@
 .home-page .home-teachers p{max-width:72ch;}
 .home-page .home-projects{align-items:start;}
 .home-page .home-projects .benefit{height:100%;}
+/* Supplied V4 product and project photos: retain hardware, hand and USB cable. */
+.home-page .home-project-photo .project-visual{aspect-ratio:4/3;height:auto;background:var(--surface);}
+.home-page .home-project-photo img{width:100%;height:auto;object-fit:contain;}
+/* Restored content uses the current page's existing components and spacing. */
+.home-page .home-restored-board{margin-top:32px;padding-top:32px;border-top:1px solid var(--line);}
+.home-page .home-restored-board img{width:100%;height:auto;object-fit:contain;}
+.home-page .home-survey{margin-top:28px;}
+.home-page .home-survey .btn{margin-top:12px;}
+.home-page .home-learn{margin-top:28px;}

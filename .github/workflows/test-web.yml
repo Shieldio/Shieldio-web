@@ -55,6 +55,7 @@ jobs:
       - run: node scripts/generate-readable-guides.mjs
       - run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
       - run: node scripts/generate-seo.mjs
+      - run: node --test tests/site-restoration.test.mjs
       - run: node --test tests/site-seo.test.mjs
       - run: node --test tests/readable-guides.test.mjs
       - run: node --test tests/subdomain-seo.test.mjs

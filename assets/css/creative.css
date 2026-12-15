@@ -257,3 +257,7 @@
 .teacher-parts-guide ol { padding-inline-start: 1.4rem; margin-block: 0 .5rem; }
 .teacher-parts-guide li + li { margin-top: .5rem; }
 @media (max-width: 600px) { .creative-page[data-page="teachers"] .creative-hero h1 { font-size: clamp(2rem,8vw,2.6rem); } .teacher-part-card iframe { height: 370px; } .creative-page[data-page="teachers"] .creative-anchors .btn { text-align: center; } }
+/* Main Web project photographs supplied by the owner. */
+.creative-page .web-project-photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:12px;margin-bottom:16px;}
+.creative-page .creative-art-barrier{height:auto;aspect-ratio:4/3;}
+.creative-page .creative-art-barrier img{object-fit:contain;object-position:center;}

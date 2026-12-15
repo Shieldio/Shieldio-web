@@ -1312,8 +1312,8 @@
     "en": "I want lessons and clubs to work directly with electronics: measure a distance, change a condition and observe the servo."
   },
   "about.photo_caption": {
-    "cs": "vývoj prototypu",
-    "en": "prototype development"
+    "cs": "Aktuální testovaná deska RED V4",
+    "en": "The RED V4 board currently being tested"
   },
   "about.start_eyebrow": {
     "cs": "Jak projekt vzniká",
@@ -7522,5 +7522,57 @@
   "web.resistor": {
     "cs": "Kalkulačka rezistoru pro LED",
     "en": "LED resistor calculator"
+  },
+  "web.photos.product.alt": {
+    "cs": "Sestavená Shieldio RED s viditelným logem, displejem, senzorem a servem",
+    "en": "Assembled Shieldio RED with its logo, display, sensor and servo"
+  },
+  "web.photos.parking-model.alt": {
+    "cs": "Model parkoviště se Shieldio RED, OLED a zvednutým ramenem serva",
+    "en": "Parking model with Shieldio RED, OLED and a raised servo arm"
+  },
+  "web.photos.theremin.alt": {
+    "cs": "Ruka nad ultrazvukovým senzorem Shieldio RED při hraní na bezdotykový teremin",
+    "en": "Hand above the Shieldio RED ultrasonic sensor while playing the touchless theremin"
+  },
+  "web.photos.front.alt": {
+    "cs": "Čelní pohled na sestavenou desku Shieldio RED a její součástky",
+    "en": "Front view of the assembled Shieldio RED board and components"
+  },
+  "web.photos.reference": {
+    "cs": "Dodaná fotografie sestavené RED. Piny pro programování najdeš v tabulce níže.",
+    "en": "Supplied assembled RED photograph. Find the programming pins in the table below."
+  },
+  "web.interest.link": {
+    "cs": "Mám zájem o RED",
+    "en": "Register interest in RED"
+  },
+  "web.survey.title": {
+    "cs": "Pomozte nám vylepšit Shieldio",
+    "en": "Help us improve Shieldio"
+  },
+  "web.survey.body": {
+    "cs": "Krátký dotazník pro školy a kroužky pomáhá ověřit potřeby výuky a další vývoj RED.",
+    "en": "A short questionnaire for schools and clubs helps us understand teaching needs and develop RED."
+  },
+  "web.survey.open": {
+    "cs": "Vyplnit dotazník",
+    "en": "Complete the questionnaire"
+  },
+  "web.tools.editor": {
+    "cs": "Arduino online editor",
+    "en": "Arduino online editor"
+  },
+  "web.footer.create": {
+    "cs": "Tvoření a návody",
+    "en": "Create and learn"
+  },
+  "web.footer.project": {
+    "cs": "Shieldio a spolupráce",
+    "en": "Shieldio and collaboration"
+  },
+  "web.survey.short": {
+    "cs": "Dotazník",
+    "en": "Questionnaire"
   }
 }

@@ -1,0 +1,52 @@
+{
+  "revision": "e6e96e7bd0dadc17770d65fe7ed93ec454395515",
+  "activeLinks": [
+    "#kontakt",
+    "/arduino-online-editor/",
+    "/company/about.html",
+    "/company/about.html#linvi",
+    "/company/beta-testovani.html",
+    "/company/privacy.html",
+    "/company/terms.html",
+    "/edu/index.html",
+    "/edu/pro-koho-je-shieldio/",
+    "/index.html",
+    "/index.html#kontakt",
+    "/instructions/baseline/red/parkovaci-asistent/",
+    "/instructions/baseline/red/prehled/index.html",
+    "/instructions/baseline/red/sestaveni/index.html",
+    "/instructions/blokovy-editor.html",
+    "/instructions/index.html",
+    "/instructions/jak-to-funguje/index.html",
+    "/instructions/jak-to-funguje/ohmuv-zakon/",
+    "/moje-vytvory/",
+    "/pro-ucitele/",
+    "/pro-ucitele/#hodiny",
+    "/products/index.html",
+    "/projekty/",
+    "/projekty/#kombinator",
+    "/projekty/?idea=hudba",
+    "/projekty/?project=zavora",
+    "/start/",
+    "company/privacy.html",
+    "https://attkomodity.cz/",
+    "instructions/jak-to-funguje/index.html",
+    "mailto:info@shieldio.cz",
+    "products/RED.html",
+    "products/RED.html#varianty"
+  ],
+  "contactFields": [
+    [
+      "jmeno",
+      "text"
+    ],
+    [
+      "email",
+      "email"
+    ],
+    [
+      "zprava",
+      "textarea"
+    ]
+  ]
+}

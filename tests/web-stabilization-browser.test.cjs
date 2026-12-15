@@ -28,10 +28,14 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../
       assert.deepEqual(order,['jak-to-funguje','prvni-pokus','projekty','vlastni-tvorba','navody','pro-skoly','kontakt']);
       assert.ok(await page.locator('#prvni-pokus').textContent().then(s=>s.includes('D6')));
       assert.equal(await page.locator('.hero img').evaluate(img=>img.complete && img.naturalWidth>0),true);
+      assert.match(await page.locator('.hero img').getAttribute('src'),/red-v4-product\.webp$/);
+      assert.equal(await page.locator('.hero img').evaluate(el=>getComputedStyle(el).objectFit),'contain');
       assert.equal(await page.locator('.hero-product-name').evaluate(el=>getComputedStyle(el).color),theme==='dark'?'rgb(247, 35, 56)':'rgb(163, 18, 18)');
       assert.equal(await page.evaluate(()=>document.fonts.check('16px Inter')),true);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${engine} ${width} ${theme}: home overflow`);
       assert.ok((await ctas.nth(0).boundingBox()).height>=44,'Primary action is usable');
+      assert.ok((await page.locator('#deska').boundingBox()).x>=16,'Restored board content respects page gutters');
+      assert.equal(await page.locator('#dotaznik a').count(),1);
       await page.evaluate(async()=>{for(const image of document.images){if(image.loading==='lazy')image.loading='eager';}await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));});
       await page.screenshot({path:`${artifactDir}/${label}-home-${width}-${theme}.png`,fullPage:true});
       await ctas.nth(0).click();
@@ -40,9 +44,13 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../
       await page.locator('a[href="/instructions/programovani/"]').first().click();
       await page.waitForURL('**/instructions/programovani/');
       assert.ok(await page.locator('body').textContent().then(s=>s.includes('Spustit na desce')));
-      for(const path of ['/projekty/','/instructions/','/instructions/baseline/red/v4/']) {
+      for(const path of ['/projekty/','/instructions/','/instructions/baseline/red/v4/','/products/RED.html']) {
         await page.goto(origin+path,{waitUntil:'networkidle'});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${engine} ${width} ${theme}: ${path} overflow`);
+        if(path==='/products/RED.html') {
+          assert.match(await page.locator('.hero .board-photo-frame img').getAttribute('src'),/red-v4-product\.webp$/);
+          assert.equal(await page.locator('.hero .board-photo-frame img').evaluate(el=>getComputedStyle(el).objectFit),'contain');
+        }
         if(path==='/projekty/') {
           await page.locator('#zacatek').waitFor();
           assert.ok(await page.locator('#zacatek').evaluate(el=>el.offsetTop) < await page.locator('#hlavni').evaluate(el=>el.offsetTop));
@@ -58,6 +66,34 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../
       assert.deepEqual(badResponses,[],`${engine}: missing assets`);
       results.push({engine,width,height,theme,errors,badResponses});
       await context.close();
+    }
+    // Exercise native validation and feedback in actual browsers, intercepting POSTs so no mail is sent.
+    for (const width of [390,1440]) {
+      const formsContext=await browser.newContext({viewport:{width,height:900}}),formPage=await formsContext.newPage();
+      let calls=0, success=false;
+      await formPage.route('https://api.web3forms.com/submit',async route=>{
+        calls++; assert.equal(route.request().method(),'POST');
+        assert.match(route.request().postData(),/regression@example.com/);
+        await route.fulfill({status:success?200:500,contentType:'application/json',body:JSON.stringify({success})});
+      });
+      for(const path of ['/','/products/RED.html']) {
+        await formPage.goto(origin+path,{waitUntil:'networkidle'});
+        const form=formPage.locator('form.web3form'),submit=form.locator('button[type="submit"]');
+        const before=calls;await submit.click();assert.equal(calls,before,'Empty form is not submitted');
+        await form.locator('[name="jmeno"]').fill('Regresní kontrola');
+        await form.locator('[name="email"]').fill('regression@example.com');
+        await form.locator('[name="zprava"]').fill('Kontrola bez odeslání skutečné zprávy.');
+        success=false;await submit.click();await form.locator('.form-status.error').waitFor();
+        assert.equal(await form.locator('[name="email"]').inputValue(),'regression@example.com');
+        await formPage.keyboard.press('Escape');
+        success=true;await submit.click();await form.locator('.form-status.success').waitFor();
+        assert.equal(await form.locator('[name="email"]').inputValue(),'');
+        await formPage.keyboard.press('Escape');
+      }
+      await formPage.goto(origin+'/');
+      await formPage.locator('#dotaznik a').click();await formPage.waitForURL('**/company/dotaznik.html');
+      assert.equal(await formPage.locator('a[href*="forms."]').count()>0,true,'Survey links to its existing external form');
+      await formsContext.close();
     }
     const context=await browser.newContext({viewport:{width:1440,height:900}}),page=await context.newPage();
     await page.goto(origin+'/instructions/#archiv-v3',{waitUntil:'networkidle'});
