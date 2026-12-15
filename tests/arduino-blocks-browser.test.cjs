@@ -67,8 +67,12 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       const beforeCleanup=await cleanupState();
       await p.locator('#cleanupBlocksBtn').click();
       await p.waitForTimeout(100);
-      assert.deepEqual(await cleanupState(),beforeCleanup,"Cleanup preserves graph, program semantics and zoom");
-      assert.equal(await p.evaluate(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose),true);
+      assert.equal((await cleanupState()).code,beforeCleanup.code,"Cleanup preserves executable branches");
+      assert.equal((await cleanupState()).scale,beforeCleanup.scale);
+      assert.equal(await p.evaluate(id=>!!Blockly.getMainWorkspace().getBlockById(id),loose),false);
+      await p.locator('#undoBlocksBtn').click();
+      await p.waitForTimeout(100);
+      assert.deepEqual(await cleanupState(),beforeCleanup,"One Undo restores discarded blocks and layout");
       await p.setViewportSize({width:1366,height:768});
       await p.locator(".blocklyToolboxCategory").filter({hasText:/^Řízení$/}).click();
       const drag=await p.evaluate(id=>{
@@ -364,7 +368,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.getByText('Vložit bloky',{exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Bloky vloženy.');
   const pasted=await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_wait_seconds').map(b=>({next:b.getNextBlock()?.type||null,value:Number(b.getInputTargetBlock('SECONDS')?.getFieldValue('NUM'))})));
-  assert.ok(pasted.some(b=>b.next===null&&b.value===7.25),JSON.stringify({pasted,errors,all:await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).map(b=>({id:b.id,type:b.type,parent:b.getParent()?.id||null})))}));
+  assert.ok(pasted.some(b=>b.next==='shieldio_led'&&b.value===7.25),JSON.stringify({pasted,errors,all:await page.evaluate(()=>Blockly.getMainWorkspace().getAllBlocks(false).map(b=>({id:b.id,type:b.type,parent:b.getParent()?.id||null})))}));
   await clickSource();
   await page.getByText('Kopírovat bloky',{exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('copyBlocksStatus')?.textContent==='Sestava zkopírována.');
@@ -653,7 +657,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.notEqual(await plotter.getAttribute('open'), null);
   await page.keyboard.press('Escape');
   assert.equal(await plotter.getAttribute('open'), null);
-  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == HIGH'],['morzeovka','tone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
+  for (const [preset, expected] of [['blikani','delay(500)'],['tlacitko_led','digitalRead(BUTTON1) == HIGH'],['morzeovka','shieldioTone(BUZZER, 660'],['diagnostika_ultrazvuku','shieldioReadDistance']]) {
     await page.evaluate(preset=>localStorage.removeItem('shieldio-workspace-v1:lesson:first:'+preset),preset);
     await page.goto(url + '?preset=' + preset + '&lesson=first');
     await page.waitForFunction(() => !!window.SHIELDIO_EDITOR);

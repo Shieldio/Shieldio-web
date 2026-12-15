@@ -9,7 +9,7 @@ function record(address, type, data = []) {
 }
 const hex = data => record(0, 0, data) + '\n' + record(0, 1);
 
-function board({ badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, writeError = false, silent = false } = {}) {
+function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, writeError = false, silent = false } = {}) {
   const state = { flash: new Uint8Array(32768).fill(255), writes: 0, reads: 0, closed: false, cancelled: false, baudRate: 0, commands: [] };
   let receiver, address = 0;
   const port = {
@@ -29,10 +29,20 @@ function board({ badSignature = false, corrupt = false, transientCorrupt = false
           state.reads++;
           data = Array.from(state.flash.slice(address, address + 128));
           if (corrupt || (transientCorrupt && state.reads === 1)) data[0] ^= 1;
+          if (corruptAt!==undefined && corruptAt>=address && corruptAt<address+128) data[corruptAt-address] ^= 1;
           if (malformedRead) {
             receiver.enqueue(new Uint8Array([0x15, ...data, 0x10]));
             return;
           }
+        }
+        if (fragmentSeed) {
+          const frame=new Uint8Array([0x14,...data,0x10]);
+          for(let offset=0;offset<frame.length;){
+            fragmentSeed=(fragmentSeed*1664525+1013904223)>>>0;
+            const length=1+fragmentSeed%47;
+            receiver.enqueue(frame.slice(offset,offset+length));offset+=length;
+          }
+          return;
         }
         // Deliberately split replies to exercise streaming reads across chunks.
         receiver.enqueue(new Uint8Array([0x14]));
@@ -150,15 +160,29 @@ test('USB recovery: a disconnected port whose close promise never resolves canno
   assert.equal(port.writable.locked,false);
 });
 
-test('transient readback mismatch recovers without rewriting flash',async()=>{
+test('inconsistent readback remains unconfirmed without rewriting flash',async()=>{
   const {port,state}=board({transientCorrupt:true}); const progress=[];
-  await flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)});
+  await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_UNCONFIRMED' && /read1=.*read2=/.test(e.details));
   assert.equal(state.reads,2); assert.equal(state.writes,1);
-  assert.equal(progress.at(-1),'done'); assert.ok(state.closed);
+  assert.ok(!progress.includes('done')); assert.ok(state.closed);
 });
 test('malformed verification response is not a confirmed mismatch or success',async()=>{
   const {port,state}=board({malformedRead:true}); const progress=[];
   await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_UNCONFIRMED' && /STK_RESPONSE/.test(e.details));
   assert.equal(state.writes,1); assert.equal(state.reads,1);
   assert.ok(!progress.includes('done')); assert.ok(state.closed);
+});
+
+for(const address of [0x12aa,0x022a,0x16aa])test(`reported page offset 42 is diagnosed at 0x${address.toString(16)}`,async()=>{
+ const lines=[];for(let offset=0;offset<0x1700;offset+=16)lines.push(record(offset,0,Array.from({length:16},(_,i)=>(offset+i)&255)));
+ lines.push(record(0,1));const {port}=board({corruptAt:address,fragmentSeed:address});
+ await assert.rejects(flashNano(port,lines.join('\n')),e=>e.message==='VERIFY_FAILED'&&e.details.includes(`Flash 0x${address.toString(16).padStart(4,'0')}`)&&e.details.includes('offset 42'));
+});
+test('100 simulated uploads preserve every byte across variable fragment boundaries and payload control bytes',{timeout:40000},async()=>{
+ const lines=[];for(let offset=0;offset<0x1700;offset+=16)lines.push(record(offset,0,Array.from({length:16},(_,i)=>(offset+i)&255)));
+ lines.push(record(0,1));const source=lines.join('\n'),expected=parseHex(source);
+ for(let iteration=1;iteration<=100;iteration++){
+  const {port,state}=board({fragmentSeed:iteration});await flashNano(port,source);
+  assert.deepEqual(state.flash.slice(0,expected.length),expected);assert.equal(state.reads,expected.length/128);assert.equal(state.writes,state.reads);assert.ok(state.closed);
+ }
 });

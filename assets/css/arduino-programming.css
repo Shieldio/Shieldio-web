@@ -1056,8 +1056,6 @@
 .programming-page #programmingStudio .shieldio-editor-identity #blockFamilyLabel {margin-inline-start:auto;}
 .programming-page #programmingStudio:not([data-busy="true"]) #uploadProgress {display:none;}
 .programming-page #programmingStudio:not([data-busy="true"]):not(:has(#memoryUsage:not([hidden]),#compilerErrors:not([hidden]),#projectNext:not([hidden]))) .programming-status {display:none;}
-.programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]):not([data-busy="true"]) .programming-status {grid-template-rows:auto;grid-template-columns:1fr;padding:3px 8px!important;}
-.programming-page #programmingStudio:not([data-busy="true"]) .programming-status :is(.programming-memory,.programming-errors) {grid-column:1;grid-row:auto;}
 .programming-page #blocklyDiv .shieldio-disconnected-block {opacity:.55;}
 @media (min-width:701px) { .programming-page {height:100dvh;min-height:0;overflow:hidden;} .programming-page .shieldio-footer {display:none;} .programming-page:has(#programmingStudio) .programming-studio {flex:1 1 0;height:auto;min-height:0;} }
 @media (max-width:700px) { .programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;gap:2px 8px;} .programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {flex:1 1 100%;} }
@@ -1168,4 +1166,37 @@
 @media (max-width:1023px) {
  .programming-page #programmingStudio .shieldio-commandbar .shieldio-menubar {display:flex;flex-wrap:wrap;justify-content:space-between;}
  .programming-page #programmingStudio .shieldio-commandbar .shieldio-global-tools {margin-inline-start:auto;}
+}
+
+/* 1.0.7: keep the build strip in the same grid through every phase. */
+.programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) .programming-status {
+  position:relative;flex:0 0 auto;min-height:44px;
+  grid-template-columns:minmax(0,1fr) minmax(0,320px);
+  grid-template-rows:18px 8px;gap:4px 14px;padding:7px 10px!important;
+}
+.programming-page #programmingStudio .programming-status .programming-stages {
+  display:flex!important;grid-column:1;grid-row:1;min-width:0;margin:0;
+  white-space:nowrap;overflow-x:auto;font-size:10px;
+}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-stages {visibility:hidden;}
+.programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) #uploadProgress {
+  display:block!important;grid-column:1;grid-row:2;height:8px;margin:0;
+}
+.programming-page #programmingStudio:not([data-busy="true"]) #uploadProgress {visibility:hidden;}
+.programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) .programming-memory {
+  grid-column:2;grid-row:1/span 2;align-self:end;width:100%;max-width:320px;
+}
+.programming-page #programmingStudio .programming-status .programming-errors {
+  position:absolute;bottom:100%;inset-inline:8px;max-height:min(220px,40dvh);overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;z-index:7;padding:8px;
+}
+.programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;align-items:flex-start;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {flex:1 1 240px;flex-wrap:wrap;}
+.programming-page #programmingStudio .shieldio-editor-identity :is(#uploadStatus,.form-status) {
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:100%;
+}
+@media(max-width:700px) {
+  .programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) .programming-status {grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:30px 8px;column-gap:8px;}
+  .programming-page #programmingStudio .programming-memory-heading {flex-wrap:wrap;min-height:26px;align-content:end;font-size:10px;}
+  .programming-page #programmingStudio .programming-memory-heading strong {font-size:10px;}
 }

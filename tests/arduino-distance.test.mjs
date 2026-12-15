@@ -37,6 +37,10 @@ int main() {
   assert(pulseReads-before==1); assert(std::isnan(shieldioDistanceCm));
   assert(servoWrites==writes && lastAngle==90); // no echo preserves position
   nextEcho=1166; loop(); assert(lastAngle==0); // recovery after timeout
+  for(int cycle=0;cycle<20;cycle++) {
+    nextEcho=0; before=pulseReads; loop();assert(pulseReads-before==1&&std::isnan(shieldioDistanceCm));
+    nextEcho=1166; before=pulseReads; loop();assert(pulseReads-before==1&&lastAngle==0);
+  }
 }
 `;
   await fs.writeFile(path.join(dir,'test.cpp'),harness);

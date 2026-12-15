@@ -1,4 +1,4 @@
-import { withRedOledOff } from "./red-oled-transition.mjs?v=1.0.6";
+import { withRedOledOff } from "./red-oled-transition.mjs?v=1.0.7";
 // Shieldio — block editor page glue: workspace, live code panel, download/copy
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -157,10 +157,21 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("shieldio-lang-change",paintHistory);
   paintHistory();
 
+  // Avoid starting Blockly's keyboard duplicate/move mode with an ordinary D.
+  // Tab, arrows and explicit Ctrl/Cmd+D still provide keyboard access.
+  const shortcuts = Blockly.ShortcutRegistry.registry;
+  shortcuts.removeKeyMapping("68", "duplicate");
+  shortcuts.addKeyMapping("Control+68", "duplicate", true);
+  shortcuts.addKeyMapping("Meta+68", "duplicate", true);
+
   // Context actions own their snapshot: a menu/focus change must not erase
   // it. Native keyboard clipboard integration is optional, not a prerequisite.
   const menuRegistry=Blockly.ContextMenuRegistry?.registry;
   const scopeType=Blockly.ContextMenuRegistry?.ScopeType;
+  const nativeCopyData=Blockly.BlockSvg.prototype.toCopyData;
+  Blockly.BlockSvg.prototype.toCopyData=function(includeNext) {
+    return nativeCopyData.call(this,this.workspace===workspace ? true : includeNext);
+  };
   let contextCopy=null;
   const contextStatus=document.getElementById("copyBlocksStatus");
   function contextFeedback(cs,en){
@@ -188,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id:"shieldioCopyBlock",scopeType:scopeType.BLOCK,weight:0.9,
       displayText:()=>document.documentElement.lang==="en"?"Copy block":"Kopírovat blok",
       preconditionFn:scope=>copyable(scope)?"enabled":"hidden",
-      callback:scope=>copyBlock(scope.block,false)
+      callback:scope=>copyBlock(scope.block,true)
     });
     menuRegistry.register({
       id:"shieldioCopyStack",scopeType:scopeType.BLOCK,weight:1.1,
@@ -456,6 +467,73 @@ document.addEventListener("DOMContentLoaded", () => {
     return shouldHealStack.call(this, event);
   };
 
+  // Pinned Blockly 13.2.1: native snapping measures connection-to-connection.
+  // Also consider the pointer over an input, independent of the grab offset.
+  const nativeDrag = dragPrototype.drag;
+  dragPrototype.drag = function(location, event) {
+    this.shieldioPointer = event;
+    return nativeDrag.call(this, location, event);
+  };
+  const nativeClosest = dragPrototype.getClosestCandidate;
+  dragPrototype.getClosestCandidate = function(block, delta) {
+    const native = nativeClosest.call(this, block, delta);
+    const event = this.shieldioPointer;
+    if (block.workspace !== workspace || !block.outputConnection || !event ||
+        !Number.isFinite(event.clientX)) return native;
+    const point = workspacePoint(event);
+    if (!point) return native;
+    const local = block.outputConnection;
+    // Reuse Blockly's checker and connection database, including cycle checks.
+    const atPointer = new Blockly.utils.Coordinate(point.x-local.x, point.y-local.y);
+    const near = local.closest(this.getSearchRadius(), atPointer);
+    if (near.connection) return {local,neighbour:near.connection,distance:near.radius};
+    for (const owner of workspace.getAllBlocks(false)) {
+      if (owner.getRootBlock() === block) continue;
+      for (const input of owner.inputList) {
+        const connection=input.connection, target=connection?.targetBlock();
+        if (connection?.type !== Blockly.INPUT_VALUE || !target?.isShadow()) continue;
+        const bounds=target.getSvgRoot()?.getBoundingClientRect();
+        if (bounds && event.clientX>=bounds.left && event.clientX<=bounds.right &&
+            event.clientY>=bounds.top && event.clientY<=bounds.bottom &&
+            workspace.connectionChecker.canConnect(local,connection,true,Infinity))
+          return {local,neighbour:connection,distance:0};
+      }
+    }
+    return native;
+  };
+  // A forever block has no next connector: the displaced stack belongs in its
+  // body. Native previews, connect events and undo all use this same resolver.
+  const nativeOrphan = Blockly.Connection.getConnectionForOrphanedConnection;
+  Blockly.Connection.getConnectionForOrphanedConnection = function(block, orphan) {
+    const normal = nativeOrphan.call(this, block, orphan);
+    if (normal || block.workspace !== workspace || block.type !== "shieldio_loop" ||
+        orphan.type !== Blockly.PREVIOUS_STATEMENT) return normal;
+    let body=block.getInput("LOOP").connection;
+    while (body.targetBlock()?.nextConnection) body=body.targetBlock().nextConnection;
+    if (body.isConnected()) return null;
+    return workspace.connectionChecker.canConnect(orphan,body,false) ? body : null;
+  };
+
+  const nativeDragCheck = workspace.connectionChecker.doDragChecks.bind(workspace.connectionChecker);
+  workspace.connectionChecker.doDragChecks = (local, neighbour, distance) => {
+    const block=local.getSourceBlock(), owner=neighbour.getSourceBlock();
+    if (block.type==="shieldio_loop" && local===block.previousConnection && neighbour.type===Blockly.NEXT_STATEMENT) {
+      for (let b=owner; b.getParent(); b=b.getParent())
+        if (b.getParent().getNextBlock()!==b) return false;
+      for (let b=neighbour.targetBlock(); b; b=b.getNextBlock())
+        if (b.type==="shieldio_loop") return false;
+    }
+    if (nativeDragCheck(local,neighbour,distance)) return true;
+    if (block.type!=="shieldio_loop" || local!==block.previousConnection ||
+        neighbour.type!==Blockly.NEXT_STATEMENT || !neighbour.targetBlock()?.isMovable() ||
+        owner.getRootBlock()===block || local.distanceFrom(neighbour)>distance) return false;
+    // Forever is allowed only on an entry chain, never inside another body.
+    for (let b=owner; b.getParent(); b=b.getParent())
+      if (b.getParent().getNextBlock()!==b) return false;
+    return workspace.connectionChecker.canConnect(local,neighbour,false) &&
+      !!Blockly.Connection.getConnectionForOrphanedConnection(block,neighbour.targetBlock().previousConnection);
+  };
+
   window.addEventListener("shieldio:theme-change", (e) => {
     workspace.setTheme(buildShieldioTheme(e.detail.theme === "dark"));
   });
@@ -469,7 +547,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const loopBlock = workspace.newBlock("shieldio_loop");
   loopBlock.initSvg();
   loopBlock.render();
-  loopBlock.moveBy(30, 220);
+  setupBlock.nextConnection.connect(loopBlock.previousConnection);
 
   // ---------- project presets ----------
   // a guide can link here with ?preset=<id> to drop the visitor straight into a
@@ -847,18 +925,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("fitBlocksBtn").addEventListener("click", fitWholeProgram);
   document.getElementById("cleanupBlocksBtn")?.addEventListener("click", () => {
-    // Layout only: never connect, disconnect, recreate or resize individual
-    // blocks. Preserve the order used by the scheduler and every connection.
+    // Keep every executable entry and definition; discard only detached work.
+    // Deletions and layout share one undo group.
     if(workspace.isDragging?.())return;
     workspace.getToolbox?.()?.clearSelection?.();
     Blockly.svgResize(workspace);
-    const roots=workspace.getTopBlocks(true);
-    if(!roots.length)return;
+    const allRoots=workspace.getTopBlocks(true);
+    const generator=window.SHIELDIO_ARDUINO_GENERATOR;
+    const roots=allRoots.filter(b=>["shieldio_setup","shieldio_loop"].includes(b.type) || generator.isProcedureDefinition(b));
+    const discarded=allRoots.filter(b=>!roots.includes(b));
+    if(!allRoots.length)return;
     const graph=()=>JSON.stringify(workspace.getAllBlocks(false).map(b=>[
       b.id,b.getParent()?.id||null,b.getNextBlock()?.id||null,
       b.inputList.map(input=>[input.name,input.connection?.targetBlock()?.id||null])
     ]).sort((a,b)=>a[0].localeCompare(b[0])));
-    const originalGraph=graph(), originalOrder=roots.map(b=>b.id).join("|");
+    let originalGraph;
+    const originalOrder=roots.map(b=>b.id).join("|");
     const snapshot=Blockly.serialization.workspaces.save(workspace);
     const view=workspace.getMetricsManager().getViewMetrics(true);
     const gap=44,startX=view.left+gap,startY=view.top+gap;
@@ -868,6 +950,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const oldGroup=Blockly.Events.getGroup();
     Blockly.Events.setGroup(oldGroup||true);
     try {
+      for(const root of discarded) root.dispose(false);
+      originalGraph=graph();
       for(const {root,bounds} of initial){
         const w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
         if(![w,h,x,y].every(Number.isFinite))throw Error("Invalid layout geometry");
@@ -1175,7 +1259,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     // The existing display library uses an 8x8 ASCII font. Wrap in generated
     // firmware so exported sketches still work with the public library.
-    if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioPrintWrapped("))) {
+    if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => (body.includes("shieldioPrintWrapped(") || body.includes("shieldioPrintValueAt(")))) {
       helpers.push(String.raw`char shieldioTextGlyph(const char *&p) {
   uint8_t c = (uint8_t)*p++;
   if (c == '\r') { if (*p == '\n') ++p; return '\n'; }
@@ -1190,6 +1274,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return '?';
   }
   switch (code) {
+    case 0xB0: return (char)127; // degree glyph in ShieldioDisplay 0.3.0-web.3
     case 0xC1: return 'A'; case 0xE1: return 'a';
     case 0x10C: return 'C'; case 0x10D: return 'c';
     case 0x10E: return 'D'; case 0x10F: return 'd';
@@ -1206,7 +1291,7 @@ document.addEventListener("DOMContentLoaded", () => {
     default: return '?';
   }
 }
-void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value) {
+void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value, uint8_t *widths = nullptr) {
   if (!value || col >= 16 || row >= 8) return;
   const uint8_t width = 16 - col;
   while (*value && row < 8) {
@@ -1238,15 +1323,28 @@ void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value) {
       else line[width - 1] = '>';
     }
     line[len] = '\0';
+    if (widths) widths[row] = len;
     shieldioDisplay.text(col, row++, line);
   }
+}
+void shieldioPrintValueAt(uint8_t col, uint8_t row, const char *value, uint8_t *region) {
+  // Each positioned value owns only the cells it wrote on its previous update.
+  const char spaces[] = "                ";
+  for (uint8_t y = 0; y < 8; ++y) {
+    if (region[y]) shieldioDisplay.text(region[8], y, spaces + 16 - region[y]);
+    region[y] = 0;
+  }
+  region[8] = col;
+  shieldioPrintWrapped(col, row, value, region);
 }`);
     }
     const numberText = [setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioNumberText("));
     if (numberText || [setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => body.includes("shieldioFormatNumber("))) {
+        includes.push("#include <math.h>");
         includes.push("#include <stdlib.h>");
         includes.push("#include <string.h>");
         helpers.push(`void shieldioFormatNumber(float value, char *out) {
+  if (!isfinite(value)) { strcpy(out, "Bez udaje"); return; }
   dtostrf(value, 0, 2, out);
   char *point = strchr(out, '.');
   if (point) {
@@ -1291,6 +1389,16 @@ void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value) {
     if (features.buzzer) {
       defines.push("#define BUZZER 10");
       setup.push("pinMode(BUZZER, OUTPUT);");
+      includes.push("#include <math.h>");
+      helpers.push(`void shieldioTone(uint8_t pin, float frequency, float duration) {
+  // Validate floats before conversion to AVR's 16-bit frequency / 32-bit time.
+  if (!isfinite(frequency) || frequency < 1 || frequency > 65535 ||
+      !isfinite(duration) || duration <= 0 || duration >= 4294967296.0f) {
+    noTone(pin);
+    return;
+  }
+  tone(pin, (unsigned int)frequency, (unsigned long)duration);
+}`);
     }
     [["LED_RED", 5], ["LED_GREEN", 6]].forEach(([name, pin]) => {
       if (features.leds.has(name)) {
