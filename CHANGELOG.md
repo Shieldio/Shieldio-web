@@ -5,6 +5,7 @@
 - Jak začít a editor přímo v hero, první pokus před projekty, jednotná navigace a kompaktní patička. Opravené načítání lokálního fontu a celý snímek desky na mobilu; RED používá existující červené tokeny.
 - Závora a teremin mají prioritu. Koncepty a cvičení jsou oddělené; tajný signál a zámek stažené, rozhodovačka sloučená s kvízem, semafor pojmenovaný podle funkce. Doplněné návrhy paměťové hry, serva v metronomu a uložení měření do RAM.
 - V4 dokumentace před archivem V3, funkční přímé fragmenty archivu, názvy témat bez interních čísel a užitečné nástroje v materiálech. Chybějící oficiální fotografie se evidují, nikoli generují.
+- Nalezené souběžné Git publikování v Cloudflare má samostatnou pojistku před bundlováním: Web povoluje pouze ověřený main release job. Vypnutí Git triggerů v dashboardu zatím blokuje řádné dokončení vydání.
 - Web má samostatný manifest verze, browser regresi a živý verifier SHA/verze. Produkční Code se při vydání Webu bez vlastní změny verze nenasazuje; jeho sdílené regrese zůstávají.
 - [Rozsah testů, fotografie a otevřená ověření](docs/reviews/web-stabilization-1.0.2.md). Shieldio Software zůstává 1.0.6; produkční stav je podmíněný CI a živým ověřením.
 

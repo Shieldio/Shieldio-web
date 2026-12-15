@@ -53,7 +53,7 @@ Požadavky na dodání / potvrzení oficiálních fotografií:
 - Fyzická RED V4: skutečné blikání D6, změna rytmu, závora, teremin, parkování a alarm. Automatické softwarové testy nejsou fyzické měření ani nové uživatelské testování s žáky.
 - Potvrzení revize a doplnění fotografií výše; kontrola zapojení V4 majitelem hardwaru. V3 ilustrace zůstávají označené archivní, ne jako univerzální schéma V4.
 - Žádná nefunkční simulace nebyla v šesti prověřených modelech učebny reprodukována. Odkaz na samostatnou Simulation zůstává; její celkový audit a nativní vykreslení všech vzdělávacích schémat nejsou touto revizí potvrzené.
-- Cloudflare dashboard: ověřit vypnutí souběžného Git deploye Workeru `shieldio-web`; repozitář výslovně uvádí, že toto nastavení dříve nebylo ověřené. Změny jiných Workerů nejsou součástí tohoto vydání.
+- Cloudflare dashboard: vypnout souběžné Git deploye Workeru `shieldio-web`. API audit potvrdil dva aktivní triggery, ale změnu nastavení odmítl HTTP 400. Ostatní Workery se neměnily; PR není sloučený do doby splnění této podmínky vydání.
 
 ## Vydání a důkaz produkce
 
@@ -63,8 +63,16 @@ Code pipeline nadále testuje sdílené změny, ale produkční nasazení Code v
 
 Po merge musí `scripts/verify-web-release.mjs https://shieldio.cz SHA` ověřit skutečný Web SHA, verzi, dostupnost prvních návodů a přesměrování do nezávislého Code se zachovaným presetem. Úspěšný lokální test ani vytvořený PR nejsou potvrzením produkčního nasazení. Stav CI a živého vydání bude uveden při předání.
 
-## Nalezený problém produkčního vydávání
+## Produkční vydání – blokující konfigurace Cloudflare
 
-Při přípravě PR #44 začala produkce vracet homepage 1.0.2 ještě před merge; `assets/data/deployed-build.json` současně vracel 404. Samostatný Cloudflare Workers Builds tedy publikuje mimo předepsaný GitHub proces. Read-only audit přes existující token na Builds endpointu vrátil HTTP 404; nastavení účtu tím není ověřené.
+Při přípravě PR #44 začala produkce vracet homepage 1.0.2 ještě před merge; `assets/data/deployed-build.json` současně vrací 404. Samostatný Cloudflare Workers Builds publikuje mimo předepsaný GitHub proces. Tento stav není řádné potvrzené vydání Webu.
 
-Produkční `wrangler.jsonc` proto nově vyžaduje `require-web-release.mjs`: správný GitHub workflow, deploy job po kontrolách, main, SHA checkoutu a shodný manifest Web buildu. Chybějící či zastaralé metadata, lokální deploy a přímý Cloudflare Git build jsou zamítnuté před bundlováním. Ostatní Workery se nemění. Dashboardové vypnutí Git integrace je stále otevřené; tato pojistka brání dalšímu publikování mimo hlavní release job i při zapomenutém nastavení.
+Read-only audit z oficiálního API schématu vyřešil systémový tag Workeru `shieldio-web` a potvrdil dva aktivní triggery: „Deploy default branch“ pro main a „Deploy non-production branches“ pro ostatní větve. Pokusy o reverzibilní blokování jejich branch filtrů skončily HTTP 400, kód 12002 „Invalid request body“. Vypnutí tedy není potvrzené a nefunkční zápisová automatizace není součástí konečného řešení. Úspěšný audit: [GitHub Actions](https://github.com/Shieldio/Shieldio-web/actions/runs/49571191920). Stávající audit workflow nyní umí také pouze číst tato metadata (`web_builds_only=true`), bez změny TLS nebo konfigurace jiných Workerů.
+
+Produkční `wrangler.jsonc` nově vyžaduje `require-web-release.mjs`: správný GitHub workflow, deploy job po kontrolách, main, SHA checkoutu a shodný manifest Web buildu. Chybějící či zastaralá metadata, lokální deploy a přímý Cloudflare Git build jsou zamítnuté před bundlováním. Pojistka má regresní test; samostatný Workers Builds již na této konfiguraci selhává. Řádný GitHub release musí proběhnout až po vypnutí souběžného nasazování.
+
+**Potřebný krok správce:** otevřít [Cloudflare shieldio-web](https://dash.cloudflare.com/59bdd3e4bfcd4d55e96cfdf4dc879fc4/workers/services/view/shieldio-web/production), v nastavení Git/Builds vypnout automatické produkční nasazování, ideálně odpojit Git build triggery tohoto jediného Workeru. GitHub Actions používá vlastní token a dál zajišťuje nasazení. Potom zopakovat read-only audit, zkontrolovat aktuální main a zelenou CI, sloučit PR a ověřit produkční SHA/verzi příkazem `scripts/verify-web-release.mjs`.
+
+Code byl živě porovnán před změnami i po nich: SHA `e6e96e7bd0dadc17770d65fe7ed93ec454395515`, verze 1.0.6. Nedostal produkční release.
+
+Přímý prohlížečový test veřejné HTTPS stránky v tomto cloudovém prostředí zastavila chyba důvěry certifikátu `ERR_CERT_AUTHORITY_INVALID`; TLS kontrola nebyla vypnuta. Lokální render a prohlížečové regrese prošly ve všech čtyřech enginech/browserech výše. Produkční HTTP obsah byl čten se zapnutým ověřováním TLS přes curl. Finální živý verifier zatím nemůže projít, protože potvrzená metadata vydání chybí.

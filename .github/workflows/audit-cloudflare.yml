@@ -6,10 +6,6 @@ on:
         description: Pouze číst Git build metadata shieldio-web, bez změn TLS
         type: boolean
         default: false
-      disable_web_builds:
-        description: Zablokovat Git triggery pouze pro shieldio-web; ostatní Workery beze změny
-        type: boolean
-        default: false
   push:
     branches: [main]
     paths:
@@ -43,11 +39,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SECURITY_STATUS_PATH: ${{ runner.temp }}/cloudflare-security-status.json
         run: node scripts/cloudflare-security-status.mjs
-      - name: Ověřit nebo zablokovat Git triggery hlavního Webu podle zvoleného režimu
+      - name: Přečíst Git triggery hlavního Webu bez změn konfigurace
         if: inputs.web_builds_only == true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          DISABLE_WEB_GIT_BUILDS: ${{ inputs.disable_web_builds }}
         run: node scripts/inspect-web-builds.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: inputs.web_builds_only != true
