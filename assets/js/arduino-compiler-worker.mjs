@@ -6,7 +6,7 @@ self.onmessage = async ({ data }) => {
     const libraries = [...validateLibraries(data.libraries || [])];
     const combined = resolveLibraries(data.source, libraries).dependencySource;
     if (/ShieldioDisplay\.h/.test(combined)) {
-      const bytes = await requestBytes(new URL("../arduino/ShieldioDisplay.json?v=20261206-oled-timeout", import.meta.url));
+      const bytes = await requestBytes(new URL("../arduino/ShieldioDisplay.json?v=0.3.0-web.3", import.meta.url));
       try { libraries.push(JSON.parse(new TextDecoder().decode(bytes))); }
       catch(error) { throw new Error(`AVR_ASSET_LOAD: ${new URL("../arduino/ShieldioDisplay.json", import.meta.url)}; INVALID_JSON: ${error.message}`); }
     }
