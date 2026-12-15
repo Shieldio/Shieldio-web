@@ -14,6 +14,8 @@ test('startup watchdog times out, preserves retry and only hides after complete 
  window.SHIELDIO_PROGRAMMING_READY=true;window.SHIELDIO_EDITOR={};events['shieldio:programming-ready']();
  assert.equal(nodes.editorStartup.hidden,false,'A partial editor object is insufficient');
  window.SHIELDIO_BLOCKS_READY=true;events['shieldio:editor-ready']();assert.equal(nodes.editorStartup.hidden,true);
+ events.error({target:{src:'https://code.shieldio.cz/assets/js/search.js'}});
+ assert.equal(nodes.editorStartup.hidden,true,'Optional search failure does not invalidate a running editor');
  events.error({target:{href:'https://code.shieldio.cz/assets/css/arduino-programming.css'}});
  assert.equal(nodes.editorStartup.hidden,false);assert.match(nodes.editorStartupLog.textContent,/RESOURCE_LOAD_ERROR.*arduino-programming.css/);
 });

@@ -894,7 +894,7 @@ function showError(error, stage) {
   if (stage === "compile") clearMemory();
   const log=[error.message,error.details].filter(Boolean).join("\n");
   const diagnostics=parseCompilerDiagnostics(log,lastCompile?.source||source());
-  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : stage==="compile" && /AVR_ASSET_LOAD|AVR_COMPILER_INIT|Failed to fetch|Cannot load AVR asset|HTTP \d+ for .*avr-toolchain|NetworkError|Load failed/i.test(log) ? "loadFailure" : diagnostics.length ? "compileError" : "failure");
+  const key = disconnected ? "SERIAL_DISCONNECTED" : error.message === "CANCELLED" ? "cancelled" : (stage !== "compile" && usbErrorKey(error)) || (messages[error.message] ? error.message : diagnostics.length ? "compileError" : stage==="compile" && /AVR_ASSET_LOAD|AVR_COMPILER_INIT|Failed to fetch|Cannot load AVR asset|HTTP \d+ for .*avr-toolchain|NetworkError|Load failed/i.test(log) ? "loadFailure" : "failure");
   failedBuild=key==="cancelled" || stage!=="compile" ? null : {source:lastCompile?.source||source(),mode:lastCompile?.mode||mode(),diagnostics,key};
   status(key, key !== "cancelled");
   const details = error.details || (messages[error.message] ? "" : (error.message || String(error)));

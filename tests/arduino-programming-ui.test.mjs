@@ -560,3 +560,13 @@ console.log('Compact status: reconnect action and language switching passed.');
  assert.equal(m.get('uploadProgress').hidden,true);
  assert.equal(m.get('uploadPercent').hidden,true);
 }
+
+{
+ const m=model({compileError:'shieldio.ino:1:13: error: NetworkError was not declared in this scope'});
+ await m.get('compileBtn').listeners.click();
+ assert.equal(m.get('programmingStudio').dataset.statusKey,'compileError','User identifiers resembling network failures remain program errors');
+ const network=model({compileError:'AVR_ASSET_LOAD: https://code.shieldio.cz/assets/arduino/avr-toolchain-0-2-0/tools/cc1plus.wasm; TIMEOUT'});
+ await network.get('compileBtn').listeners.click();
+ assert.equal(network.get('programmingStudio').dataset.statusKey,'loadFailure');
+ assert.match(network.get('compilerLog').textContent,/cc1plus.wasm; TIMEOUT/);
+}
