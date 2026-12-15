@@ -90,7 +90,9 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
    if(process.env.STABILITY_SCREENSHOTS){await fs.mkdir(process.env.STABILITY_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.STABILITY_SCREENSHOTS,`${width}-${theme}.png`)});}
   }
   await page.setViewportSize({width:1024,height:600});await page.locator('#nativeFullscreenBtn').click();
+  await page.waitForFunction(()=>Boolean(document.fullscreenElement));
   assert.equal(await page.evaluate(()=>Boolean(document.fullscreenElement)),true);await page.locator('#nativeFullscreenBtn').click();
+  await page.waitForFunction(()=>!document.fullscreenElement);
   assert.equal(await page.evaluate(()=>Boolean(document.fullscreenElement)),false);
   assert.deepEqual(errors,[]);
   console.log('Chromium: cold start, local Blockly, interrupted WASM, corrupt 200, slow downloads, failed initialization/retry, ten builds, phases, themes, viewports and fullscreen passed. Peak AVR requests:',peak);
