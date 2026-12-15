@@ -75,6 +75,13 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
   const phases=await page.evaluate(()=>window.testPhases);
   assert.ok(phases.includes('loadingCompiler') && phases.includes('compiling') && phases.includes('compiled'));
   assert.ok(peak<=4,`Network concurrency must stay bounded: ${peak}`);
+  // New project must finish its asynchronous confirmation before another edit.
+  await page.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_loop'},Blockly.getMainWorkspace()));
+  await page.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_1();'));
+  await page.evaluate(()=>document.querySelector('#newProjectBtn').click());
+  await page.locator('#editorConfirmAccept').click();
+  await page.waitForFunction(()=>window.SHIELDIO_EDITOR.getPresetId()===null && Blockly.getMainWorkspace().getTopBlocks(false).length===1 && !window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_'));
+  assert.deepEqual(await page.evaluate(()=>{const ws=Blockly.getMainWorkspace(),start=ws.getTopBlocks(false)[0];return [start.type,start.getNextBlock()?.type,ws.getBlocksByType('shieldio_led',false).length];}),['shieldio_setup','shieldio_loop',2]);
   // Viewport/theme render and geometry, including the actual native fullscreen API.
   for(const [width,height]of [[390,844],[768,1024],[1024,600],[1440,900]])for(const theme of ['light','dark']){
    await page.setViewportSize({width,height});

@@ -82,7 +82,12 @@ if(require.main===module)(async()=>{
   await page.locator("#editorConfirmDialog").waitFor({state:"visible"});
   assert.equal(await page.locator("#editorConfirmCancel").textContent(),"Zrušit");
   await page.locator("#editorConfirmAccept").click();
-  await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode().includes("LED_GREEN")&&!window.SHIELDIO_EDITOR.getError());
+  // The confirmation close event is asynchronous. The previous program also
+  // used LED_GREEN, so that text alone cannot prove the reset has completed.
+  await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getPresetId()===null &&
+    Blockly.getMainWorkspace().getTopBlocks(false).length===1 &&
+    window.SHIELDIO_EDITOR.getCode().includes("LED_GREEN") &&
+    !window.SHIELDIO_EDITOR.getCode().includes("shieldioTask_") && !window.SHIELDIO_EDITOR.getError());
   // Two real startup hats with attached forever blocks, independent timing.
   await page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace();ws.clear();
