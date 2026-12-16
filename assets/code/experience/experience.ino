@@ -65,8 +65,8 @@ unsigned long lastServoDraw = 0;
 byte page = 0;
 byte ledMode = 0;
 
-bool previousB1 = HIGH;
-bool previousB2 = HIGH;
+bool previousB1 = LOW;
+bool previousB2 = LOW;
 
 unsigned long lastButton = 0;
 unsigned long lastBlink = 0;
@@ -652,8 +652,9 @@ void setup() {
 
   pinMode(BUZZER_PIN, OUTPUT);
 
-  pinMode(BUTTON_1, INPUT_PULLUP);
-  pinMode(BUTTON_2, INPUT_PULLUP);
+  // RED V4 has external pull-down resistors. A press reads HIGH.
+  pinMode(BUTTON_1, INPUT);
+  pinMode(BUTTON_2, INPUT);
 
   digitalWrite(TRIG_PIN, LOW);
   setLED(false, false);
@@ -685,16 +686,16 @@ void loop() {
   bool b1 = digitalRead(BUTTON_1);
   bool b2 = digitalRead(BUTTON_2);
 
-  if (previousB1 == HIGH &&
-      b1 == LOW &&
+  if (previousB1 == LOW &&
+      b1 == HIGH &&
       now - lastButton > 220) {
 
     lastButton = now;
     onB1();
   }
 
-  if (previousB2 == HIGH &&
-      b2 == LOW &&
+  if (previousB2 == LOW &&
+      b2 == HIGH &&
       now - lastButton > 220) {
 
     lastButton = now;

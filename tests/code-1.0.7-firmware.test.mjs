@@ -44,7 +44,7 @@ FakeWire Wire;ShieldioDisplay shieldioDisplay;
 const int INPUT=0,OUTPUT=1,LOW=0,HIGH=1,A0=14;
 uint32_t clockMs=0, diceRng=1;
 int pins[20] = {};
-void pinMode(int pin,int mode) { if (mode == INPUT) pins[pin]=HIGH; }
+void pinMode(int pin,int mode) { if (mode == INPUT) pins[pin]=LOW; }
 void digitalWrite(int pin,int state) { pins[pin]=state; }
 int digitalRead(int pin) { return pins[pin]; }
 int analogRead(int) { return 73; }
@@ -64,8 +64,8 @@ ${dice}
 #undef setup
 #undef loop
 void press(uint8_t pin, unsigned long heldMs) {
-  pins[pin]=LOW; diceLoop(); clockMs+=25; diceLoop();
-  clockMs+=heldMs; pins[pin]=HIGH; diceLoop(); clockMs+=25; diceLoop();
+  pins[pin]=HIGH; diceLoop(); clockMs+=25; diceLoop();
+  clockMs+=heldMs; pins[pin]=LOW; diceLoop(); clockMs+=25; diceLoop();
 }
 int main(){
  shieldioDisplay.begin();
@@ -112,6 +112,8 @@ int main(){
    assert(Wire.ram == snapshot);
  }
  diceSetup();
+ for (int tick = 0; tick < 1000; ++tick) { ++clockMs; diceLoop(); }
+ assert(!hasRolled && !score && diceCount == 2);
  for (int cycle = 0; cycle < 100; ++cycle) {
    press(ROLL_PIN, 30);
    assert(hasRolled && dice[0] >= 1 && dice[0] <= 6 && dice[1] >= 1 && dice[1] <= 6);

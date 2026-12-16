@@ -18,7 +18,7 @@ struct Button {
   explicit Button(uint8_t inputPin) : pin(inputPin) {}
 
   unsigned long releasedAfter(unsigned long now) {
-    const bool current = digitalRead(pin) == LOW;
+    const bool current = digitalRead(pin) == HIGH; // RED V4: external pull-down.
     if (current != reading) {
       reading = current;
       changedAt = now;

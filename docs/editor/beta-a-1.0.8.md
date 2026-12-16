@@ -10,7 +10,7 @@
 
 Stejný sketch `shieldio_dice_game.ino`, AVR WASM 0.2.0, Nano, limit aplikace 30 720 B. Linker map ukazuje původní objekt displeje 1 188 → 165 B, pět bufferů Wire/TWI po 32 B a sériový objekt 157 B. Snímkový přehrávač přenesl pixely hry do 128B stránky na zásobníku. Statická SRAM klesla z 1 756 B na 627 B, rezerva stoupla z 292 B na 1 421 B. Flash 13 844 → 13 940 B. Deset překladů každé varianty na jednom Linux stroji dalo medián přibližně 1,50 → 1,40 s. Projekt z hlášení s rezervou ~225 B nebyl mezi dodanými soubory.
 
-Simulace OLED srovnává 100 snímků plného a stránkového vykreslení a spouští 100 skutečných průchodů smyčkou hry s emulací tlačítek. Fyzickou SRAM špičku, spolehlivost I²C a dobu vykreslování na RED je třeba změřit na desce.
+Hra i projekt diagnostiky používají pro tlačítka V4 stisk na HIGH. Předchozí sketch počítal délku nečinnosti tlačítka místo délky stisku. Simulace OLED srovnává 100 snímků plného a stránkového vykreslení a spouští 100 skutečných průchodů smyčkou hry s emulací tlačítek. Fyzickou SRAM špičku, spolehlivost I²C a dobu vykreslování na RED je třeba změřit na desce.
 
 Simulované USB pokrývá neshodu, krátký či neplatný rámec, jiné čtení stejné stránky, fragmentaci, odpojení a zrušení. Přesná příčina původní neshody na desce zůstává otevřená. Porovnej záznam prvních neshod s nezávislým AVRDUDE dumpem podle `docs/editor/opravy-1.0.7.md`.
 
