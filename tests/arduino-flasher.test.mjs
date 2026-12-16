@@ -9,7 +9,7 @@ function record(address, type, data = []) {
 }
 const hex = data => record(0, 0, data) + '\n' + record(0, 1);
 
-function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, writeError = false, silent = false } = {}) {
+function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, malformedReadAt, writeError = false, silent = false } = {}) {
   const state = { flash: new Uint8Array(32768).fill(255), writes: 0, reads: 0, closed: false, cancelled: false, baudRate: 0, commands: [] };
   let receiver, address = 0;
   const port = {
@@ -30,7 +30,7 @@ function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = fa
           data = Array.from(state.flash.slice(address, address + 128));
           if (corrupt || (transientCorrupt && state.reads === 1)) data[0] ^= 1;
           if (corruptAt!==undefined && corruptAt>=address && corruptAt<address+128) data[corruptAt-address] ^= 1;
-          if (malformedRead) {
+          if (malformedRead || state.reads === malformedReadAt) {
             receiver.enqueue(new Uint8Array([0x15, ...data, 0x10]));
             return;
           }
@@ -177,6 +177,13 @@ test('cancelling after a mismatch prevents the next reset and keeps upload uncon
   await assert.rejects(flashNano(port,hex([1,2]),{signal:controller.signal,onMismatch:()=>controller.abort()}),/CANCELLED/);
   assert.equal(state.commands.filter(c=>c===0x30).length,1);
   assert.equal(state.writes,1); assert.ok(state.closed);
+});
+test('a valid mismatch still retries if its follow-up reply is malformed',async()=>{
+  const {port,state}=board({transientCorrupt:true,malformedReadAt:2}); const mismatches=[];
+  await flashNano(port,hex([1,2]),{onMismatch:report=>mismatches.push(report)});
+  assert.equal(state.writes,2);
+  assert.equal(state.commands.filter(c=>c===0x30).length,2);
+  assert.match(mismatches[0].detail,/expected 0x01, read 0x00.*read2=STK_RESPONSE/);
 });
 test('malformed verification response is not a confirmed mismatch or success',async()=>{
   const {port,state}=board({malformedRead:true}); const progress=[];

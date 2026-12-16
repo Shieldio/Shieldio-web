@@ -1190,10 +1190,33 @@
   position:absolute;bottom:100%;inset-inline:8px;max-height:min(220px,40dvh);overflow:auto;
   background:var(--surface);border:1px solid var(--line);border-radius:8px;z-index:7;padding:8px;
 }
-.programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;align-items:flex-start;}
-.programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {flex:1 1 240px;flex-wrap:wrap;}
+.programming-page #programmingStudio .shieldio-editor-identity {
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) max-content;
+  align-items:center;block-size:28px;gap:0 6px;
+}
+.programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {
+  grid-column:1;max-block-size:22px;gap:4px;overflow:auto;align-items:safe center;
+}
+.programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback {
+  grid-column:2;display:block;max-block-size:22px;overflow:auto;
+}
+.programming-page #programmingStudio .shieldio-build-identity {
+  grid-column:3;display:flex;align-items:center;gap:6px;min-width:0;
+}
 .programming-page #programmingStudio .shieldio-editor-identity :is(#uploadStatus,.form-status) {
   white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:100%;
+}
+.programming-page #programmingStudio[data-status-tone="success"] .shieldio-editor-identity #uploadStatus {color:var(--accent);}
+.programming-page #programmingStudio[data-status-tone="warning"] .shieldio-editor-identity #uploadStatus {font-weight:700;}
+@media (max-width:700px) {
+  .programming-page #programmingStudio .shieldio-editor-identity {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:20px 30px 28px;block-size:83px;
+  }
+  .programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {grid-column:1;grid-row:1;max-block-size:20px;}
+  .programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback {grid-column:1;grid-row:2;max-block-size:30px;}
+  .programming-page #programmingStudio .shieldio-build-identity {
+    grid-column:1;grid-row:3;flex-wrap:wrap;gap:0 6px;max-block-size:28px;overflow:auto;
+  }
 }
 @media(max-width:700px) {
   .programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) .programming-status {grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:30px 8px;column-gap:8px;}

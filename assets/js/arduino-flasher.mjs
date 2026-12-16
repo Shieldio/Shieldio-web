@@ -176,30 +176,35 @@ async function writeAndVerify(port, image, { baudRate, signal, onProgress }) {
       const word = offset / 2;
       // Re-read a mismatching page once, in the same bootloader session.
       // Retain both samples before the caller retries the full write.
-      let mismatch = -1, actual;
       const attempts = [];
+      const hexByte = n => n.toString(16).padStart(2, "0");
+      const address = n => n.toString(16).padStart(4, "0");
+      let readFailure;
       for (let attempt = 0; attempt < 2; attempt++) {
+        let actual;
         try {
           await command([0x55, word & 255, word >> 8]);
           actual = await command([0x74, 0, PAGE, 0x46], PAGE);
         } catch (error) {
           if (signal?.aborted || failure || error.message === "CANCELLED") throw failure || error;
-          const unconfirmed = new Error("VERIFY_UNCONFIRMED");
-          unconfirmed.details = `Readback at 0x${offset.toString(16).padStart(4, "0")}: ${error.message}`;
-          throw unconfirmed;
+          readFailure = error.message;
+          break;
         }
-        mismatch = actual.findIndex((byte, index) => byte !== image[offset + index]);
         attempts.push(actual);
-        if (mismatch === -1) break;
+        if (actual.every((byte, index) => byte === image[offset + index])) break;
       }
-      if (attempts.length > 1) {
-        // A second matching read does not explain the first corrupt reply.
-        // Leave the upload unconfirmed and retain both samples for AVRDUDE comparison.
-        const repeated = attempts[0].every((byte,index) => byte === attempts[1][index]);
+      if (!attempts.length) {
+        const error = new Error("VERIFY_UNCONFIRMED");
+        error.details = `Readback at 0x${address(offset)}: ${readFailure}`;
+        throw error;
+      }
+      const mismatch = attempts[0].findIndex((byte,index) => byte !== image[offset+index]);
+      if (mismatch !== -1) {
+        // A later matching or unreadable reply cannot clear the first mismatch.
+        const repeated = attempts[1]?.every((byte,index) => byte === attempts[0][index]);
         const error = new Error(repeated ? "VERIFY_FAILED" : "VERIFY_UNCONFIRMED");
-        mismatch = attempts[0].findIndex((byte,index) => byte !== image[offset+index]);
-        const hexByte = n => n.toString(16).padStart(2, "0");
-        error.details = `Flash 0x${(offset + mismatch).toString(16).padStart(4, "0")}: expected 0x${hexByte(image[offset + mismatch])}, read 0x${hexByte(attempts[0][mismatch])}; page 0x${offset.toString(16).padStart(4,"0")}, offset ${mismatch}; read1=${attempts[0].map(hexByte).join("")}; read2=${attempts[1].map(hexByte).join("")}; ${repeated ? "repeatable mismatch; independent read required" : "inconsistent readback; write not confirmed"}`;
+        const second = attempts[1] ? attempts[1].map(hexByte).join("") : readFailure;
+        error.details = `Flash 0x${address(offset + mismatch)}: expected 0x${hexByte(image[offset + mismatch])}, read 0x${hexByte(attempts[0][mismatch])}; page 0x${address(offset)}, offset ${mismatch}; read1=${attempts[0].map(hexByte).join("")}; read2=${second}; ${repeated ? "repeatable mismatch; independent read required" : "inconsistent readback; write not confirmed"}`;
         error.mismatch = true;
         throw failure || error;
       }

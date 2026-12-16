@@ -584,6 +584,9 @@ function paint() {
   $("reconnectBoardBtn").textContent = t("reconnect");
   $("reconnectBoardBtn").hidden = !supported || statusKey !== "SERIAL_DISCONNECTED" || Boolean(selectedPort);
   $("programmingStudio").dataset.statusKey = statusKey;
+  $("programmingStudio").dataset.statusTone = statusError ? "error" :
+    ["compiled","done","sourceCopied"].includes(statusKey) ? "success" :
+      ["changed","cancelled","noPort"].includes(statusKey) ? "warning" : "neutral";
   $("connectBoardBtn").textContent = t(selectedPort ? "disconnect" : "connect");
   const en = document.documentElement.lang === "en";
   const boardLabel = {red:"RED",nano:"Nano",uno:"Uno"}[$("boardSelect").value] || "RED";
