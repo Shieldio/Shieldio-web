@@ -1,6 +1,6 @@
-import { validateShare, SHARE_ID } from "./project-share-format.mjs";
+import { validateShare, SHARE_ID, MAX_SHARE_BYTES } from "./project-share-format.mjs";
 import { qrMatrix } from "./project-share-qr.mjs";
-import { readWork, saveWork, workHref } from "./creative-state.mjs";
+import { downloadProgram, readWork, saveWork, workHref } from "./creative-state.mjs";
 const $=id=>document.getElementById(id);
 const tr=(cs,en)=>document.documentElement.lang==="en"?en:cs;
 const api="/api/project-shares";
@@ -51,6 +51,44 @@ function boot(){
     drawQr(url);
   };
   translate();document.addEventListener("shieldio-lang-change",translate);
+  function projectSnapshot(name) {
+    const data = adapter.snapshot();
+    return validateShare({version:1,title:name,mode:data.mode,tools:data.tools,board:data.board,
+      bootloader:data.bootloader,source:data.source,blocks:blocks.getProjectState(),libraries:data.libraries},knownBlock);
+  }
+  $("exportProjectPackage").addEventListener("click", () => {
+    try {
+      const snapshot = projectSnapshot(label());
+      downloadProgram(snapshot.title, JSON.stringify({
+        ...snapshot, generatedSource:adapter.snapshot().preview,
+        instructions:[
+          tr("Tento soubor otevři v Shieldio Code přes Soubor → Otevřít celý projekt.", "Open this file in Shieldio Code under File → Open complete project."),
+          tr("Pro Arduino IDE zkopíruj generatedSource do souboru .ino. Vyber desku uvedenou v board. Červená RED používá klasický Nano s ATmega328P.", "For Arduino IDE, copy generatedSource to an .ino file. Select the board specified in board. Shieldio RED uses the classic Nano with ATmega328P."),
+          tr("Přidané knihovny jsou v libraries. Knihovnu ShieldioDisplay používanou editorem najdeš v /assets/arduino/ShieldioDisplay.json na stejné doméně jako editor.", "Added libraries are in libraries. The editor's ShieldioDisplay package is available at /assets/arduino/ShieldioDisplay.json on the editor's domain."),
+        ],
+      }, null, 2), ".shieldio-project.json");
+    } catch { $("uploadStatus").textContent = tr("Projekt se nepodařilo exportovat.", "Could not export the project."); }
+  });
+  const packageInput = $("projectPackageInput");
+  $("importProjectPackage").addEventListener("click", () => packageInput.click());
+  packageInput.addEventListener("change", async () => {
+    const file = packageInput.files[0];
+    if (!file) return;
+    try {
+      // The export includes a generated sketch in addition to the validated
+      // editable snapshot, so allow that separately bounded payload.
+      if (file.size > MAX_SHARE_BYTES + 1600000) throw new Error("project size");
+      const snapshot = validateShare(JSON.parse(await file.text()), knownBlock);
+      const record = {
+        id:crypto.randomUUID(),title:snapshot.title,mode:snapshot.mode,tools:snapshot.tools,board:snapshot.board,
+        bootloader:snapshot.bootloader,libraries:snapshot.libraries,preview:snapshot.source.slice(0,2000),
+        checked:[],cap:[],done:false,updated:Date.now(),
+      };
+      saveWork(localStorage, record, snapshot.blocks, snapshot.source);
+      location.assign(workHref(record));
+    } catch { $("uploadStatus").textContent = tr("Projekt se nepodařilo otevřít.", "Could not open the project."); }
+    finally { packageInput.value = ""; }
+  });
   $("shareProjectBtn").addEventListener("click",()=>{
     if($("programmingStudio").dataset.busy==="true")return;
     status.textContent="";title.value=label();
@@ -62,9 +100,7 @@ function boot(){
   $("createShareBtn").addEventListener("click",async()=>{
     $("createShareBtn").disabled=true;status.textContent=tr("Vytvářím odkaz…","Creating link…");
     try{
-      const data=adapter.snapshot();
-      const snapshot=validateShare({version:1,title:title.value,mode:data.mode,tools:data.tools,board:data.board,bootloader:data.bootloader,
-        source:data.source,blocks:blocks.getProjectState(),libraries:data.libraries},knownBlock);
+      const snapshot=projectSnapshot(title.value);
       const response=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(snapshot)});
       if(!response.ok)throw Error("share");
       const saved=await response.json();if(!SHARE_ID.test(saved.id)||!SHARE_ID.test(saved.deleteToken))throw Error("response");

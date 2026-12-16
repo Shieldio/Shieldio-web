@@ -70,6 +70,28 @@
     },
   };
 
+  for (const [type, cs, en, units] of [
+    ["shieldio_led_percent", "jas LED", "LED brightness", "%"],
+    ["shieldio_led_pwm", "PWM LED", "LED PWM", "0–255"],
+    ["shieldio_led_breathe", "dýchání LED", "breathe LED", "s"],
+  ]) {
+    Blockly.Blocks[type] = {
+      init() {
+        this.appendDummyInput()
+          .appendField(L(cs, en))
+          .appendField(new Blockly.FieldDropdown([
+            [L("červená", "red"), "LED_RED"], [L("zelená", "green"), "LED_GREEN"],
+          ]), "COLOR");
+        this.appendValueInput("VALUE").setCheck("Number");
+        this.appendDummyInput().appendField(units);
+        this.setPreviousStatement(true);
+        this.setNextStatement(true);
+        this.setInputsInline(true);
+        this.setStyle("shieldio_hardware");
+      },
+    };
+  }
+
   Blockly.Blocks["shieldio_servo"] = {
     init: function () {
       this.appendValueInput("ANGLE").setCheck("Number").appendField(L("nastav servo na úhel", "set servo angle to"));
@@ -101,8 +123,8 @@
     init() {
       this.appendDummyInput().appendField(L("úhel závory (°)", "barrier angle (°)"));
       this.setOutput(true, "Number"); this.setStyle("shieldio_hardware");
-      this.setTooltip(L("Poslední nastavený úhel serva v rozsahu 0–180°. Není to měření skutečné polohy.",
-        "Last commanded servo angle from 0 to 180°. This is not a measurement of the actual position."));
+      this.setTooltip(L("Odhad podle posledního příkazu servu (0–180°).",
+        "Estimate from the last command sent to the servo (0–180°)."));
     },
   };
 
@@ -116,6 +138,20 @@
       this.setStyle("shieldio_hardware"); this.setInputsInline(true);
       this.setTooltip(en ? "Moves from the last commanded angle and waits until finished." : "Pohybuje se od posledního nastaveného úhlu a počká na dokončení.");
     }
+  };
+
+  Blockly.Blocks.shieldio_servo_motion = {
+    init() {
+      this.appendValueInput("ANGLE").setCheck("Number").appendField(L("přesuň servo plynule na", "move servo smoothly to"));
+      this.appendDummyInput().appendField("°").appendField(new Blockly.FieldDropdown([
+        [L("za (s)", "over (s)"), "DURATION"], [L("rychlostí (°/s)", "at (°/s)"), "SPEED"],
+      ]), "MODE");
+      this.appendValueInput("VALUE").setCheck("Number");
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setInputsInline(true);
+      this.setStyle("shieldio_hardware");
+    },
   };
 
   Blockly.Blocks["shieldio_buzzer"] = {
@@ -162,7 +198,9 @@
         .appendField(en ? "play melody" : "zahraj melodii")
         .appendField(new Blockly.FieldDropdown([
           [en ? "Shieldio jingle" : "znělka Shieldio", "START"],
-          [en ? "success" : "úspěch", "SUCCESS"],
+          [en ? "success" : "úspěch", "SUCCESS_SHORT"],
+          [en ? "failure" : "neúspěch", "FAILURE_SHORT"],
+          [en ? "original success" : "původní úspěch", "SUCCESS"],
           [en ? "alarm" : "výstraha", "ALARM"],
           [en ? "Ode to Joy" : "Óda na radost", "ODE"],
         ]), "MELODY");
@@ -370,15 +408,32 @@
     return `digitalWrite(${color}, ${state});\n`;
   };
 
+  const brightness = (b, max) => {
+    const pin = b.getFieldValue("COLOR");
+    const level = arduino.valueToCode(b, "VALUE", arduino.ORDER_NONE) || "0";
+    return `shieldioSetBrightness(${pin}, ${level}, ${max});\n`;
+  };
+  arduino.forBlock.shieldio_led_percent = b => brightness(b, 100);
+  arduino.forBlock.shieldio_led_pwm = b => brightness(b, 255);
+  arduino.forBlock.shieldio_led_breathe = b => {
+    const pin = b.getFieldValue("COLOR");
+    const period = arduino.valueToCode(b, "VALUE", arduino.ORDER_NONE) || "2";
+    return `shieldioStartBreathing(${pin}, ${period});\n`;
+  };
   arduino.forBlock["shieldio_servo"] = function (block) {
     const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
-    return `shieldioServo.write(${angle});\n`;
+    return `shieldioWriteServo(${angle});\n`;
   };
 
-  arduino.forBlock.shieldio_barrier_open = () => "shieldioServo.write(90);\n";
-  arduino.forBlock.shieldio_barrier_close = () => "shieldioServo.write(0);\n";
+  arduino.forBlock.shieldio_barrier_open = () => "shieldioStartServoMotion(90, 0.6f, false);\n";
+  arduino.forBlock.shieldio_barrier_close = () => "shieldioStartServoMotion(0, 0.6f, false);\n";
   arduino.forBlock.shieldio_barrier_angle = () => ["shieldioServo.read()", arduino.ORDER_UNARY_POSTFIX];
 
+  arduino.forBlock.shieldio_servo_motion = block => {
+    const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
+    const timing = arduino.valueToCode(block, "VALUE", arduino.ORDER_NONE) || "1";
+    return `shieldioStartServoMotion(${angle}, ${timing}, ${block.getFieldValue("MODE") === "SPEED" ? "true" : "false"});\n`;
+  };
   arduino.forBlock.shieldio_servo_slow = block => {
     const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
     const seconds = arduino.valueToCode(block, "SECONDS", arduino.ORDER_NONE) || "1";
@@ -398,10 +453,12 @@
   };
 
   arduino.forBlock.shieldio_buzzer_melody = block => {
-    const notes = melodies[block.getFieldValue("MELODY")] || melodies.START;
-    return notes.map(([frequency, duration, rest = 30]) =>
+    const melody = block.getFieldValue("MELODY");
+    if (melody === "SUCCESS_SHORT" || melody === "FAILURE_SHORT") return `shieldioStartJingle(${melody === "SUCCESS_SHORT" ? "true" : "false"});\n`;
+    return (melodies[melody] || melodies.START).map(([frequency, duration, rest = 30]) =>
       `tone(BUZZER, ${frequency}, ${duration});\ndelay(${duration + rest});\n`
     ).join("") + "noTone(BUZZER);\n";
+
   };
 
   arduino.forBlock["shieldio_button"] = function (block) {
@@ -413,7 +470,7 @@
     return ["shieldioDistanceCm", arduino.ORDER_ATOMIC];
   };
 
-  arduino.forBlock["shieldio_distance_valid"] = () => ["!isnan(shieldioDistanceCm)", arduino.ORDER_UNARY_PREFIX];
+  arduino.forBlock["shieldio_distance_valid"] = () => ["isfinite(shieldioDistanceCm)", arduino.ORDER_ATOMIC];
 
   arduino.forBlock["shieldio_wait"] = function (block) {
     const ms = arduino.valueToCode(block, "MS", arduino.ORDER_NONE) || "0";
@@ -431,13 +488,13 @@
     const text = arduino.valueToCode(block, "TEXT", arduino.ORDER_NONE) || '\"\"';
     // Text literals need no allocation. Numeric expressions use a bounded stack buffer (AVR float max: 39 integer digits).
     const input = block.getInputTargetBlock("TEXT");
-    if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, String(${text}).c_str());\nshieldioDisplay.render();\n`;
-    if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, ${text});\nshieldioDisplay.render();\n`;
+    if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, (${text}).c_str());\nshieldioDisplay.render();\n`;
+    if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, PSTR(${text}), nullptr, true);\nshieldioDisplay.render();\n`;
     return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${text}), shieldioValue);\n  shieldioDisplay.clear();\n  shieldioPrintWrapped(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
   };
   arduino.forBlock["shieldio_oled_text"] = function (block) {
     const quoted = arduino.forBlock["text"](block)[0];
-    return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, ${quoted});\nshieldioDisplay.render();\n`;
+    return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, PSTR(${quoted}), nullptr, true);\nshieldioDisplay.render();\n`;
   };
   arduino.forBlock.shieldio_oled_face = b => {
     const animal = ["Cat","Dog","Lion"].includes(b.getFieldValue("ANIMAL")) ? b.getFieldValue("ANIMAL") : "Cat";
@@ -447,15 +504,15 @@
   };
   const coord = (b, name, fallback = "0") => arduino.valueToCode(b, name, arduino.ORDER_NONE) || fallback;
   const draw = code => code + ";\nshieldioDisplay.render();\n";
-  const positionedText = (x,y,text) => `{\n  static uint8_t shieldioRegion[9] = {};\n  shieldioPrintValueAt(${x}, ${y}, ${text}, shieldioRegion);\n  shieldioDisplay.render();\n}\n`;
+  const positionedText = (x,y,text,flash=false) => `{\n  static uint8_t shieldioRegion[9] = {};\n  shieldioPrintValueAt(${x}, ${y}, ${flash ? `PSTR(${text})` : text}, shieldioRegion${flash ? ", true" : ""});\n  shieldioDisplay.render();\n}\n`;
   arduino.forBlock.shieldio_oled_text_at = b => positionedText(
-    `constrain((int)(${coord(b,"X")}), 0, 15)`, `constrain((int)(${coord(b,"Y")}), 0, 7)`, arduino.forBlock.text(b)[0]);
+    `constrain((int)(${coord(b,"X")}), 0, 15)`, `constrain((int)(${coord(b,"Y")}), 0, 7)`, arduino.forBlock.text(b)[0], true);
   arduino.forBlock.shieldio_oled_value_at = b => {
     const code = coord(b,"TEXT",'""'), input = b.getInputTargetBlock("TEXT");
     const x = `constrain((int)(${coord(b,"X")}), 0, 15)`;
     const y = `constrain((int)(${coord(b,"Y")}), 0, 7)`;
-    if (!input || input.type === "text") return positionedText(x,y,code);
-    if (input.outputConnection?.getCheck()?.includes("String")) return positionedText(x,y,`String(${code}).c_str()`);
+    if (!input || input.type === "text") return positionedText(x,y,code,true);
+    if (input.outputConnection?.getCheck()?.includes("String")) return positionedText(x,y,`(${code}).c_str()`);
     return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n${positionedText(x,y,"shieldioValue")} }\n`;
   };
   arduino.forBlock.shieldio_oled_pixel = b => draw(`shieldioDisplay.pixel(${coord(b,"X")}, ${coord(b,"Y")})`);
@@ -803,7 +860,8 @@
   arduino.forBlock.arduino_serial_print = b => {
     const input = b.getInputTargetBlock("TEXT"), code = value(b,"TEXT",'""');
     const exactInteger = ["math_random_int","arduino_serial_read","arduino_serial_available","arduino_analog_read","arduino_millis","shieldio_text_length","shieldio_array_length"].includes(input?.type);
-    if (!input?.outputConnection?.getCheck()?.includes("Number") || exactInteger) return `Serial.println(${code});\n`;
+    if (!input || input.type === "text") return `Serial.println(F(${code}));\n`;
+    if (!input.outputConnection?.getCheck()?.includes("Number") || exactInteger) return `Serial.println(${code});\n`;
     return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  Serial.println(shieldioValue);\n}\n`;
   };
   arduino.forBlock.arduino_millis = () => ["millis()", arduino.ORDER_ATOMIC];
@@ -824,13 +882,27 @@
     const fn={ABS:"fabs",SQRT:"sqrt",SIN:"sin",COS:"cos",TAN:"tan",LN:"log",LOG:"log10",EXP:"exp",FLOOR:"floor",CEIL:"ceil"}[op] || "fabs";
     return [op==="POW10" ? `pow(10.0, ${n})` : `${fn}(${["SIN","COS","TAN"].includes(op) ? `(${n}) * DEG_TO_RAD` : n})`,arduino.ORDER_ATOMIC];
   };
-  const stringValue = (b,name) => {
+  const joinNumber = (b,name) => {
     const input=b.getInputTargetBlock(name), code=value(b,name,'""');
     const exactInteger=["math_random_int","arduino_serial_read","arduino_serial_available","arduino_analog_read","arduino_millis","shieldio_text_length","shieldio_array_length"].includes(input?.type);
-    if(input?.outputConnection?.getCheck()?.includes("Number") && !exactInteger) return `shieldioNumberText((float)(${code}))`;
-    return `String(${code})`;
+    return exactInteger ? code : `shieldioNumberText((float)(${code}))`;
   };
-  arduino.forBlock.shieldio_text_join = b => [`(${Array.from({length:b.itemCount_ || 2},(_,i)=>stringValue(b,joinInputName(i))).join(" + ")})`,arduino.ORDER_ATOMIC];
+  const stringValue = (b,name) => {
+    if (b.getInputTargetBlock(name)?.outputConnection?.getCheck()?.includes("Number")) return `String(${joinNumber(b,name)})`;
+    return `String(${value(b,name,'""')})`;
+  };
+  arduino.forBlock.shieldio_text_join = b => {
+    const values = Array.from({length:b.itemCount_ || 2}, (_, i) => {
+      const field = joinInputName(i);
+      const input = b.getInputTargetBlock(field);
+      return !input || input.type === "text" ? `F(${value(b,field,'""')})` :
+        input.outputConnection?.getCheck()?.includes("Number") ? joinNumber(b,field) : value(b,field,'""');
+    });
+    const statements = values.map(code => code.startsWith("shieldioNumberText(") ?
+      code.replace("shieldioNumberText(", "shieldioAppendNumber(shieldioJoined, ") + ";" :
+      `shieldioJoined.concat(${code});`);
+    return [`([&]() { String shieldioJoined; ${statements.join(" ")} return shieldioJoined; }())`, arduino.ORDER_ATOMIC];
+  };
   arduino.forBlock.shieldio_text_letter = b => [`shieldioLetter(${stringValue(b,"TEXT")}, ${value(b,"INDEX","1")})`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_length = b => [`(${stringValue(b,"TEXT")}.length())`,arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_text_contains = b => [`(${stringValue(b,"TEXT")}.indexOf(${stringValue(b,"FIND")}) >= 0)`,arduino.ORDER_ATOMIC];
@@ -1002,7 +1074,8 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
   const pinA0 = {type:"arduino_pin",fields:{PIN:"A0"}};
   const defaults = {
     shieldio_time_format:{SECONDS:number(0)},
-    shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},
+    shieldio_led_percent:{VALUE:number(50)},shieldio_led_pwm:{VALUE:number(128)},shieldio_led_breathe:{VALUE:number(2)},
+    shieldio_wait_seconds:{SECONDS:number(0.5)}, shieldio_wait:{MS:number(500)}, shieldio_servo:{ANGLE:number(90)}, shieldio_servo_slow:{ANGLE:number(90),SECONDS:number(1)},shieldio_servo_motion:{ANGLE:number(90),VALUE:number(1)},
     shieldio_buzzer_seconds:{FREQ:number(440),SECONDS:number(0.2)}, shieldio_buzzer:{FREQ:number(440),DURATION:number(200)}, shieldio_oled_print:{TEXT:text(L("Ahoj!", "Hello!"))},
     shieldio_oled_text_at:{X:number(0),Y:number(0)}, shieldio_oled_value_at:{TEXT:text(L("Ahoj!", "Hello!")),X:number(0),Y:number(0)},
     shieldio_buzzer_note:{BEATS:number(0.25)}, arduino_pin_note:{PIN:number(9),BEATS:number(0.25)},
@@ -1045,12 +1118,12 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
       return {...base, fields, inputs:{...base.inputs,...Object.fromEntries(Object.entries(inputs).map(([name,n]) => [name,{shadow:number(n)}]))}};
     };
     const modules = {
-      led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"})],
+      led:[variant("shieldio_led",{COLOR:"LED_RED",STATE:"HIGH"}),variant("shieldio_led",{COLOR:"LED_GREEN",STATE:"HIGH"}),"shieldio_led_percent","shieldio_led_breathe",...(pro?["shieldio_led_pwm"]:[])],
       buttons:[variant("shieldio_button",{BTN:"BUTTON1"}),variant("shieldio_button",{BTN:"BUTTON2"})],
       distance:["shieldio_distance","shieldio_distance_valid"],
       servo:["shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle",
         ...(pro ? [variant("shieldio_servo",{}, {ANGLE:0}),variant("shieldio_servo",{}, {ANGLE:90}),
-          variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow"] : ["shieldio_servo","shieldio_servo_slow"])],
+          variant("shieldio_servo",{}, {ANGLE:180}),"shieldio_servo_slow","shieldio_servo_motion"] : ["shieldio_servo","shieldio_servo_slow"])],
       buzzer:[variant("shieldio_buzzer_seconds",{}, {FREQ:440}),"shieldio_buzzer_melody",
         "shieldio_buzzer_note",
         ...(advanced ? ["shieldio_buzzer"] : [])]

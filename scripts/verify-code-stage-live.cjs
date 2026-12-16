@@ -3,7 +3,7 @@ const fs=require("node:fs/promises");
 const crypto=require("node:crypto");
 const base="https://test.code.shieldio.cz";
 const sha=process.env.GITHUB_SHA;
-const expected=JSON.parse(require("node:fs").readFileSync("assets/data/software-version.json","utf8")).version;
+const {version: expected, label} = JSON.parse(require("node:fs").readFileSync("assets/data/software-version.json","utf8"));
 async function verifyBuildMarker(retryDelay=5000){
  let lastError;
  for(let attempt=0;attempt<5;attempt++){
@@ -49,7 +49,7 @@ if(require.main===module)(async()=>{
   await page.goto(base+"/instructions/blokovy-editor?build="+sha);
   assert.equal(new URL(page.url()).origin,base,"must remain on CodeStage");
   await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode(),{},{timeout:30000});
-  assert.equal(await page.locator("#softwareVersion").textContent(),"Shieldio Software "+expected);
+  assert.equal(await page.locator("#softwareVersion").textContent(),label || "Shieldio Software "+expected);
   assert.match(await page.locator("#codeStageLabel").textContent(),new RegExp(sha.slice(0,12)));
   const idle=await page.evaluate(()=>{
     const v=document.getElementById("softwareVersion"),r=v.getBoundingClientRect();
@@ -69,10 +69,17 @@ if(require.main===module)(async()=>{
     const digest=b=>crypto.createHash("sha256").update(b).digest("hex");
     assert.equal(digest(Buffer.from(await response.arrayBuffer())),digest(local),"live JS must match deployed commit: "+file);
   }
+  const manifestResponse = await fetch(base + "/assets/data/code-build-manifest.json?verify=" + sha, {cache:"no-store"});
+  assert.ok(manifestResponse.ok);
+  const manifest = await manifestResponse.json();
+  assert.equal(manifest.sha, sha);
+  assert.equal(manifest.version, expected);
+  assert.equal(manifest.environment, "Beta");
+  assert.ok(manifest.buildId && Number.isFinite(Date.parse(manifest.builtAt)));
   await compileReal("starter");
   await page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace();
-    Blockly.serialization.blocks.append({type:"shieldio_loop",inputs:{LOOP:{block:{type:"shieldio_wait_seconds"}}}},ws);
+    Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{type:"shieldio_wait_seconds"}}}}}},ws);
   });
   await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.getError() && /shieldioTask_\d+\(\);/.test(window.SHIELDIO_EDITOR.getCode()));
   await page.waitForFunction(()=>document.querySelector("#blockAutosaveStatus").textContent.includes("uloženy"));

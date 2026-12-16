@@ -1,4 +1,4 @@
-import { buildFirmware, SENSOR, requestBytes } from "./avr-compiler.mjs?v=1.0.7";
+import { buildFirmware, SENSOR, requestBytes } from "./avr-compiler.mjs?v=1.0.8-beta.1";
 import { validateLibraries, resolveLibraries } from "./arduino-libraries.mjs";
 
 self.onmessage = async ({ data }) => {
@@ -6,7 +6,7 @@ self.onmessage = async ({ data }) => {
     const libraries = [...validateLibraries(data.libraries || [])];
     const combined = resolveLibraries(data.source, libraries).dependencySource;
     if (/ShieldioDisplay\.h/.test(combined)) {
-      const bytes = await requestBytes(new URL("../arduino/ShieldioDisplay.json?v=0.3.0-web.3", import.meta.url));
+      const bytes = await requestBytes(new URL("../arduino/ShieldioDisplay.json?v=0.3.0-web.4", import.meta.url));
       try { libraries.push(JSON.parse(new TextDecoder().decode(bytes))); }
       catch(error) { throw new Error(`AVR_ASSET_LOAD: ${new URL("../arduino/ShieldioDisplay.json", import.meta.url)}; INVALID_JSON: ${error.message}`); }
     }
@@ -19,6 +19,7 @@ self.onmessage = async ({ data }) => {
     });
     self.postMessage({ result });
   } catch (error) {
-    self.postMessage({ error: error.message || String(error), details: error.details });
+    const message = error.message || String(error);
+    self.postMessage({ error: message, details: error.details, retryable: /^AVR_(?:ASSET_LOAD|COMPILER_INIT):/.test(message) });
   }
 };

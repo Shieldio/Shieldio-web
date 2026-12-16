@@ -3,7 +3,7 @@ import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plo
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
-import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=20261211-verify-layout";
+import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=1.0.8-beta.1";
 
 const messages = {
   serialSimpleConnect: ["Připojit monitor", "Connect monitor"],
@@ -47,6 +47,7 @@ const messages = {
   reconnect: ["Připojit znovu", "Reconnect"],
   compiling: ["Kompilace…", "Compiling…"],
   compiled: ["Zkompilováno", "Compiled"],
+  sourceCopied: ["C++ zkopírováno", "C++ copied"],
   changed: ["Program změněn", "Program changed"],
   reset: ["Připojování…", "Connecting…"],
   bootloaderFallback: ["Zkouším starší bootloader…", "Trying the old bootloader…"],
@@ -103,10 +104,10 @@ function usbErrorKey(error) {
   if (["NetworkError", "InvalidStateError"].includes(error?.name)) return "usbPortBusy";
   return null;
 }
-let selectedPort = null, busy = false, cached = null, worker = null, controller = null, disconnected = false;
+let selectedPort = null, busy = false, cached = null, controller = null, disconnected = false;
 let libraries = [], expanded = false, toolsOpen = false, importedProject = false, uploadRequested = false;
 let statusKey = "ready", statusError = false, statusPercent = null;
-let memorySnapshot = null;
+let memorySnapshot = null, compileConfirmation = null;
 let serialSending = false, proBoard = "red";
 let serialChanging = false, serialStatusKey = "serialIdle", serialText = "", serialTimer = null;
 const serialPlotter = new SerialPlotter();
@@ -509,7 +510,11 @@ function boardTargetChanged(syncProfile = true) {
 }
 $("boardSelect").addEventListener("change", () => { if (!busy) {proBoard=$("boardSelect").value;boardTargetChanged();} });
 
-function clearMemory() { memorySnapshot=null; $("memoryUsage").hidden=true; }
+function clearMemory() {
+  memorySnapshot = null;
+  if (compileConfirmation) compileConfirmation.stale = true;
+  $("memoryUsage").hidden = true;
+}
 function paintMemory() {
   $("memoryUsage").hidden=!memorySnapshot;
   if (!memorySnapshot) return;
@@ -526,7 +531,30 @@ function paintMemory() {
   }
   $("ramLabel").textContent=t(oled?"ramOled":"ramStatic");
   $("ramUsage").setAttribute("aria-label",t(oled?"ramOled":"ramStatic"));
-  $("ramUsage").setAttribute("title",t("ramDetail"));
+  const staticRam = ram - oled;
+  const percent = staticRam / 2048;
+
+  $("ramUsage").low = 2048 * 0.75;
+  $("ramUsage").high = 2048 * 0.9;
+  $("ramUsage").optimum = 0;
+  const reserve = locale === "cs-CZ"
+    ? `Statická rezerva ${bytes(2048 - staticRam)} B` + (oled ? ` · OLED na haldě ${bytes(oled)} B` : "")
+    : `Static headroom ${bytes(2048 - staticRam)} B` + (oled ? ` · OLED heap ${bytes(oled)} B` : "");
+  $("ramUsage").setAttribute("title", reserve + " · " + t("ramDetail"));
+  $("ramBytes").title = reserve;
+  $("ramPercent").dataset.level = percent >= 0.9 ? "critical" : percent >= 0.75 ? "warning" : "normal";
+}
+function paintCompileConfirmation() {
+  const panel = $("compileConfirmation");
+  panel.hidden = !toolsOpen || !compileConfirmation;
+  if (panel.hidden) return;
+  const { stale, ms } = compileConfirmation;
+  const en = document.documentElement.lang === "en";
+  const seconds = new Intl.NumberFormat(en ? "en-US" : "cs-CZ", { maximumFractionDigits: 2 }).format(ms / 1000);
+  panel.dataset.stale = String(stale);
+  panel.textContent = stale ?
+    (en ? "The compilation result is out of date." : "Výsledek kompilace je neaktuální.") :
+    (en ? "Compilation successful – ready to upload." : "Kompilace úspěšná – připraveno k nahrání.") + ` · ${seconds} s`;
 }
 function paint() {
   paintSerial();
@@ -551,6 +579,7 @@ function paint() {
   }
   $("programmingStudio").dataset.status=statusError?"error":statusKey;
   paintMemory();
+  paintCompileConfirmation();
   $("uploadStatus").dataset.error = String(statusError);
   $("reconnectBoardBtn").textContent = t("reconnect");
   $("reconnectBoardBtn").hidden = !supported || statusKey !== "SERIAL_DISCONNECTED" || Boolean(selectedPort);
@@ -585,7 +614,7 @@ function paint() {
 function status(key, error = false, percent = null) { statusKey = key; statusError = error; statusPercent = percent; paint(); }
 function setBusy(value) {
   busy = value;
-  for (const id of ["compileBtn", "uploadBtn", "connectBoardBtn", "bootloaderSelect", "blocksTab", "codeTab", "importSourceBtn", "downloadSourceBtn", "addLibraryBtn", "boardSelect", "blockProfileSelect", "moduleSelect", "advancedBlocksToggle", "loadBlocksBtn", "saveBlocksBtn", "formatSourceBtn", "toggleCommentBtn", "newProjectBtn", "clearProjectBtn", "reloadEditorBtn"]) $(id).disabled = value || (!supported && (id === "uploadBtn" || id === "connectBoardBtn"));
+  for (const id of ["compileBtn", "uploadBtn", "connectBoardBtn", "bootloaderSelect", "blocksTab", "codeTab", "importSourceBtn", "downloadSourceBtn", "addLibraryBtn", "boardSelect", "blockProfileSelect", "moduleSelect", "advancedBlocksToggle", "loadBlocksBtn", "saveBlocksBtn", "importProjectPackage", "exportProjectPackage", "formatSourceBtn", "toggleCommentBtn", "newProjectBtn", "clearProjectBtn", "reloadEditorBtn"]) $(id).disabled = value || (!supported && (id === "uploadBtn" || id === "connectBoardBtn"));
   $("downloadHexBtn").disabled = value || !cached || (cached.source !== source() || cached.board !== selectedBoard());
   $("bootloaderSelect").disabled = value || selectedBoard() === "uno";
   $("toggleToolsBtn").disabled = value;
@@ -849,26 +878,78 @@ if (supported) navigator.serial.addEventListener("disconnect", event => {
   status("SERIAL_DISCONNECTED", true);
 });
 
-function compileInWorker(text, signal) {
+function compilerAttempt(text, signal, attempt) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new Error("CANCELLED")); return; }
-    worker = new Worker(new URL("./arduino-compiler-worker.mjs?v=1.0.7", import.meta.url), { type: "module" });
-    const cleanup = () => { clearTimeout(timer); signal.removeEventListener("abort", cancel); worker?.terminate(); worker = null; };
-    const cancel = () => { cleanup(); reject(new Error("CANCELLED")); };
-    const timer = setTimeout(() => { cleanup(); reject(new Error("compileTimeout")); }, 240000);
+    const url = new URL("./arduino-compiler-worker.mjs?v=1.0.8-beta.1", import.meta.url);
+    // A native module fetch failure may be cached for a URL within this document.
+    if (attempt) url.searchParams.set("retry", String(attempt));
+    let worker, timer, initialized = false;
+    const finish = (error, result) => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+      worker?.terminate();
+      if (error) reject(error); else resolve(result);
+    };
+    const cancel = () => finish(new Error("CANCELLED"));
+    const loadFailure = detail => Object.assign(new Error("loadFailure"), {
+      retryable: !initialized, details: `MODULE_WORKER: ${url}; ${detail}`,
+    });
+    try { worker = new Worker(url, { type: "module" }); }
+    catch (error) { finish(loadFailure(error.message)); return; }
+    const startTimeout = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(initialized ? new Error("compileTimeout") : loadFailure("TIMEOUT")), 240000);
+    };
+    startTimeout();
     signal.addEventListener("abort", cancel, { once: true });
-    worker.onmessage = ({ data }) => { if (data.phase) { status(data.phase); return; } cleanup(); if(data.error) {const error = new Error(data.error);error.details=data.details;reject(error);} else resolve(data.result); };
-    worker.onerror = event => { event.preventDefault(); cleanup(); const error=new Error("loadFailure"); error.details=`MODULE_WORKER: ${event.filename || new URL("./arduino-compiler-worker.mjs?v=1.0.7", import.meta.url).href}; ${event.message || "Network, MIME or module initialization failure"}`; reject(error); };
-    worker.postMessage({ source: text, libraries, board: selectedBoard() });
+    worker.onmessage = ({ data }) => {
+      if (data.phase) {
+        if (data.phase === "compiling" && !initialized) { initialized = true; startTimeout(); }
+        status(data.phase);
+        return;
+      }
+      finish(data.error ? Object.assign(new Error(data.error), {
+        details: data.details, retryable: data.retryable === true,
+      }) : null, data.result);
+    };
+    worker.onerror = event => {
+      event.preventDefault();
+      finish(loadFailure(event.message || "Network, MIME or module initialization failure"));
+    };
+    try { worker.postMessage({ source: text, libraries, board: selectedBoard() }); }
+    catch (error) { finish(error); }
   });
 }
-async function compile(signal, { reuseCached, onBuild }) {
+async function compileInWorker(text, signal) {
+  const delays = [500, 1500];
+  const started = performance.now();
+  for (let attempt = 0; ; attempt++) {
+    const attemptStarted = performance.now();
+    try {
+      const result = await compilerAttempt(text, signal, attempt);
+      return { ...result, compileMs: performance.now() - started, retryMs: attemptStarted - started, attempts: attempt + 1 };
+    } catch (error) {
+      if (!error.retryable || attempt === delays.length || signal.aborted) throw error;
+      status("loadingCompiler");
+      await new Promise((resolve, reject) => {
+        const cancel = () => { clearTimeout(timer); reject(new Error("CANCELLED")); };
+        const timer = setTimeout(() => { signal.removeEventListener("abort", cancel); resolve(); }, delays[attempt]);
+        if (signal.aborted) cancel();
+        else signal.addEventListener("abort", cancel, { once: true });
+      });
+    }
+  }
+}
+async function compile(signal, { reuseCached, onBuild, metrics }) {
   const text = source(), board = selectedBoard();
+  if (mode() === "blocks") metrics.phases.generation = window.SHIELDIO_EDITOR?.getGenerationMs?.() ?? null;
   lastCompile={source:text,mode:mode()};
   if (mode() === "blocks" && !window.SHIELDIO_EDITOR) throw new Error("codeUnavailable");
   if (mode() === "blocks" && window.SHIELDIO_EDITOR.getError()) throw new Error("errorGenerated");
   if (!text.trim()) throw new Error("HEX_EMPTY");
   if (reuseCached && cached?.source === text && cached.board === board) {
+    metrics.start = "cached-hex";
     const result=cached.result,oled=result.oledBufferBytes??(/Adafruit_SSD1306\.h/.test(text)?1024:0);
     memorySnapshot={flash:result.flashBytes,ram:result.ramBytes+oled,oled};status("compiled");return result;
   }
@@ -876,6 +957,15 @@ async function compile(signal, { reuseCached, onBuild }) {
   status("loadingCompiler");
   $("uploadProgress").removeAttribute("value");
   const result = await compileInWorker(text, signal);
+  const timings = result.timings || {};
+  Object.assign(metrics.phases, {
+    compileTotal: result.compileMs, retry: result.retryMs,
+    initialize: timings.resourceLoadMs, cpp: timings["cc1plus:runMs"],
+    assemble: timings["avr-as:runMs"], link: timings["avr-ld:runMs"], hex: timings["avr-objcopy:runMs"],
+  });
+  const wasmInit = Object.entries(timings).filter(([key]) => key.endsWith(":initMs"));
+  if (wasmInit.length) metrics.phases.wasm = wasmInit.reduce((sum, [, ms]) => sum + ms, 0);
+  metrics.attempts = result.attempts;
   if (!result.fitsTarget || result.flashBytes > flashLimit()) throw new Error("FLASH_OVERFLOW");
   const oledBytes = result.oledBufferBytes ?? (/Adafruit_SSD1306\.h/.test(text) ? 1024 : 0);
   if (result.ramBytes + oledBytes >= 2048) throw new Error("RAM_OVERFLOW");
@@ -907,6 +997,19 @@ async function run(upload) {
   if (busy || (upload && (serialChanging || serialSending || !supported))) return;
   let resumeSerial = false, uploaded = false;
   let attempt, freshBuild = false, stage = "connect";
+  const started = performance.now();
+  const metrics = {
+    type: upload ? "upload" : "compile", board: selectedBoard(),
+    start: cached ? "repeat-build" : "fresh-worker", ok: false, phases: {},
+  };
+  let flashPhase, flashStarted;
+  function markFlashPhase(next) {
+    if (flashPhase === next) return;
+    const now = performance.now();
+    if (flashPhase) metrics.phases[flashPhase] = (metrics.phases[flashPhase] || 0) + now - flashStarted;
+    flashPhase = next;
+    flashStarted = now;
+  }
   try {
     analytics?.clearError();
     if (analytics) {
@@ -925,19 +1028,27 @@ async function run(upload) {
   $("compilerDetails").hidden = true;
   try {
     if (upload && !selectedPort) {
+      const portStarted = performance.now();
       try { if (!await selectPort(controller.signal)) return; }
       catch (error) { if (error.name === "NotFoundError") { status("noPort"); return; } throw error; }
+      finally { metrics.phases.usbSelection = performance.now() - portStarted; }
     }
     stage = "compile";
     attempt?.startPhase();
     const result = await compile(controller.signal, {
       reuseCached: upload,
-      onBuild: () => { freshBuild = true; },
+      onBuild: () => { freshBuild = true; }, metrics,
     });
+    metrics.memory = {sram:result.ramBytes, flash:result.flashBytes, flashLimit:flashLimit(), oledHeap:memorySnapshot?.oled ?? null};
     if (freshBuild) attempt?.compileSucceeded();
+    if (!upload) {
+      compileConfirmation = { ms: result.compileMs, stale: false };
+      paintCompileConfirmation();
+    }
     stage = "connect";
     if (upload) {
       controller.signal.throwIfAborted();
+      markFlashPhase("usb");
       resumeSerial = serialMonitor.active || (!toolsOpen && $("serialMonitorPanel").open);
       if (resumeSerial) {
         await boundedSerial(() => serialMonitor.stop(), { signal: controller.signal, timeout: 3500 });
@@ -949,10 +1060,17 @@ async function run(upload) {
       const board = selectedBoard();
       const autoBootloader = !toolsOpen && board === "nano";
       const port = selectedPort, signal = controller.signal;
+      const mismatches = [];
       const flash = (baudRate, fallback = false) => flashArduino(port, result.hex, {
         board, baudRate, signal,
+        onMismatch: ({ detail }) => {
+          mismatches.push(detail);
+          $("compilerLog").textContent = mismatches.join("\n");
+          $("compilerDetails").hidden = false;
+        },
         onProgress: (phase, percent) => {
-          if (["reset", "write", "verify"].includes(phase)) stage = phase;
+          if (["reset", "write", "verify"].includes(phase)) { stage = phase; markFlashPhase(phase); }
+          if (phase === "done") markFlashPhase(null);
           const progress=phase==="write"?percent/2:phase==="verify"?50+percent/2:phase==="done"?100:null;
           if (progress===null) $("uploadProgress").removeAttribute("value");
           else $("uploadProgress").value=progress;
@@ -962,8 +1080,7 @@ async function run(upload) {
       try {
         await flash(board === "uno" || autoBootloader ? 115200 : Number($("bootloaderSelect").value));
       } catch (error) {
-        // BOOTLOADER_SYNC is emitted before any flash write. Never retry
-        // a failed write/verification, disconnected port or cancelled upload.
+        // Baud-rate fallback applies before writing any page.
         if (!autoBootloader || error.message !== "BOOTLOADER_SYNC" ||
             signal.aborted || disconnected || selectedPort !== port) throw error;
         status("bootloaderFallback");
@@ -978,6 +1095,7 @@ async function run(upload) {
       uploaded = true;
       attempt?.uploadSucceeded();
     }
+    metrics.ok = true;
   } catch (error) {
     const failure = controller.signal.aborted ? new Error(disconnected ? "SERIAL_DISCONNECTED" : "CANCELLED") : error;
     try {
@@ -999,6 +1117,9 @@ async function run(upload) {
         catch { serialStatusKey = "serialError"; }
       }
     } finally {
+      markFlashPhase(null);
+      metrics.totalMs = performance.now() - started;
+      if (typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("shieldio:operation-metrics", {detail:metrics}));
       uploadRequested = false;
       controller = null;
       setBusy(false);
@@ -1012,7 +1133,7 @@ $("cancelBuildBtn").addEventListener("click", () => controller?.abort());
 const emptySketch = "void setup() {\n}\n\nvoid loop() {\n}\n";
 function resetResults() {
   analytics?.clearError();
-  cached=null;lastCompile=null;clearMemory();clearCompilerErrors();
+  cached=null;lastCompile=null;compileConfirmation=null;clearMemory();clearCompilerErrors();
   $("downloadHexBtn").disabled=true;$("compilerDetails").hidden=true;
   $("compilerLog").textContent="";status("ready");updateSourcePosition();
 }
@@ -1090,6 +1211,15 @@ function download(text, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $("downloadHexBtn").addEventListener("click", () => { if (cached?.source === source() && cached.board === selectedBoard()) download(cached.result.hex, "shieldio_program.hex"); });
+$("copySourceBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(sourceInput.value); status("sourceCopied"); }
+  catch { sourceInput.focus(); sourceInput.select(); }
+});
+$("openExamplesBtn").addEventListener("click", () => {
+  if (busy) return;
+  $("projectMenu").open = false;
+  $("examplesDialog").showModal();
+});
 $("downloadSourceBtn").addEventListener("click", () => download(source(), "shieldio_program.ino"));
 $("importSourceBtn").addEventListener("click", () => $("importSourceInput").click());
 $("importSourceInput").addEventListener("change", async event => {

@@ -216,7 +216,8 @@ function createModuleOptions(toolName, timings, stderr, memoryPeaks) {
       if (line) stderr.push(`[${toolName}] ${line}`);
     },
     onRuntimeInitialized() {
-      timings[`${toolName}:initMs`] = performance.now() - startedAt;
+      const key = `${toolName}:initMs`;
+      timings[key] = (timings[key] || 0) + performance.now() - startedAt;
     },
     onMemoryGrowth(bytes) {
       memoryPeaks[toolName] = Math.max(memoryPeaks[toolName] || 0, bytes);
@@ -224,7 +225,7 @@ function createModuleOptions(toolName, timings, stderr, memoryPeaks) {
   };
 }
 
-async function runTool(toolName, args, setup, outputPath, timings, stderr, memoryPeaks) {
+async function runTool(toolName, args, setup, outputPath, timings, stderr, memoryPeaks, inspectFs) {
   const start = performance.now();
   const options = createModuleOptions(toolName, timings, stderr, memoryPeaks);
   const factory = await loadFactory(toolName);
@@ -251,9 +252,12 @@ async function runTool(toolName, args, setup, outputPath, timings, stderr, memor
       throw new Error(`${toolName} failed: ${message}\n${stderr.slice(-20).join("\n")}`);
     }
   }
-  timings[`${toolName}:runMs`] = performance.now() - runStart;
-  timings[`${toolName}:totalMs`] = performance.now() - start;
+  for (const [phase, since] of [["runMs", runStart], ["totalMs", start]]) {
+    const key = `${toolName}:${phase}`;
+    timings[key] = (timings[key] || 0) + performance.now() - since;
+  }
   try {
+    inspectFs?.(mod.FS);
     return outputPath ? readFile(mod.FS, outputPath) : undefined;
   } catch (error) {
     throw new Error(`${toolName} did not produce ${outputPath}: ${describeError(error)}\n${stderr.slice(-20).join("\n")}`);
@@ -369,7 +373,7 @@ function compileArgs(sensors, input = "/build/HorangFirmware.cpp", output = "/bu
   ];
 }
 
-function linkerArgs(objectPaths) {
+function linkerArgs(objectPaths, includeMap) {
   return [
     "-m", MULTILIB,
     // The avr5 emulation defaults the SRAM (.data/.bss) origin to 0x800060,
@@ -380,6 +384,7 @@ function linkerArgs(objectPaths) {
     // pass it explicitly. RAMSTART for atmega328p is 0x100 -> 0x800100.
     "-Tdata=0x800100",
     "--gc-sections",
+    ...(includeMap ? ["-Map=/build/firmware.map"] : []),
     "-o", "/build/HorangFirmware.elf",
     "/libs/crtatmega328p.o",
     "/build/HorangFirmware.o",
@@ -429,7 +434,12 @@ export async function buildFirmware(options = {}) {
   const stderr = [];
   const memoryPeaks = {};
   const totalStart = performance.now();
-  const manifest = await getManifest();
+  let manifest;
+  try { manifest = await getManifest(); }
+  catch (error) {
+    if (error instanceof SyntaxError) throw new Error("AVR_ASSET_LOAD: invalid toolchain manifest: " + error.message);
+    throw error;
+  }
   const source = opts.source != null ? opts.source : await fetchText("src/HorangFirmware.cpp");
 
   const custom = resolveLibraries(source, opts.libraries || []);
@@ -443,6 +453,7 @@ export async function buildFirmware(options = {}) {
     ...manifest.libs.map(path=>`assets${path}`),
   ], path=>fetchResource(path));
   for (const tool of Object.keys(WASM_FILE_BY_TOOL)) await loadFactory(tool);
+  timings.resourceLoadMs = performance.now() - totalStart;
   opts.onPhase?.("compiling");
   const assembly = await runTool(
     "cc1plus",
@@ -482,9 +493,10 @@ export async function buildFirmware(options = {}) {
       fs => writeFile(fs, assemblyPath, asm), objectPath, timings, stderr, memoryPeaks);
     customObjects.push({path:objectPath, bytes});
   }
+  let linkerMap;
   const elf = await runTool(
     "avr-ld",
-    linkerArgs([...objectPaths, ...customObjects.map(object => object.path)]),
+    linkerArgs([...objectPaths, ...customObjects.map(object => object.path)], opts.includeMap),
     async (fs) => {
       await loadLinkInputs(fs, manifest, objectPaths, firmwareObject, timings, customObjects);
     },
@@ -492,6 +504,7 @@ export async function buildFirmware(options = {}) {
     timings,
     stderr,
     memoryPeaks,
+    opts.includeMap ? fs => { linkerMap = fs.readFile("/build/firmware.map", { encoding: "utf8" }); } : undefined,
   );
 
   const hexBytes = await runTool(
@@ -529,6 +542,7 @@ export async function buildFirmware(options = {}) {
     },
     timings,
     stderr,
+    ...(opts.includeMap ? { linkerMap } : {}),
   };
 }
 

@@ -31,7 +31,7 @@ struct Button {
   }
 };
 
-ShieldioCanvas display;
+ShieldioPagedCanvas display;
 Button rollButton(ROLL_PIN), modeButton(MODE_PIN);
 uint8_t diceCount = 2, dice[3] = {};
 uint16_t score = 0;
@@ -46,10 +46,11 @@ uint8_t pointsFor(const uint8_t values[], uint8_t count) {
 
 void drawDie(int x, uint8_t value) {
   // Nine possible pip positions, from top left to bottom right.
-  const uint16_t masks[] = {0, 0x010, 0x101, 0x111, 0x145, 0x155, 0x16D};
+  static const uint16_t masks[] PROGMEM = {0, 0x010, 0x101, 0x111, 0x145, 0x155, 0x16D};
+  const uint16_t mask = pgm_read_word(masks + value);
   display.rect(x, 14, 30, 30, false);
   for (uint8_t position = 0; position < 9; ++position) {
-    if (masks[value] & (1U << position)) {
+    if (mask & (1U << position)) {
       display.circle(x + 7 + (position % 3) * 8, 21 + (position / 3) * 8, 2, true);
     }
   }
@@ -57,15 +58,16 @@ void drawDie(int x, uint8_t value) {
 
 void drawScreen(uint8_t points) {
   char heading[17];
-  snprintf(heading, sizeof(heading), "%uK BODY %u", (unsigned)diceCount, (unsigned)score);
-  display.clear();
-  display.text(0, 0, heading);
-  for (uint8_t index = 0; index < diceCount; ++index) {
-    drawDie((diceCount == 2 ? 28 : 9) + 40 * index, dice[index]);
-  }
-  const char *result = points == 3 ? "TROJICE +3" : points == 1 ? "PAR +1" : "BEZ SHODY";
-  display.text(0, 6, hasRolled ? result : "B1 HOD  B2 MOD");
-  display.render();
+  snprintf_P(heading, sizeof(heading), PSTR("%uK BODY %u"), (unsigned)diceCount, (unsigned)score);
+  const auto* result = !hasRolled ? F("B1 HOD  B2 MOD") :
+    points == 3 ? F("TROJICE +3") : points == 1 ? F("PAR +1") : F("BEZ SHODY");
+  display.renderFrame([&] {
+    display.text(0, 0, heading);
+    for (uint8_t index = 0; index < diceCount; ++index) {
+      drawDie((diceCount == 2 ? 28 : 9) + 40 * index, dice[index]);
+    }
+    display.textFlash(0, 6, result);
+  });
 }
 
 void clearRound() {

@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 
 test('actual emitted OLED helper wraps words, splits long words and marks overflow', () => {
   const js = readFileSync(new URL('../assets/js/blockly-editor.js', import.meta.url), 'utf8');
-  const begin = js.indexOf('char shieldioTextGlyph(const char *&p)');
+  const begin = js.indexOf('uint8_t shieldioTextByte(const char *p, bool flash)');
   const end = js.indexOf(String.fromCharCode(96) + ');', begin);
   assert.ok(begin >= 0 && end > begin, 'wrap helper is present');
   const helper = js.slice(begin,end);
@@ -17,9 +17,12 @@ test('actual emitted OLED helper wraps words, splits long words and marks overfl
     '#include <string>',
     '#include <vector>',
     '#include <utility>',
-    'struct Display { std::vector<std::pair<int,std::string>> lines; void text(uint8_t col,uint8_t row,const char* value){assert(col<16&&row<8&&std::string(value).size()<=(unsigned)(16-col));lines.emplace_back(row*16+col,value);} } shieldioDisplay;',
+    '#define PROGMEM',
+    '#define pgm_read_byte(p) (*(const uint8_t*)(p))',
+    'class __FlashStringHelper;',
+    'struct Display { std::vector<std::pair<int,std::string>> lines; void text(uint8_t col,uint8_t row,const char* value){assert(col<16&&row<8&&std::string(value).size()<=(unsigned)(16-col));lines.emplace_back(row*16+col,value);} void textFlash(uint8_t col,uint8_t row,const __FlashStringHelper* value){text(col,row,reinterpret_cast<const char*>(value));} } shieldioDisplay;',
     helper,
-    'void check(uint8_t c,uint8_t r,const char* value,std::vector<std::pair<int,std::string>> expected){shieldioDisplay.lines.clear();shieldioPrintWrapped(c,r,value);assert(shieldioDisplay.lines==expected);}',
+    'void check(uint8_t c,uint8_t r,const char* value,std::vector<std::pair<int,std::string>> expected){shieldioDisplay.lines.clear();shieldioPrintWrapped(c,r,value);assert(shieldioDisplay.lines==expected);shieldioDisplay.lines.clear();shieldioPrintWrapped(c,r,value,nullptr,true);assert(shieldioDisplay.lines==expected);}',
     'int main(){',
     'check(0,0,"Toto je parkoviště",{{0,"Toto je"},{16,"parkoviste"}});',
     'check(0,0,"12345678901234567",{{0,"1234567890123456"},{16,"7"}});',

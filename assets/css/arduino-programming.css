@@ -1200,3 +1200,34 @@
   .programming-page #programmingStudio .programming-memory-heading {flex-wrap:wrap;min-height:26px;align-content:end;font-size:10px;}
   .programming-page #programmingStudio .programming-memory-heading strong {font-size:10px;}
 }
+
+.programming-page #programmingStudio .programming-status .programming-build-confirmation {
+  grid-column:1/-1;margin:0;font-size:12px;line-height:1.35;overflow-wrap:anywhere;
+}
+.programming-page #programmingStudio .programming-build-confirmation {color:var(--accent);}
+.programming-page #programmingStudio .programming-build-confirmation[data-stale="true"] {color:var(--ink);}
+.programming-page #programmingStudio #ramPercent[data-level="warning"] {font-weight:650;}
+.programming-page #programmingStudio #ramPercent[data-level="critical"] {color:var(--code-error);font-weight:750;}
+.programming-page #programmingStudio #compileConfirmation[hidden] {display:none;}
+.programming-page #programmingStudio:not([data-busy="true"]) .programming-status:has(#compileConfirmation:not([hidden])) {display:grid!important;}
+
+.programming-page .shieldio-examples-dialog {
+  box-sizing:border-box;width:min(34rem,calc(100% - 24px));max-height:calc(100dvh - 24px);
+  overflow:auto;padding:16px;border:1px solid var(--line);border-radius:8px;
+  background:var(--surface);color:var(--ink);
+}
+.programming-page .shieldio-examples-dialog::backdrop {background:#0007;}
+.programming-page .shieldio-examples-dialog h2 {margin:8px 0;font-size:18px;line-height:1.35;}
+.programming-page .shieldio-examples-dialog form {display:flex;justify-content:flex-end;margin:0;}
+.programming-page .shieldio-examples-list {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+  gap:4px 12px;list-style:none;padding:0;margin:0;
+}
+.programming-page .shieldio-examples-list a {display:block;padding:6px;color:var(--accent);line-height:1.35;}
+
+.programming-page .programming-procedure-preview {
+  display:block;margin-block:0 10px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:6px;color:var(--ink);background:var(--paper-2);overflow-wrap:anywhere;
+}
+
+.programming-page #buildDiagnosticsSummary {white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;}
