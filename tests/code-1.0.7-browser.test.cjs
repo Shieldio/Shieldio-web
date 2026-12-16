@@ -81,6 +81,7 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),false);
  const duplication = await page.evaluate(()=>{
   const ws=Blockly.getMainWorkspace();ws.clear();
+  Blockly.serialization.blocks.append({type:"shieldio_setup"},ws);
   const block=Blockly.serialization.blocks.append({type:'controls_repeat_ext',inputs:{
     TIMES:{shadow:{type:'math_number',fields:{NUM:7}}},DO:{block:{type:'shieldio_wait_seconds'}},
   },next:{block:{type:'shieldio_led'}}},ws);
@@ -90,14 +91,14 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  });
  const topCount=()=>page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).length);
  await page.keyboard.press('d');await page.waitForFunction(count=>Blockly.getMainWorkspace().getTopBlocks(false).length===count,duplication.before+1);
- assert.ok(await page.evaluate(id=>Blockly.getMainWorkspace().getTopBlocks(false).some(block=>block.id!==id &&
+ assert.ok(await page.evaluate(id=>Blockly.getMainWorkspace().getTopBlocks(false).some(block=>block.id!==id && block.type==="controls_repeat_ext" &&
   Number(block.getInputTargetBlock('TIMES').getFieldValue('NUM'))===7 && block.getInputTargetBlock('DO')?.type==='shieldio_wait_seconds' &&
   block.getNextBlock()?.type==='shieldio_led'),duplication.id));
  // The serialized blocks appear synchronously. Blockly queues the create
  // event before adding it to the Undo stack.
  await page.waitForFunction(id => {
   const ws = Blockly.getMainWorkspace();
-  const copy = ws.getTopBlocks(false).find(block => block.id !== id);
+  const copy = ws.getTopBlocks(false).find(block => block.id !== id && block.type === "controls_repeat_ext");
   return copy && ws.getUndoStack().some(event => event.type === Blockly.Events.BLOCK_CREATE && event.blockId === copy.id);
  },duplication.id);
  await page.evaluate(()=>Blockly.getMainWorkspace().undo(false));
