@@ -93,8 +93,17 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  assert.ok(await page.evaluate(id=>Blockly.getMainWorkspace().getTopBlocks(false).some(block=>block.id!==id &&
   Number(block.getInputTargetBlock('TIMES').getFieldValue('NUM'))===7 && block.getInputTargetBlock('DO')?.type==='shieldio_wait_seconds' &&
   block.getNextBlock()?.type==='shieldio_led'),duplication.id));
- await page.evaluate(()=>Blockly.getMainWorkspace().undo(false));assert.equal(await topCount(),duplication.before);
- await page.evaluate(()=>Blockly.getMainWorkspace().undo(true));assert.equal(await topCount(),duplication.before+1);
+ // The serialized blocks appear synchronously. Blockly queues the create
+ // event before adding it to the Undo stack.
+ await page.waitForFunction(id => {
+  const ws = Blockly.getMainWorkspace();
+  const copy = ws.getTopBlocks(false).find(block => block.id !== id);
+  return copy && ws.getUndoStack().some(event => event.type === Blockly.Events.BLOCK_CREATE && event.blockId === copy.id);
+ },duplication.id);
+ await page.evaluate(()=>Blockly.getMainWorkspace().undo(false));
+ await page.waitForFunction(count=>Blockly.getMainWorkspace().getTopBlocks(false).length===count,duplication.before);
+ await page.evaluate(()=>Blockly.getMainWorkspace().undo(true));
+ await page.waitForFunction(count=>Blockly.getMainWorkspace().getTopBlocks(false).length===count,duplication.before+1);
  await page.evaluate(id=>{
   const block=Blockly.getMainWorkspace().getBlockById(id);
   Blockly.ContextMenuRegistry.registry.getItem('blockDuplicate').callback({block});
@@ -106,6 +115,7 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  const textInput=page.locator('input.blocklyHtmlInput');await textInput.fill('');await textInput.press('d');assert.equal(await textInput.inputValue(),'d');await textInput.press('Enter');
  assert.equal(await topCount(),count);
  console.log('D/context duplicate: nested values, IDs, Undo/Redo, Tab and writing passed.');
+ await page.evaluate(()=>{window.SHIELDIO_EDITOR.persist();window.scrollTo(0,0);});
  // 07-004/005/006 computed geometry throughout all phases at required viewports.
  await fs.mkdir('/tmp/shieldio-1.0.7-renders',{recursive:true});
  for(const [width,height]of [[390,844],[768,1024],[1024,600],[1440,900]])for(const theme of ['light','dark']){
