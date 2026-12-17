@@ -7,6 +7,10 @@
     "cs": "Ukázka zobrazení vzdálenosti na OLED.",
     "en": "Example of a distance reading on the OLED."
   },
+  "red_photo.parking_hand_caption": {
+    "cs": "Zkus použít ruku jako překážku a sleduj údaj na displeji.",
+    "en": "Use your hand as an obstacle and watch the distance on the display."
+  },
   "red_photo.parking_hand_alt": {
     "cs": "Ruka před ultrazvukovým snímačem, displej ukazuje 5 cm a STOP.",
     "en": "A hand in front of the ultrasonic sensor, with 5 cm and STOP on the display."

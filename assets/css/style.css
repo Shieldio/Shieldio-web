@@ -2215,3 +2215,30 @@ img[src*="/images/red-v4/"]{object-fit:contain;object-position:center;}
   color: var(--ink-soft);
   font-size: .9rem;
 }
+
+.red-photo-feature {
+  display: grid;
+  gap: clamp(16px, 3vw, 36px);
+  align-items: start;
+}
+.red-photo-feature .red-context-photo,
+.creative-project-hero .red-context-photo {
+  width: 100%;
+  margin: 0;
+}
+.red-photo-usb {
+  margin-block: 28px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+.red-photo-button {
+  margin-block: 0 32px;
+}
+@media (min-width: 760px) {
+  .red-photo-feature {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
