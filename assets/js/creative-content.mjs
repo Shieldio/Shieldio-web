@@ -20,7 +20,7 @@ export const projects = {
     pitch: ["Změř vzdálenost, zobraz ji a upozorni LED.", "Measure distance, display it and signal with LEDs."],
     context: ["HC-SR04 měří překážku před deskou, OLED ukazuje vzdálenost.", "HC-SR04 measures the obstacle in front of the board; OLED shows the distance."],
     goal: ["Ověř měření a uprav prahy červené a zelené LED.", "Verify readings and adjust the red and green LED thresholds."],
-    start: ["Nejdřív projdi osazením bez napájení. Fotodokumentace rozmístění je pro RED V3; pro V4 ověř popisky své desky.", "Check assembly with power disconnected first. The layout photos document RED V3; check the labels on your V4."],
+    start: ["Nejdřív projdi osazením bez napájení. Při zapojování se řiď popisky na své desce a schématem pro její revizi.", "Check assembly with power disconnected first. Check the labels on your board and refer to the wiring diagram for your revision."],
     behavior: ["Pod 15 cm svítí červená, od 15 do méně než 30 cm zelená, od 30 cm obě zhasnou. Bez echa obě zhasnou a OLED ohlásí chybu.", "Below 15 cm red lights; from 15 to below 30 cm green lights; at 30 cm and above both are off. Without an echo both are off and OLED reports an error."],
     steps: [
       ["Přečti program", "Read the program", "Najdi prahy 15 a 30 a předpověz výsledek pro 10, 20 a 50 cm.", "Find 15 and 30 and predict the result at 10, 20 and 50 cm.", "Která podmínka se vyhodnotí jako první?", "Which condition is evaluated first?", "Nejdřív se kontroluje platné echo, potom menší vzdálenost.", "A valid echo is checked before the closest distance."],

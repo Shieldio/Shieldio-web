@@ -28,6 +28,46 @@
       "original_width": 1448,
       "original_height": 1086,
       "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-parking-reading.webp",
+      "source": "Archive 2.zip, dodáno uživatelem",
+      "original_sha256": "71a7abe9f26d3b71beda04fcd52057c2d0d685c5b7d16d00de71c85d0a188410",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-parking-hand.webp",
+      "source": "Archive 2.zip, dodáno uživatelem",
+      "original_sha256": "30359555ed9b67a6309d18cffe8c5effa671447963590eb7960e09ce8ff829dd",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-usb-connect.webp",
+      "source": "Archive 2.zip, dodáno uživatelem",
+      "original_sha256": "3203280833511bb4eeb42847b575b813cf8c33fb5522f1bce75d41d9e53130f2",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-button-test.webp",
+      "source": "Archive 2.zip, dodáno uživatelem",
+      "original_sha256": "fb812179b181ebf1a3b2d93b829cadedf596b9a35a9811f2b2f52b5e937d8db7",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
+    },
+    {
+      "file": "red-v4-classroom.webp",
+      "source": "Archive 2.zip, dodáno uživatelem",
+      "original_sha256": "5ab7d336292f05fa5bec6eb129f1b152241161c72693b2ba820d97b7cf58718a",
+      "original_width": 1448,
+      "original_height": 1086,
+      "processing": "WebP quality 92, full frame; responsive 720px copy. No crop or content edits."
     }
   ]
 }

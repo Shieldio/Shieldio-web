@@ -1,4 +1,28 @@
 {
+  "red_photo.parking_reading_alt": {
+    "cs": "Parkovací asistent na desce Shieldio RED s ultrazvukem a vzdáleností na OLED.",
+    "en": "Shieldio RED parking assistant with an ultrasonic sensor and a distance reading on the OLED."
+  },
+  "red_photo.parking_reading_caption": {
+    "cs": "Ukázka zobrazení vzdálenosti na OLED.",
+    "en": "Example of a distance reading on the OLED."
+  },
+  "red_photo.parking_hand_alt": {
+    "cs": "Ruka před ultrazvukovým snímačem, displej ukazuje 5 cm a STOP.",
+    "en": "A hand in front of the ultrasonic sensor, with 5 cm and STOP on the display."
+  },
+  "red_photo.usb_connect_alt": {
+    "cs": "Ruka zasouvá USB kabel do konektoru desky Shieldio RED.",
+    "en": "A hand plugging a USB cable into the Shieldio RED board."
+  },
+  "red_photo.button_test_alt": {
+    "cs": "Prst stiskne tlačítko 2 na desce Shieldio RED, vedle svítí zelená LED.",
+    "en": "A finger presses button 2 on Shieldio RED, next to a lit green LED."
+  },
+  "red_photo.classroom_alt": {
+    "cs": "Žák pracuje v blokovém editoru a před sebou má desku Shieldio RED připojenou k počítači.",
+    "en": "A student working in the block editor with a Shieldio RED board connected to the computer."
+  },
   "programming.closePanel": {
     "cs": "Zavřít panel",
     "en": "Close panel"

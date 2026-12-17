@@ -6,6 +6,8 @@ import { button, details, el, fact, group, inspirationBrief, link, t } from "./c
 const root = document.querySelector("#creativePage");
 const initialTitle = document.title;
 const initialHeading = root?.querySelector("h1")?.textContent;
+const parkingOverview = root?.querySelector('[data-parking-photo="overview"]');
+const parkingTest = root?.querySelector('[data-parking-photo="test"]');
 const params = new URLSearchParams(location.search);
 const selected = new Set((params.get("caps") || "").split(",").filter(id => Object.hasOwn(capabilities, id)));
 let duration = "";
@@ -156,15 +158,16 @@ function projectPage(id, project) {
         id === "kviz" ? secondary(t("Začít s jednou otázkou v blocích", "Start with one question in blocks"),
           href(editorPath, { project: id, starter: "kviz" })) : null,
         id === "morzeovka" ? secondary(t("Otevřít telegraf v C++", "Open the C++ telegraph"),
-          href(editorPath, { example: "shieldio_morse" })) : null)), art(project)),
+          href(editorPath, { example: "shieldio_morse" })) : null)),
+      id === "parkovani" && parkingOverview ? parkingOverview : art(project)),
     el("div", { class: "creative-facts" },
       fact(t("K čemu to je", "Why make it"), pick(project.context)),
       fact(t("Cíl projektu", "Project goal"), pick(project.goal)),
       fact(t("Než začneš", "Before you start"), pick(project.start)),
       fact(t("Jak má fungovat", "How it should work"), pick(project.behavior))),
     el("section", { class: "creative-section" }, el("h2", {}, t("Co si postupně vyzkoušíš", "What to try along the way")),
-      el("ol", { class: "creative-checkpoints" }, checkpoints(project).map(step => el("li", {}, el("h3", {}, pick(step.title)),
-        el("p", {}, pick(step.task)), details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
+      el("ol", { class: "creative-checkpoints" }, checkpoints(project).map((step, index) => el("li", {}, el("h3", {}, pick(step.title)),
+        el("p", {}, pick(step.task)), id === "parkovani" && index === 1 ? parkingTest : null, details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
           details(t("Ještě jedna nápověda", "One more hint"), el("p", {}, pick(step.hints[1])))))))),
     el("section", { class: "creative-section" }, el("h2", {}, t("Vylepši výsledek", "Make it your own")),
       el("p", {}, pick(project.extension)), group(projectStart.cloneNode(true))), resources(id)
