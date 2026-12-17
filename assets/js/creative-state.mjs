@@ -106,6 +106,22 @@ export function duplicateWork(storage, work, id, title) {
   return copy;
 }
 
+export function removeWork(storage, id) {
+  const keys = scope(id);
+  const workKey = workPrefix + id;
+  const entries = [keys.blocks, keys.source, workKey].map(key => [key, storage.getItem(key)]);
+  let removed = 0;
+  try {
+    for (const [key] of entries) {
+      storage.removeItem(key);
+      removed++;
+    }
+  } catch (error) {
+    for (const [key, value] of entries.slice(0, removed)) if (value !== null) storage.setItem(key, value);
+    throw error;
+  }
+}
+
 export function downloadProgram(name, value, extension) {
   const file = new Blob([value], { type: extension === ".ino" ? "text/plain;charset=utf-8" : "application/json" });
   const url = URL.createObjectURL(file);

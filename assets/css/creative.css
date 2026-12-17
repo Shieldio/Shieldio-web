@@ -289,3 +289,21 @@
     transition:transform 150ms ease-out;
   }
 }
+.creative-delete-dialog {
+  width:min(28rem, calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  padding:16px;border:1px solid var(--line);border-radius:8px;
+  color:var(--ink);background:var(--surface);
+}
+.creative-delete-dialog::backdrop {background:#0007;}
+.creative-delete-dialog h2 {margin:0;font-size:1.15rem;}
+.creative-delete-dialog p {overflow-wrap:anywhere;}
+.creative-delete-dialog .creative-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.creative-delete-dialog button {position:relative;}
+.creative-delete-dialog button[data-holding]::after {
+  content:"";position:absolute;inset:auto 10px 4px;height:2px;background:currentColor;
+  transform-origin:left;animation:creative-confirm-hold 750ms linear both;
+}
+@keyframes creative-confirm-hold {from {transform:scaleX(0);} to {transform:scaleX(1);}}
+@media (prefers-reduced-motion:reduce) {
+  .creative-delete-dialog button[data-holding]::after {animation:none;}
+}

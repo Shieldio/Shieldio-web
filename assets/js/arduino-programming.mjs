@@ -1,3 +1,4 @@
+import { bindHoldToConfirm } from "./arduino-hold-confirm.mjs";
 import { SerialMonitor } from "./arduino-serial-monitor.mjs?v=20261113-friendly2";
 import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plotter.mjs?v=20261208-multichannel";
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
@@ -508,6 +509,7 @@ function setTools(open) {
 $("toggleToolsBtn").addEventListener("click", () => setTools(true));
 $("basicModeBtn").addEventListener("click", () => setTools(false));
 window.addEventListener("shieldio:request-pro", () => setTools(true));
+window.addEventListener("shieldio:theme-change", ({detail}) => { document.body.dataset.editorThemeMotion = detail.theme; });
 window.addEventListener("shieldio:project-import", () => {importedProject=true;paintProject();});
 
 function boardTargetChanged(syncProfile = true) {
@@ -1209,25 +1211,9 @@ function hasProjectContent() {
 const confirmDialog = $("editorConfirmDialog");
 const confirmAccept = $("editorConfirmAccept");
 let pendingConfirmation = null;
-let confirmHoldTimer = null;
-function cancelConfirmHold() {
-  clearTimeout(confirmHoldTimer);
-  confirmHoldTimer = null;
-  confirmAccept.removeAttribute("data-holding");
-}
-confirmAccept.addEventListener("pointerdown", event => {
-  if (!confirmDialog.hasAttribute("data-requires-hold") || event.button !== 0 || !event.isPrimary) return;
-  cancelConfirmHold();
-  confirmAccept.setAttribute("data-holding", "");
-  confirmHoldTimer = setTimeout(() => {
-    cancelConfirmHold();
-    confirmDialog.close("confirm");
-  }, 750);
-});
-for (const event of ["pointerup", "pointercancel", "pointerleave", "blur"]) confirmAccept.addEventListener(event, cancelConfirmHold);
-confirmAccept.addEventListener("click", event => {
-  if (confirmDialog.hasAttribute("data-requires-hold") && event.detail > 0) event.preventDefault();
-});
+const cancelConfirmHold = bindHoldToConfirm(
+  confirmAccept, () => confirmDialog.hasAttribute("data-requires-hold"), () => confirmDialog.close("confirm"),
+);
 confirmDialog.addEventListener("close", () => {
   cancelConfirmHold();
   const action = confirmDialog.returnValue === "confirm" ? pendingConfirmation : null;

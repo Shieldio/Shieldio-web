@@ -1,6 +1,7 @@
+import { bindHoldToConfirm } from "./arduino-hold-confirm.mjs";
 import { projectPath as projectUrl, ideaPath as ideaUrl, lessonPath as lessonUrl } from "./seo-routes.mjs";
 import { capabilities, checkpoints, exercises, inspirations, lessons, levels, practicalResources, projects, references, statuses, inspirationDetails, withdrawnIdeas, exerciseIdeas } from "./web-catalog.mjs";
-import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, scope, teacherPath, workHref } from "./creative-state.mjs";
+import { creationsPath, downloadProgram, duplicateWork, editorPath, href, libraryPath, listWorks, matches, pick, readWork, removeWork, scope, teacherPath, workHref } from "./creative-state.mjs";
 import { button, details, el, fact, group, inspirationBrief, link, t } from "./creative-dom.mjs";
 
 const root = document.querySelector("#creativePage");
@@ -342,6 +343,31 @@ function workCard(work, refresh, status) {
     downloadProgram(work.title, text, ".shieldio.json");
   }));
   entries.append(duplicate, exportBlocks, exportCode);
+  const remove = button(t("Smazat výtvor", "Delete creation"), () => {
+    const dialog = el("dialog", {class:"creative-delete-dialog", "aria-labelledby":"creativeDeleteTitle"});
+    const title = el("h2", {id:"creativeDeleteTitle"}, t("Smazat výtvor", "Delete creation"));
+    const description = el("p", {}, t("Smazat místní výtvor „","Delete the local creation “") + work.title + (document.documentElement.lang === "en" ? "”?" : "“?"));
+    const cancel = button(t("Zrušit", "Cancel"), () => dialog.close());
+    const confirm = el("button", {type:"button",class:"btn btn-ghost"}, t("Potvrdit podržením", "Hold to confirm"));
+    confirm.title = t("Podrž 0,75 s nebo potvrď klávesou Enter.", "Hold for 0.75 seconds or confirm with Enter.");
+    const stop = bindHoldToConfirm(confirm, () => dialog.open, () => dialog.close("delete"));
+    dialog.addEventListener("close", () => {
+      stop();
+      dialog.remove();
+      if (dialog.returnValue !== "delete") { remove.focus(); return; }
+      act(() => {
+        removeWork(localStorage, work.id);
+        refresh();
+        status.textContent = t("Výtvor byl smazán.", "Creation deleted.");
+        document.querySelector(".creative-new-cta")?.focus();
+      })();
+    }, {once:true});
+    dialog.append(title, description, group(cancel, confirm));
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  });
+  entries.append(details(t("Správa výtvoru", "Manage creation"), remove));
   if (work.report) entries.append(secondary(t("Výstup pro učitele", "Report for teacher"), href(creationsPath, { report: work.id })));
   return el("article", { class: "creative-card creative-card-body" },
     meta((lesson ? t("Školní", "School") : t("Vlastní", "Personal")) + " · " +
