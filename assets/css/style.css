@@ -2199,3 +2199,19 @@ body.has-cookie-banner .back-to-top{ bottom:132px; }
 .shieldio-footer .form-privacy-note{font-size:13px;}
 .guide-intro-photo:empty,.guide-part-photo:empty,.guide-wiring-media:empty,.term-modal-photo:empty{display:none;}
 img[src*="/images/red-v4/"]{object-fit:contain;object-position:center;}
+
+.red-context-photo {
+  max-width: 560px;
+  margin: 20px 0;
+}
+.red-context-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+.red-context-photo figcaption {
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: .9rem;
+}

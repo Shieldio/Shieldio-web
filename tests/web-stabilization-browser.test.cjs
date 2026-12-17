@@ -113,6 +113,17 @@ const { chromium, webkit } = require(process.env.PLAYWRIGHT_TEST_PACKAGE || '../
     await page.goto(origin+'/projekty/');
     await page.locator('#hlavni h3').first().waitFor();
     assert.equal(await page.locator('#hlavni h3').first().textContent(),'Automatic barrier');
+    await page.goto(origin+'/projekty/parkovani/');
+    await page.waitForFunction(()=>document.querySelector('.creative-project-hero [data-parking-photo="overview"] img')
+      ?.alt.startsWith('Shieldio RED parking assistant'));
+    await page.locator('.nav-utils .lang-toggle').click();
+    await page.waitForFunction(()=>document.querySelector('.creative-checkpoints > li:nth-child(2) [data-parking-photo="test"] img')
+      ?.alt.startsWith('Ruka před ultrazvukovým snímačem'));
+    const parkingTest=page.locator('.creative-checkpoints > li:nth-child(2) [data-parking-photo="test"] img');
+    await parkingTest.scrollIntoViewIfNeeded();
+    assert.equal(await parkingTest.evaluate(async image=>{await image.decode();return image.naturalWidth>0;}),true);
+    await page.locator('.nav-utils .lang-toggle').click();
+    await page.waitForFunction(()=>document.documentElement.lang==='en');
     await page.goto(origin+'/projekty/inspirace/pamet/');
     assert.ok(await page.locator('main').textContent().then(s=>s.includes('Memory game') && s.includes('concept')));
     await page.goto(origin+'/projekty/inspirace/zamek/');

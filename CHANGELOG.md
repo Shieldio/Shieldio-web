@@ -1,5 +1,9 @@
 # Shieldio Software
 
+## Shieldio Web 1.0.5 — nové fotografie RED
+
+- Pět dodaných fotografií doplňuje projekt Parkování, připojení USB, výklad tlačítek a stránku pro učitele.
+
 ## Shieldio Web 1.0.4 — verze patičky ze sestavení
 
 - Patička, označení hero a manifest nasazeného buildu se generují společně ze samostatného `web-version.json`; další vydání nevyžaduje ruční změnu textu patičky.
