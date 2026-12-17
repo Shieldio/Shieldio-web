@@ -1,13 +1,14 @@
 import {cp,mkdir,writeFile,rm,access,readFile} from "node:fs/promises";
 import {resolve,dirname,relative} from "node:path";
-const { version, label } = JSON.parse(await readFile("assets/data/software-version.json", "utf8"));
+const { version, label, channel } = JSON.parse(await readFile("assets/data/software-version.json", "utf8"));
 const { version: web } = JSON.parse(await readFile("assets/data/web-version.json", "utf8"));
 const { version: display } = JSON.parse(await readFile("assets/arduino/ShieldioDisplay.json", "utf8"));
 const { default: toolchain } = await import("../workers/avr-toolchain.generated.mjs");
 const sha = process.env.GITHUB_SHA || "local";
 const stage = process.env.SHIELDIO_STAGE === "1";
+if (channel === "beta" && !stage) throw new Error("Beta Code builds must target CodeStage");
 const manifest = {
-  sha, version, label: label || `Shieldio Software ${version}`,
+  sha, version, channel, label: label || `Shieldio Software ${version}`,
   buildId: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT || "1"}` : sha,
   builtAt: new Date().toISOString(),
   environment: stage ? "Beta" : "Production",

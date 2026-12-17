@@ -36,13 +36,54 @@
 
   Blockly.Blocks["shieldio_setup"] = {
     init: function () {
-      this.appendDummyInput().appendField(document.documentElement.lang === "en" ? "▶ When the board starts" : "▶ Když deska nastartuje");
+      this.appendDummyInput().appendField(L("▶ Když deska nastartuje", "▶ When the board starts"))
+        .appendField(new Blockly.FieldLabelSerializable(""), "BRANCH_NAME");
       this.setNextStatement(true);
       this.setStyle("shieldio_start");
       this.setDeletable(false);
       this.setTooltip(L("Spustí připojenou větev při zapnutí desky. Opakuj pořád uvnitř této větve běží nezávisle.", "Starts the attached script when the board boots. Repeat forever in this script runs independently."));
     },
   };
+
+  const taskControls = new Map([
+    ["shieldio_stop_branch", ["zastav tuto větev", "stop this branch"]],
+    ["shieldio_stop_other_branches", ["zastav ostatní větve", "stop other branches"]],
+    ["shieldio_stop_selected_branch", ["zastav větev", "stop branch"]],
+    ["shieldio_break", ["přeruš cyklus", "break loop"]],
+    ["shieldio_continue", ["další iterace", "continue loop"]],
+    ["shieldio_wait_until", ["čekej, dokud", "wait until"]],
+  ]);
+  class BranchDropdown extends Blockly.FieldDropdown {
+    doClassValidation_(value) { return typeof value === "string" && value.length <= 256 ? value : null; }
+  }
+  for (const [type, [cs, en]] of taskControls) {
+    Blockly.Blocks[type] = {
+      init() {
+        if (type === "shieldio_wait_until") this.appendValueInput("BOOL").setCheck("Boolean").appendField(L(cs, en));
+        else {
+          const label = this.appendDummyInput().appendField(L(cs, en));
+          if (type === "shieldio_stop_selected_branch") {
+            label.appendField(new BranchDropdown(function () {
+              const ws = this.getSourceBlock()?.workspace;
+              const roots = (ws?.targetWorkspace || ws)?.getTopBlocks(true).filter(block => block.type === "shieldio_setup") || [];
+              const choices = [[L("vyber větev", "choose branch"), ""]];
+              roots.forEach((root, index) => {
+                const name = root.getFieldValue("BRANCH_NAME");
+                choices.push([`${name || L("Větev", "Branch")} #${index + 1}`, root.id]);
+              });
+              const current = this.getValue();
+              if (current && !choices.some(([, id]) => id === current)) choices.push([L("chybějící větev", "missing branch"), current]);
+              return choices;
+            }), "TARGET");
+          }
+        }
+        this.setPreviousStatement(true);
+        this.setNextStatement(true);
+        this.setStyle("loop_blocks");
+      }
+    };
+  }
+  window.SHIELDIO_TASK_CONTROLS = taskControls;
 
   Blockly.Blocks["shieldio_loop"] = {
     init: function () {
@@ -57,11 +98,24 @@
 
   // ---------- Shieldio RED hardware blocks ----------
 
+  function appendLedColor(input) {
+    const swatches = {LED_RED: "#ef4444", LED_GREEN: "#22c55e"};
+    const swatch = id => "data:image/svg+xml," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="5" fill="' + swatches[id] + '" stroke="#fff"/></svg>'
+    );
+    const indicator = new Blockly.FieldImage(swatch("LED_RED"), 12, 12, "");
+    input.appendField(indicator).appendField(new Blockly.FieldDropdown([
+      [L("červená", "red"), "LED_RED"], [L("zelená", "green"), "LED_GREEN"],
+    ], id => {
+      indicator.setValue(swatch(id));
+      return id;
+    }), "COLOR");
+    return input;
+  }
+
   Blockly.Blocks["shieldio_led"] = {
     init: function () {
-      this.appendDummyInput()
-        .appendField("LED")
-        .appendField(new Blockly.FieldDropdown([[L("🔴 červená", "🔴 red"), "LED_RED"], [L("🟢 zelená", "🟢 green"), "LED_GREEN"]]), "COLOR")
+      appendLedColor(this.appendDummyInput().appendField("LED"))
         .appendField(new Blockly.FieldDropdown([[L("zapnout", "on"), "HIGH"], [L("vypnout", "off"), "LOW"]]), "STATE");
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
@@ -77,11 +131,7 @@
   ]) {
     Blockly.Blocks[type] = {
       init() {
-        this.appendDummyInput()
-          .appendField(L(cs, en))
-          .appendField(new Blockly.FieldDropdown([
-            [L("červená", "red"), "LED_RED"], [L("zelená", "green"), "LED_GREEN"],
-          ]), "COLOR");
+        appendLedColor(this.appendDummyInput().appendField(L(cs, en)));
         this.appendValueInput("VALUE").setCheck("Number");
         this.appendDummyInput().appendField(units);
         this.setPreviousStatement(true);
@@ -776,7 +826,12 @@
       {type:"arduino_serial_available",message0:L("dostupné bajty na sériové lince","available serial bytes"),output:"Number",style:"shieldio_serial"},
       {type:"arduino_serial_read",message0:L("přečti bajt ze sériové linky","read a serial byte"),output:"Number",style:"shieldio_serial",tooltip:L("Vrátí −1, pokud není nic k přečtení.","Returns −1 if no byte is available.")},
       {type:"shieldio_modulo",message0:"%1 mod %2",args0:[numInput("A"),numInput("B")],...reporter},
-      {type:"shieldio_round",message0:L("zaokrouhli %1","round %1"),args0:[numInput("VALUE")],...reporter},
+      {type:"shieldio_round",message0:L("zaokrouhli %1 na %2","round %1 to %2"),args0:[numInput("VALUE"), {
+        type:"field_dropdown",name:"PLACE",options:[
+          [L("jednotky","ones"),"0"],[L("desetiny","tenths"),"-1"],[L("setiny","hundredths"),"-2"],
+          [L("tisíciny","thousandths"),"-3"],[L("desítky","tens"),"1"],[L("stovky","hundreds"),"2"],[L("tisíce","thousands"),"3"],
+        ],
+      }],...reporter},
       {type:"shieldio_math_function",message0:"%1 %2",args0:[{type:"field_dropdown",name:"OP",options:mathOptions},numInput("VALUE")],...reporter,tooltip:L("Goniometrické funkce používají stupně.","Trigonometric functions use degrees.")},
       {type:"shieldio_text_letter",message0:L("znak %1 z %2","letter %1 of %2"),args0:[numInput("INDEX"),anyInput("TEXT")],style:"text_blocks",inputsInline:true,output:"String",tooltip:L("První znak má index 1. Mimo rozsah vrátí prázdný text.","First letter is 1. Out of range returns empty text.")},
       {type:"shieldio_text_length",message0:L("délka textu %1","length of %1"),args0:[anyInput("TEXT")],style:"text_blocks",output:"Number"},
@@ -876,7 +931,16 @@
   arduino.forBlock.arduino_serial_available = () => ["Serial.available()",arduino.ORDER_ATOMIC];
   arduino.forBlock.arduino_serial_read = () => ["Serial.read()",arduino.ORDER_ATOMIC];
   arduino.forBlock.shieldio_modulo = b => [`fmod(${value(b,"A","0")}, ${value(b,"B","1")})`,arduino.ORDER_ATOMIC];
-  arduino.forBlock.shieldio_round = b => [`round(${value(b,"VALUE","0")})`,arduino.ORDER_ATOMIC];
+  arduino.forBlock.shieldio_round = b => {
+    const operand = value(b, "VALUE", "0");
+    const place = Number(b.getFieldValue("PLACE") || 0);
+    if (!place) return [`round(${operand})`, arduino.ORDER_ATOMIC];
+    const factor = `${10 ** Math.abs(place)}.0f`;
+    const scaled = place < 0 ? `number * ${factor}` : `number / ${factor}`;
+    const unscaled = place < 0 ? `roundf(scaled) / ${factor}` : `roundf(scaled) * ${factor}`;
+    // Evaluate the argument once and preserve values beyond the float scaling range.
+    return [`([](float number) { float scaled = ${scaled}; if (!isfinite(scaled)) return number; float rounded = ${unscaled}; return isfinite(rounded) ? rounded : number; }(${operand}))`, arduino.ORDER_ATOMIC];
+  };
   arduino.forBlock.shieldio_math_function = b => {
     const n=value(b,"VALUE","0"), op=b.getFieldValue("OP");
     const fn={ABS:"fabs",SQRT:"sqrt",SIN:"sin",COS:"cos",TAN:"tan",LN:"log",LOG:"log10",EXP:"exp",FLOOR:"floor",CEIL:"ceil"}[op] || "fabs";
@@ -1043,8 +1107,15 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     const result = owner.getInput("RETURN") ? " " + (block.getInput("VALUE") ? value(block, "VALUE", "0") : "0") : "";
     return `if (${condition}) return${result};\n`;
   };
-  arduino.forBlock.variables_get = b => [arduino.variableName(b), arduino.ORDER_ATOMIC];
-  arduino.forBlock.variables_set = b => `${arduino.variableName(b)} = ${value(b,"VALUE","0")};\n`;
+  arduino.forBlock.variables_get = b => {
+    const name = arduino.variableName(b);
+    return [arduino.variableStorage?.has(b.getFieldValue("VAR")) ? `((float)${name})` : name, arduino.ORDER_ATOMIC];
+  };
+  arduino.forBlock.variables_set = b => {
+    const assignment = `${arduino.variableName(b)} = ${value(b,"VALUE","0")};\n`;
+    return arduino.variableStorage?.get(b.getFieldValue("VAR"))?.constant === b
+      ? `#if !SHIELDIO_OPTIMIZE_VARIABLES\n${assignment}#endif\n` : assignment;
+  };
   arduino.forBlock.math_change = b => `${arduino.variableName(b)} += ${value(b,"DELTA","1")};\n`;
   // Evaluate inputs once. Use the same workspace variable as set/change/get.
   // Local braces keep helper names safe in nested counted loops.
@@ -1131,6 +1202,7 @@ float shieldioArraySummary(const float (&array)[N], ShieldioArrayOperation opera
     const names = {led:L("LED","LEDs"),buttons:L("Tlačítka","Buttons"),distance:L("Vzdálenost","Distance"),servo:L("Servo","Servo"),buzzer:L("Zvuk","Sound")};
     const contents = [category(L("Řízení","Control"),ORANGE,["shieldio_setup","shieldio_loop","shieldio_wait_seconds","controls_repeat_ext",
       "shieldio_if","shieldio_if_else","controls_whileUntil",...(pro?["shieldio_for"]:[]),
+      ...(pro ? [...taskControls.keys()] : []),
       ...(advanced?["shieldio_for_step","shieldio_if_elseif_else","shieldio_wait"]:[])])];
     if(profile === "red") {
       contents.push(category(L("LED a tlačítka","LEDs and buttons"),RED,[...modules.led,...modules.buttons]));

@@ -9,7 +9,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const {DOMImplementation,DOMParser,XMLSerializer}=require(domPackage);
   const xml=new DOMImplementation().createDocument(null,null,null);
   class Element {
-    constructor(id){this.id=id;this.value='';this.textContent='';this.checked=false;this.hidden=false;this.listeners={};this.attributes={};this.style={setProperty(){}};const classes=new Set();this.classList={add:c=>classes.add(c),remove:c=>classes.delete(c),toggle(c,force){const next=force??!classes.has(c);next?classes.add(c):classes.delete(c);return next;}};}
+    constructor(id){this.id=id;this.value='';this.textContent='';this.checked=false;this.hidden=false;this.listeners={};this.attributes={};this.style={setProperty(){}};const classes=new Set();this.classList={contains:c=>classes.has(c),add:c=>classes.add(c),remove:c=>classes.delete(c),toggle(c,force){const next=force??!classes.has(c);next?classes.add(c):classes.delete(c);return next;}};}
     addEventListener(name,fn){(this.listeners[name] ||= []).push(fn);}
     async emit(name,event={}){for(const fn of this.listeners[name] || []) await fn(event);}
     setAttribute(k,v){this.attributes[k]=v;}
@@ -701,6 +701,67 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(multiply)[0],/\(1 \+ 2\) \* 3/);
   sum.setFieldValue('POWER','OP');assert.match(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(sum)[0],/^pow\(1, 2\)/);
   const text=make('text');text.setFieldValue('a\nb"\\','TEXT');assert.equal(api.SHIELDIO_ARDUINO_GENERATOR.blockToCode(text)[0],'"a\\012b\\"\\\\"');
+  ({setup,loop}=roots());
+  const second = make('shieldio_setup');
+  second.setFieldValue('Druhá větev','BRANCH_NAME');
+  const foreverSecond = make('shieldio_loop');
+  second.nextConnection.connect(foreverSecond.previousConnection);
+  const waiting = make('shieldio_wait_until');
+  foreverSecond.getInput('LOOP').connection.connect(waiting.previousConnection);
+  const condition = make('logic_boolean');
+  condition.setFieldValue('FALSE','BOOL');
+  waiting.getInput('BOOL').connection.connect(condition.outputConnection);
+  const stop = make('shieldio_stop_selected_branch');
+  stop.setFieldValue(second.id,'TARGET');
+  const nestedLoop = make('controls_repeat_ext');
+  const nextIteration = make('shieldio_continue');
+  const breakLoop = make('shieldio_break');
+  loop.getInput('LOOP').connection.connect(nestedLoop.previousConnection);
+  nestedLoop.getInput('DO').connection.connect(nextIteration.previousConnection);
+  nestedLoop.nextConnection.connect(stop.previousConnection);
+  stop.nextConnection.connect(breakLoop.previousConnection);
+  fixtures.branchControls = regenerate();
+  assert.match(fixtures.branchControls,/static bool shStopped\[2\]/);
+  assert.match(fixtures.branchControls,/shStopped\[[01]\] = true/);
+  assert.match(fixtures.branchControls,/if \(false\) \{ shPC = \d+; return; \} return;/);
+  setup.nextConnection.disconnect();
+  setup.nextConnection.connect(breakLoop.previousConnection);
+  workspace.fireChangeListener({isUiEvent:false});
+  assert.match(api.SHIELDIO_EDITOR.getError().message,/dovnitř cyklu/);
+
+  ({setup,loop}=roots());
+  const width = workspace.getVariableMap().createVariable('Šířka');
+  const counter = workspace.getVariableMap().createVariable('Pokusy');
+  const initWidth = make('variables_set');
+  initWidth.setFieldValue(width.getId(),'VAR');
+  initWidth.getInputTargetBlock('VALUE').setFieldValue(43,'NUM');
+  setup.nextConnection.disconnect();
+  setup.nextConnection.connect(initWidth.previousConnection);
+  initWidth.nextConnection.connect(loop.previousConnection);
+  const initCounter = make('variables_set');
+  initCounter.setFieldValue(counter.getId(),'VAR');
+  initCounter.getInputTargetBlock('VALUE').setFieldValue(256,'NUM');
+  loop.getInput('LOOP').connection.connect(initCounter.previousConnection);
+  const printVariable = make('arduino_serial_print');
+  initCounter.nextConnection.connect(printVariable.previousConnection);
+  const rounded = make('shieldio_round');
+  rounded.setFieldValue('-2','PLACE');
+  rounded.getInputTargetBlock('VALUE').setFieldValue(-1.125,'NUM');
+  printVariable.getInput('TEXT').connection.connect(rounded.outputConnection);
+  let lastPrint = printVariable;
+  for (const id of [width.getId(), counter.getId()]) {
+    const read = make("variables_get");
+    read.setFieldValue(id, "VAR");
+    const printValue = make("arduino_serial_print");
+    printValue.getInput("TEXT").connection.connect(read.outputConnection);
+    lastPrint.nextConnection.connect(printValue.previousConnection);
+    lastPrint = printValue;
+  }
+  fixtures.variableStorage = regenerate();
+  assert.match(fixtures.variableStorage,/constexpr float v_\d+ = 43/);
+  assert.match(fixtures.variableStorage,/uint16_t v_\d+ = 0/);
+  assert.match(fixtures.variableStorage,/roundf\(scaled\) \/ 100\.0f/);
+  fixtures.variableStorageBaseline = fixtures.variableStorage.replace("#define SHIELDIO_OPTIMIZE_VARIABLES 1","#define SHIELDIO_OPTIMIZE_VARIABLES 0");
   assert.ok(api.SHIELDIO_EDITOR.hasContent());
   api.SHIELDIO_EDITOR.clear(true);
   assert.equal(api.SHIELDIO_EDITOR.hasContent(),true,'New projects contain a working blink example');

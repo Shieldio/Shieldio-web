@@ -56,18 +56,22 @@ export function boundedSerial(operation, { signal, timeout = 2500 } = {}) {
 }
 
 export async function flashArduino(port, hex, {
-  board = "nano", baudRate = 115200, signal, onProgress = () => {}, onMismatch = () => {},
+  board = "nano", baudRate = 115200, signal, onProgress = () => {}, onMismatch = () => {}, onSession = () => {},
 } = {}) {
   if (!["nano", "uno"].includes(board)) throw new Error("BOARD_UNSUPPORTED");
   const image = parseHex(hex, board === "uno" ? UNO_FLASH_BYTES : NANO_FLASH_BYTES);
   const mismatches = [];
   for (let attempt = 1; attempt <= 3; attempt++) {
     checkAbort(signal);
+    const report = { attempt, baudRate, phase: "open", received: 0, discarded: 0, result: "done" };
     try {
-      await writeAndVerify(port, image, { baudRate, signal, onProgress });
+      if (attempt > 1) onProgress("retry", null);
+      await writeAndVerify(port, image, { baudRate, signal, onProgress, report });
       return;
     } catch (error) {
+      report.result = error.message;
       checkAbort(signal);
+      if (error.message === "BOOTLOADER_SYNC" && attempt < 3) continue;
       if (!error.mismatch) {
         if (mismatches.length) {
           error.details = [...mismatches, error.details || error.message].join("\n");
@@ -83,24 +87,36 @@ export async function flashArduino(port, hex, {
         error.details = mismatches.join("\n");
         throw error;
       }
+    } finally {
+      onSession(report);
     }
   }
 }
 
-async function writeAndVerify(port, image, { baudRate, signal, onProgress }) {
+async function writeAndVerify(port, image, { baudRate, signal, onProgress, report }) {
   let reader, writer, pump, opened = false, stopping = false, failure, wake;
   let queue = [];
+  let receiving = "drain";
+  const discard = count => {
+    queue.splice(0, count);
+    report.discarded += count;
+  };
   const io = operation => boundedSerial(operation, { signal });
   const cleanup = operation => boundedSerial(operation, { timeout: 1000 }).catch(() => {});
   const notify = () => { const callback = wake; wake = undefined; callback?.(); };
   const abort = () => { failure = new Error("CANCELLED"); notify(); };
-  const read = async count => {
+  const read = async (count, matches) => {
     checkAbort(signal);
     if (failure) throw failure;
-    const deadline = performance.now() + 1200;
-    while (queue.length < count) {
+    const deadline = performance.now() + (matches ? 450 : 1200);
+    while (true) {
       checkAbort(signal);
       if (failure) throw failure;
+      while (queue.length >= count) {
+        if (!matches || matches(queue)) return queue.splice(0, count);
+        const next = queue.indexOf(0x14, 1);
+        discard(next === -1 ? queue.length : next);
+      }
       const remaining = deadline - performance.now();
       if (remaining <= 0) throw new Error("SERIAL_TIMEOUT");
       await new Promise(resolve => {
@@ -108,12 +124,11 @@ async function writeAndVerify(port, image, { baudRate, signal, onProgress }) {
         wake = () => { clearTimeout(timer); resolve(); };
       });
     }
-    return queue.splice(0, count);
   };
-  const command = async (bytes, replyLength = 0) => {
+  const command = async (bytes, replyLength = 0, matches) => {
     checkAbort(signal);
     await io(() => writer.write(new Uint8Array([...bytes, 0x20])));
-    const response = await read(replyLength + 2);
+    const response = await read(replyLength + 2, matches);
     if (response[0] !== 0x14 || response.at(-1) !== 0x10) throw new Error("STK_RESPONSE");
     return response.slice(1, -1);
   };
@@ -137,32 +152,48 @@ async function writeAndVerify(port, image, { baudRate, signal, onProgress }) {
         while (!stopping) {
           const { value, done } = await reader.read();
           if (done) { if (!stopping) failure = new Error("SERIAL_DISCONNECTED"); break; }
-          if (value) queue.push(...value);
-          if (queue.length > 8192) { failure = new Error("SERIAL_OVERFLOW"); notify(); break; }
+          if (!value) continue;
+          report.received += value.length;
+          if (receiving === "drain") {
+            report.discarded += value.length;
+            continue;
+          }
+          if (queue.length + value.length > 8192) {
+            if (receiving === "strict") { failure = new Error("SERIAL_OVERFLOW"); break; }
+            const skip = Math.max(0, value.length - 8192);
+            discard(Math.max(0, queue.length + value.length - skip - 8192));
+            report.discarded += skip;
+            queue.push(...value.subarray(skip));
+          } else queue.push(...value);
           notify();
         }
       } catch (error) { if (!stopping) failure = error; }
       finally { notify(); }
     })();
+    report.phase = "reset";
     onProgress("reset", 0);
     await io(() => port.setSignals({ dataTerminalReady: false, requestToSend: false }));
     await pause(100);
     await io(() => port.setSignals({ dataTerminalReady: true, requestToSend: true }));
     await pause(100);
-    let synced = false;
-    for (let attempt = 0; attempt < 5; attempt++) {
-      checkAbort(signal);
-      queue = [];
-      try { await command([0x30]); synced = true; break; }
-      catch (error) {
-        if (signal?.aborted || failure) throw error;
-        if (!["SERIAL_TIMEOUT", "STK_RESPONSE"].includes(error.message)) throw error;
-        await pause(80);
+    report.phase = "sync";
+    receiving = "sync";
+    let signature;
+    try {
+      await command([0x30], 0, bytes => bytes[0] === 0x14 && bytes[1] === 0x10);
+      // Old sketch bytes are still possible after the reset. Require the AVR
+      // manufacturer byte at the start of the signature frame before writing.
+      signature = await command([0x75], 3, bytes => bytes[0] === 0x14 && bytes[1] === 0x1e && bytes[4] === 0x10);
+    } catch (error) {
+      if (!failure && !signal?.aborted && error.message === "SERIAL_TIMEOUT") {
+        throw Object.assign(new Error("BOOTLOADER_SYNC"), { details: "STK500 sync/signature timed out (450 ms)" });
       }
+      throw error;
     }
-    if (!synced) throw new Error("BOOTLOADER_SYNC");
-    const signature = await command([0x75], 3);
     if (signature.join(",") !== "30,149,15") throw new Error("WRONG_CHIP");
+    discard(queue.length);
+    receiving = "strict";
+    report.phase = "write";
     // STK_SET_DEVICE: 128-byte flash pages, 32 KiB physical flash, 1 KiB EEPROM.
     await command([0x42, 0x86, 0, 0, 1, 1, 1, 1, 3, 255, 255, 255, 255, 0, 128, 4, 0, 0, 0, 128, 0]);
     await command([0x50]);
@@ -172,6 +203,7 @@ async function writeAndVerify(port, image, { baudRate, signal, onProgress }) {
       await command([0x64, 0, PAGE, 0x46, ...image.subarray(offset, offset + PAGE)]);
       onProgress("write", Math.round((offset + PAGE) / image.length * 100));
     }
+    report.phase = "verify";
     for (let offset = 0; offset < image.length; offset += PAGE) {
       const word = offset / 2;
       // Re-read a mismatching page once, in the same bootloader session.

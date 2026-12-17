@@ -80,6 +80,47 @@ test('a different chip is refused before writing', async () => {
   await assert.rejects(flashNano(port,hex([1,2])),/WRONG_CHIP/);
   assert.equal(state.writes,0); assert.ok(state.closed);
 });
+test('sketch flood before and after reset is discarded and upload can follow a failed bootloader entry', async () => {
+  const {port, state} = board();
+  const baseOpen = port.open;
+  const sessions = [];
+  let opens = 0;
+  let input;
+  const noise = new Uint8Array(64_000).fill(0x41);
+  port.open = async options => {
+    await baseOpen(options);
+    opens++;
+    const simulatedBootloader = port.readable.getReader();
+    port.readable = new ReadableStream({
+      start(controller) { input = controller; },
+      async pull(controller) {
+        const reply = await simulatedBootloader.read();
+        if (reply.done) controller.close();
+        else controller.enqueue(reply.value);
+      },
+      async cancel() {
+        await simulatedBootloader.cancel();
+        simulatedBootloader.releaseLock();
+      },
+    });
+    const writer = port.writable.getWriter();
+    port.writable = new WritableStream({
+      async write(bytes) {
+        if (bytes[0] === 0x30 || bytes[0] === 0x75) input.enqueue(noise);
+        if (opens !== 1) await writer.write(bytes);
+      },
+    });
+  };
+  port.setSignals = async () => { input.enqueue(noise); };
+  await flashNano(port, hex([1, 2]), {onSession: report => sessions.push(report)});
+  assert.equal(opens, 2);
+  assert.equal(sessions[0].result, 'BOOTLOADER_SYNC');
+  assert.equal(sessions[1].result, 'done');
+  assert.ok(sessions[1].discarded >= noise.length * 4);
+  assert.equal(state.writes, 1);
+  assert.equal(state.reads, 1);
+  assert.deepEqual([...state.flash.slice(0, 2)], [1, 2]);
+});
 test('verification mismatch cannot report success',async()=>{
   const {port,state}=board({corrupt:true}); const progress=[];
   await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_FAILED' && /Flash 0x0000: expected 0x01, read 0x00/.test(e.details));
