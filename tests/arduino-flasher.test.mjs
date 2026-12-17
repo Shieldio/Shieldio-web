@@ -9,7 +9,7 @@ function record(address, type, data = []) {
 }
 const hex = data => record(0, 0, data) + '\n' + record(0, 1);
 
-function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, writeError = false, silent = false } = {}) {
+function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = false, transientCorrupt = false, malformedRead = false, malformedReadAt, writeError = false, silent = false } = {}) {
   const state = { flash: new Uint8Array(32768).fill(255), writes: 0, reads: 0, closed: false, cancelled: false, baudRate: 0, commands: [] };
   let receiver, address = 0;
   const port = {
@@ -30,7 +30,7 @@ function board({ fragmentSeed = 0, corruptAt, badSignature = false, corrupt = fa
           data = Array.from(state.flash.slice(address, address + 128));
           if (corrupt || (transientCorrupt && state.reads === 1)) data[0] ^= 1;
           if (corruptAt!==undefined && corruptAt>=address && corruptAt<address+128) data[corruptAt-address] ^= 1;
-          if (malformedRead) {
+          if (malformedRead || state.reads === malformedReadAt) {
             receiver.enqueue(new Uint8Array([0x15, ...data, 0x10]));
             return;
           }
@@ -83,7 +83,8 @@ test('a different chip is refused before writing', async () => {
 test('verification mismatch cannot report success',async()=>{
   const {port,state}=board({corrupt:true}); const progress=[];
   await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_FAILED' && /Flash 0x0000: expected 0x01, read 0x00/.test(e.details));
-  assert.equal(state.reads,2); assert.equal(state.writes,1);
+  assert.equal(state.reads,6); assert.equal(state.writes,3);
+  assert.equal(state.commands.filter(c=>c===0x30).length,3);
   assert.ok(!progress.includes('done')); assert.ok(state.closed);
 });
 test('write errors release stream locks and close the USB port',async()=>{
@@ -160,11 +161,29 @@ test('USB recovery: a disconnected port whose close promise never resolves canno
   assert.equal(port.writable.locked,false);
 });
 
-test('inconsistent readback remains unconfirmed without rewriting flash',async()=>{
-  const {port,state}=board({transientCorrupt:true}); const progress=[];
-  await assert.rejects(flashNano(port,hex([1,2]),{onProgress:p=>progress.push(p)}),e=>e.message==='VERIFY_UNCONFIRMED' && /read1=.*read2=/.test(e.details));
-  assert.equal(state.reads,2); assert.equal(state.writes,1);
-  assert.ok(!progress.includes('done')); assert.ok(state.closed);
+test('a transient mismatch requires a full resynchronized write before verified success',async()=>{
+  const {port,state}=board({transientCorrupt:true}); const progress=[], mismatches=[];
+  const image = record(0,0,[1,2])+'\n'+record(128,0,[3,4])+'\n'+record(0,1);
+  await flashNano(port,image,{onProgress:p=>progress.push(p),onMismatch:report=>mismatches.push(report)});
+  assert.equal(state.reads,4); assert.equal(state.writes,4);
+  assert.equal(state.commands.filter(c=>c===0x30).length,2);
+  assert.equal(mismatches.length,1);
+  assert.match(mismatches[0].detail,/Flash 0x0000: expected 0x01, read 0x00/);
+  assert.equal(progress.filter(p=>p==='done').length,1); assert.ok(state.closed);
+});
+test('cancelling after a mismatch prevents the next reset and keeps upload unconfirmed',async()=>{
+  const {port,state}=board({transientCorrupt:true});
+  const controller = new AbortController();
+  await assert.rejects(flashNano(port,hex([1,2]),{signal:controller.signal,onMismatch:()=>controller.abort()}),/CANCELLED/);
+  assert.equal(state.commands.filter(c=>c===0x30).length,1);
+  assert.equal(state.writes,1); assert.ok(state.closed);
+});
+test('a valid mismatch still retries if its follow-up reply is malformed',async()=>{
+  const {port,state}=board({transientCorrupt:true,malformedReadAt:2}); const mismatches=[];
+  await flashNano(port,hex([1,2]),{onMismatch:report=>mismatches.push(report)});
+  assert.equal(state.writes,2);
+  assert.equal(state.commands.filter(c=>c===0x30).length,2);
+  assert.match(mismatches[0].detail,/expected 0x01, read 0x00.*read2=STK_RESPONSE/);
 });
 test('malformed verification response is not a confirmed mismatch or success',async()=>{
   const {port,state}=board({malformedRead:true}); const progress=[];

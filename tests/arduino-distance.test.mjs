@@ -19,9 +19,11 @@ class Servo {public: void attach(int) {} void write(int angle) {lastAngle=angle;
   const harness=`#include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 unsigned long nowMs=0, nextEcho=0;
 int pulseReads=0, lastAngle=-1, servoWrites=0;
 const int LOW=0,HIGH=1,OUTPUT=1,INPUT=0,INPUT_PULLUP=2,A4=18,A5=19;
+template<class T> T constrain(T x,T a,T b) {return x<a?a:x>b?b:x;}
 int digitalRead(int) {return 1;}
 void pinMode(int,int) {} void digitalWrite(int,int) {} void delayMicroseconds(int) {}
 void delay(int ms) {nowMs+=ms;} unsigned long millis() {return nowMs;}
@@ -36,6 +38,9 @@ int main() {
   nextEcho=0; int writes=servoWrites; before=pulseReads; loop();
   assert(pulseReads-before==1); assert(std::isnan(shieldioDistanceCm));
   assert(servoWrites==writes && lastAngle==90); // no echo preserves position
+  for (const auto invalid : {1UL, 25000UL, 30001UL, 0xFFFFFFFFUL}) {
+    nextEcho=invalid; loop(); assert(std::isnan(shieldioDistanceCm)); assert(servoWrites==writes);
+  }
   nextEcho=1166; loop(); assert(lastAngle==0); // recovery after timeout
   for(int cycle=0;cycle<20;cycle++) {
     nextEcho=0; before=pulseReads; loop();assert(pulseReads-before==1&&std::isnan(shieldioDistanceCm));
@@ -51,6 +56,7 @@ int main() {
 #include <cstdint>
 unsigned long nowMs=0; int pulseReads=0;
 const int LOW=0,HIGH=1,OUTPUT=1,INPUT=0,INPUT_PULLUP=2,A4=18,A5=19;
+template<class T> T constrain(T x,T a,T b) {return x<a?a:x>b?b:x;}
 int digitalRead(int) {return 1;}
 void pinMode(int,int) {} void digitalWrite(int,int) {} void delayMicroseconds(int) {}
 void delay(int ms) {nowMs+=ms;} unsigned long millis() {return nowMs;}

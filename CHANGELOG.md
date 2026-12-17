@@ -1,5 +1,13 @@
 # Shieldio Software
 
+## Shieldio Code 1.0.8 — stabilnější kompilace a nahrávání
+
+- Zotavení kompilátoru do tří pokusů, opakovaný zápis stejného HEX po neshodě Flash a trvalý výsledek samostatné kompilace v Pro.
+- Hra s kostkami používá stránkové vykreslování OLED. Generovaný kód přesouvá statické texty do Flash a omezuje dočasné řetězce.
+- Startují připojené větve pod startovacími bloky. Starší samostatné smyčky dostanou při otevření startovací blok. Příkazové funkce s vnitřním čekáním mohou experimentálně běžet souběžně.
+- Doplněny PWM LED, plynulý pohyb závory, dvě krátké znělky, kopírování sestav, galerie šablon a export celého projektu.
+- Ověření paměti, rozsah testů a zbývající experimentální funkce popisuje [záznam z Beta A](docs/editor/beta-a-1.0.8.md).
+
 ## Shieldio Web 1.0.5 — nové fotografie RED
 
 - Pět dodaných fotografií doplňuje projekt Parkování, připojení USB, výklad tlačítek a stránku pro učitele.
