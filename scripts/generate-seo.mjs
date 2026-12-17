@@ -61,12 +61,26 @@ const resourceLinks = id => list((practicalResources[id] || []).map(([title, pat
 const details = new Map();
 const generatedDetail = "<!-- Detail generuje scripts/generate-seo.mjs. -->";
 
+const translations = JSON.parse(read("assets/data/i18n.json"));
+function parkingPhoto(placement, slug, altKey, captionKey) {
+  const image = "/assets/images/red-v4/red-v4-" + slug;
+  const alt = escaped(translations[altKey].cs);
+  const caption = captionKey ? `\n      <figcaption data-i18n="${captionKey}">${escaped(translations[captionKey].cs)}</figcaption>` : "";
+  return `<figure class="red-context-photo" data-parking-photo="${placement}">
+      <img src="${image}.webp" srcset="${image}-720.webp 720w, ${image}.webp 1448w"
+        sizes="(max-width: 600px) calc(100vw - 48px), 560px"
+        width="1448" height="1086" loading="lazy" decoding="async" alt="${alt}" data-i18n-alt="${altKey}">${caption}
+    </figure>`;
+}
+const parkingOverview = parkingPhoto("overview", "parking-reading", "red_photo.parking_reading_alt", "red_photo.parking_reading_caption");
+const parkingTest = parkingPhoto("test", "parking-hand", "red_photo.parking_hand_alt");
+
 for (const [id, item] of Object.entries(projects)) {
-  const content = `<p>${cs(item.context)}</p><p>${cs(item.goal)}</p>
+  const content = `${id === "parkovani" ? parkingOverview : ""}<p>${cs(item.context)}</p><p>${cs(item.goal)}</p>
     ${heading("Než začneš", `<p>${cs(item.start)}</p>`)}
     ${heading("Jak má projekt fungovat", `<p>${cs(item.behavior)}</p>`)}
-    ${heading("Postup", `<ol>${item.steps.map(([title, , task, , hint, , more]) =>
-      `<li><h3>${escaped(title)}</h3><p>${escaped(task)}</p><details><summary>Nápověda</summary><p>${escaped(hint)}</p><p>${escaped(more)}</p></details></li>`).join("")}</ol>`)}
+    ${heading("Postup", `<ol>${item.steps.map(([title, , task, , hint, , more], index) =>
+      `<li><h3>${escaped(title)}</h3><p>${escaped(task)}</p>${id === "parkovani" && index === 1 ? parkingTest : ""}<details><summary>Nápověda</summary><p>${escaped(hint)}</p><p>${escaped(more)}</p></details></li>`).join("")}</ol>`)}
     ${heading("Rozšíření projektu", `<p>${cs(item.extension)}</p>`)}
     <p>${id === "parkovani" ? link("/instructions/baseline/red/parkovaci-asistent/", "Začít osazením desky")
       : id === "kostkova-vyzva" ? paramLink("example", "shieldio_dice_game", "Otevřít hru v Arduino C++")
