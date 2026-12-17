@@ -158,11 +158,13 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  await page.reload();
  await page.waitForFunction(()=>window.SHIELDIO_PROGRAMMING_READY && window.SHIELDIO_BLOCKS_READY);
  const originalRoots = await page.evaluate(()=>{
+  window.SHIELDIO_EDITOR.clear(true);
   const ws=Blockly.getMainWorkspace(),roots=ws.getTopBlocks(false).filter(b=>b.type==='shieldio_setup');
-  Blockly.getFocusManager().focusNode(roots[0]);
+  Blockly.getFocusManager().focusNode(roots.find(root=>root.getNextBlock()));
   return roots.map(b=>b.id);
  });
  await page.keyboard.press('Control+c');
+ assert.equal(await page.evaluate(()=>Blockly.clipboard.getLastCopiedData()?.blockState.next?.block.type),'shieldio_loop');
  await page.keyboard.press('Control+v');
  await page.waitForFunction(ids=>{
   const roots=Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_setup');

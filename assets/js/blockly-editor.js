@@ -121,7 +121,11 @@ document.addEventListener("DOMContentLoaded", () => {
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
   document.addEventListener("pointerdown", () => { container.dataset.focusInput = "pointer"; }, true);
-  document.addEventListener("keydown", () => { container.dataset.focusInput = "keyboard"; }, true);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Tab" || (/^Arrow/.test(event.key) && !event.target.closest?.("input,textarea,[contenteditable]"))) {
+      container.dataset.focusInput = "keyboard";
+    }
+  }, true);
 
   // Blockly's auto-close flyout is not a delete target. Extend the native
   // toolbox delete area over its visible palette; keep native deletion,
