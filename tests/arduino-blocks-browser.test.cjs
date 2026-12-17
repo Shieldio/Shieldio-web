@@ -38,7 +38,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       await p.goto(url);await p.waitForFunction(()=>window.SHIELDIO_EDITOR);
       const duplicate=await p.evaluate(()=>{
         const ws=Blockly.getMainWorkspace();
-        return Blockly.serialization.blocks.append({type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}},ws).id;
+        return Blockly.serialization.blocks.append({type:'shieldio_setup',next:{block:{type:'shieldio_loop',inputs:{LOOP:{block:{type:'shieldio_wait_seconds'}}}}}},ws).id;
       });
       await p.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_1();'));
       assert.equal(await p.evaluate(()=>window.SHIELDIO_EDITOR.getError()),null);
@@ -168,7 +168,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
       const workspace=rect('blocklyGrid'), identity=rect('softwareVersion'), focus=rect('nativeFullscreenBtn'), fit=rect('fitBlocksBtn');
       return {version:document.getElementById('softwareVersion').textContent,footerBelow:identity.top>=workspace.bottom-1,focusHeight:focus.height,fitHeight:fit.height,iconsDiffer:icon('nativeFullscreenBtn').maskImage!==icon('fitBlocksBtn').maskImage,iconsSameSize:icon('nativeFullscreenBtn').width===icon('fitBlocksBtn').width,emptyFeedback:[...document.querySelectorAll('.shieldio-block-feedback p:empty')].every(el=>el.getBoundingClientRect().height===0)};
     });
-    assert.equal(layout.version,`Shieldio Software ${JSON.parse(await fs.readFile(path.join(root,'assets/data/software-version.json'),'utf8')).version}`);
+    assert.equal(layout.version,JSON.parse(await fs.readFile(path.join(root,'assets/data/software-version.json'),'utf8')).label);
     assert.ok(layout.footerBelow,`${width}/${mode} version below workspace`);
     assert.ok(layout.iconsDiffer && layout.iconsSameSize,'view actions have distinct, equally sized icons');
     if(layout.focusHeight && layout.fitHeight) assert.ok(Math.abs(layout.focusHeight-layout.fitHeight)<=2,'view action heights match');

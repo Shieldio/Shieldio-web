@@ -76,17 +76,47 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
   assert.equal(await page.evaluate(d=>{const p=Blockly.getMainWorkspace().getBlockById(d.parent);return (d.nested?p.getInputTargetBlock('DO'):p.getNextBlock())?.id;},drag),drag.oldId);
  }
  console.log('07-011 insertion previews, command/cycle, nested branch, Undo');
- // 07-010 ordinary D has no shortcut or keyboard move, Tab retains focus.
+ // D and the context menu use the same Undo-aware duplicate action.
  await page.locator('#blocklyDiv').click({position:{x:500,y:300}});await page.keyboard.press('d');
- assert.equal(await page.evaluate(()=>Blockly.ShortcutRegistry.registry.getShortcutNamesByKeyCode('68')?.includes('duplicate')||false),false);
- assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),false,'D does not enter keyboard navigation');
- await page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false)[0].select());
- await page.keyboard.press('d');assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),false);
+ assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),false);
+ const duplication = await page.evaluate(()=>{
+  const ws=Blockly.getMainWorkspace();ws.clear();
+  Blockly.serialization.blocks.append({type:"shieldio_setup"},ws);
+  const block=Blockly.serialization.blocks.append({type:'controls_repeat_ext',inputs:{
+    TIMES:{shadow:{type:'math_number',fields:{NUM:7}}},DO:{block:{type:'shieldio_wait_seconds'}},
+  },next:{block:{type:'shieldio_led'}}},ws);
+  block.moveBy(90,60);
+  Blockly.getFocusManager().focusNode(block);
+  return {id:block.id,before:ws.getTopBlocks(false).length};
+ });
+ const topCount=()=>page.evaluate(()=>Blockly.getMainWorkspace().getTopBlocks(false).length);
+ await page.keyboard.press('d');await page.waitForFunction(count=>Blockly.getMainWorkspace().getTopBlocks(false).length===count,duplication.before+1);
+ assert.ok(await page.evaluate(id=>Blockly.getMainWorkspace().getTopBlocks(false).some(block=>block.id!==id && block.type==="controls_repeat_ext" &&
+  Number(block.getInputTargetBlock('TIMES').getFieldValue('NUM'))===7 && block.getInputTargetBlock('DO')?.type==='shieldio_wait_seconds' &&
+  block.getNextBlock()?.type==='shieldio_led'),duplication.id));
+ // The serialized blocks appear synchronously. Blockly queues the create
+ // event before adding it to the Undo stack.
+ await page.waitForFunction(id => {
+  const ws = Blockly.getMainWorkspace();
+  const copy = ws.getTopBlocks(false).find(block => block.id !== id && block.type === "controls_repeat_ext");
+  return copy && ws.getUndoStack().some(event => event.type === Blockly.Events.BLOCK_CREATE && event.blockId === copy.id);
+ },duplication.id);
+ await page.evaluate(()=>Blockly.getMainWorkspace().undo(false));
+ await page.waitForFunction(count=>Blockly.getMainWorkspace().getTopBlocks(false).length===count,duplication.before);
+ await page.evaluate(()=>Blockly.getMainWorkspace().undo(true));
+ await page.waitForFunction(count=>Blockly.getMainWorkspace().getTopBlocks(false).length===count,duplication.before+1);
+ await page.evaluate(id=>{
+  const block=Blockly.getMainWorkspace().getBlockById(id);
+  Blockly.ContextMenuRegistry.registry.getItem('blockDuplicate').callback({block});
+ },duplication.id);
+ assert.equal(await topCount(),duplication.before+2);
  await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.activeElement!==document.body));
- assert.equal(await page.evaluate(()=>Blockly.keyboardNavigationController.getIsActive()),true,'Tab retains keyboard focus');
  await page.evaluate(()=>{const b=Blockly.serialization.blocks.append({type:'text'},Blockly.getMainWorkspace());b.moveBy(300,100);b.getField('TEXT').showEditor();});
+ const count=await topCount();
  const textInput=page.locator('input.blocklyHtmlInput');await textInput.fill('');await textInput.press('d');assert.equal(await textInput.inputValue(),'d');await textInput.press('Enter');
- console.log('07-010 D on canvas/selection/text, Tab focus preserved');
+ assert.equal(await topCount(),count);
+ console.log('D/context duplicate: nested values, IDs, Undo/Redo, Tab and writing passed.');
+ await page.evaluate(()=>{window.SHIELDIO_EDITOR.persist();window.scrollTo(0,0);});
  // 07-004/005/006 computed geometry throughout all phases at required viewports.
  await fs.mkdir('/tmp/shieldio-1.0.7-renders',{recursive:true});
  for(const [width,height]of [[390,844],[768,1024],[1024,600],[1440,900]])for(const theme of ['light','dark']){

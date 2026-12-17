@@ -137,7 +137,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.ok(control.contents.some(item=>item.type==="shieldio_loop"));
     assert.ok(!toolbox.contents.find(category=>category.name==="Operátory").contents.some(item=>item.type==="shieldio_if"));
   }
-  const roots=()=>{workspace.clear();const setup=make('shieldio_setup'),loop=make('shieldio_loop');return {setup,loop};};
+  const roots=()=>{workspace.clear();const setup=make('shieldio_setup'),loop=make('shieldio_loop');setup.nextConnection.connect(loop.previousConnection);return {setup,loop};};
   const regenerate=()=>{workspace.fireChangeListener({isUiEvent:false});assert.equal(api.SHIELDIO_EDITOR.getError(),null);return api.SHIELDIO_EDITOR.getCode();};
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
@@ -147,17 +147,17 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     loop.getInput("LOOP").connection.connect(a.previousConnection);
     second.getInput("LOOP").connection.connect(b.previousConnection);
     b.getInputTargetBlock("SECONDS").setFieldValue(1,"NUM");
+    assert.doesNotMatch(regenerate(), /shieldioTask_/);
+    const secondStart = make("shieldio_setup");
+    secondStart.nextConnection.connect(second.previousConnection);
     const source=regenerate();
     assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
     assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
-    assert.match(source,/shieldioTask_2\(\);/);
+    assert.match(source,/shieldioTask_1\(\);/);
     assert.match(source,/millis\(\) - shWaitStart/);
     assert.doesNotMatch(source,/\bdelay\(/);
-    second.dispose(false);
-    const nested=make("shieldio_loop");
-    setup.nextConnection.connect(nested.previousConnection);
-    nested.getInput("LOOP").connection.connect(make("shieldio_wait_seconds").previousConnection);
-    assert.match(regenerate(),/shieldioTask_1\(\);/);
+    secondStart.dispose(false);
+    assert.doesNotMatch(regenerate(), /shieldioTask_/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
   let concurrentFixture;
@@ -181,6 +181,48 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.doesNotMatch(concurrentFixture,/\bdelay\(/);
     workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
   }
+  let concurrentFunction, pwmJingle;
+  {
+    const saved = Blockly.serialization.workspaces.save(workspace);
+    const {loop} = roots();
+    const append = state => Blockly.serialization.blocks.append(state, workspace);
+    const inner = append({type:"procedures_defnoreturn",fields:{NAME:"inner"},
+      extraState:{params:[{id:"wait_param",name:"seconds"}]},
+      inputs:{STACK:{block:{type:"shieldio_wait_seconds",inputs:{SECONDS:{block:{type:"variables_get",fields:{VAR:{id:"wait_param"}}}}}}}}});
+    const callInner = {type:"procedures_callnoreturn",extraState:{name:"inner",params:["seconds"]},
+      inputs:{ARG0:{block:{type:"variables_get",fields:{VAR:{id:"outer_wait"}}}}},
+      next:{block:{type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:"HIGH"}}}};
+    append({type:"procedures_defnoreturn",fields:{NAME:"outer"},extraState:{params:[{id:"outer_wait",name:"pause"}]},
+      inputs:{STACK:{block:callInner}}});
+    const callOuter = append({type:"procedures_callnoreturn",extraState:{name:"outer",params:["pause"]},inputs:{ARG0:{block:{type:"math_number",fields:{NUM:1}}}}});
+    loop.getInput("LOOP").connection.connect(callOuter.previousConnection);
+    const green = state => ({type:"shieldio_led",fields:{COLOR:"LED_GREEN",STATE:state}});
+    const wait = next => ({type:"shieldio_wait_seconds",inputs:{SECONDS:{shadow:{type:"math_number",fields:{NUM:0.1}}}},next:{block:next}});
+    const on = green("HIGH");
+    on.next = {block:wait({...green("LOW"),next:{block:{...wait(green("LOW")),next:undefined}}})};
+    append({type:"shieldio_setup",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:on}}}}});
+    concurrentFunction = regenerate();
+    assert.match(concurrentFunction,/static float shArg0;/);
+    assert.match(concurrentFunction,/shArg1 = shArg0;/);
+    assert.doesNotMatch(concurrentFunction,/void shieldioFunction_|\bdelay\(/);
+    inner.dispose(false);
+    workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
+  }
+  {
+    const saved = Blockly.serialization.workspaces.save(workspace);
+    const {loop} = roots();
+    const dim = make("shieldio_led_pwm"), breathe = make("shieldio_led_breathe"), melody = make("shieldio_buzzer_melody");
+    dim.setFieldValue("LED_RED","COLOR"); breathe.setFieldValue("LED_GREEN","COLOR");
+    melody.setFieldValue("SUCCESS_SHORT","MELODY");
+    loop.getInput("LOOP").connection.connect(dim.previousConnection);
+    dim.nextConnection.connect(breathe.previousConnection); breathe.nextConnection.connect(melody.previousConnection);
+    pwmJingle = regenerate();
+    assert.match(pwmJingle,/shieldioSetBrightness\(LED_RED, 128, 255\);/);
+    assert.match(pwmJingle,/shieldioStartBreathing\(LED_GREEN, 2\);/);
+    assert.match(pwmJingle,/shieldioStartJingle\(true\);/);
+    assert.doesNotMatch(pwmJingle,/\bdelay\(/);
+    workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
+  }
   let servoSlowFixture;
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
@@ -188,12 +230,12 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const slow=make('shieldio_servo_slow');
     loop.getInput('LOOP').connection.connect(slow.previousConnection);
     const code=regenerate(); servoSlowFixture=code;
-    assert.match(code,/void shieldioMoveServo\(int target, float seconds\)/);
+    assert.match(code,/void shieldioMoveServo\(float requested, float seconds\)/);
     assert.match(code,/shieldioMoveServo\(90, 1\)/);
     assert.match(code,/#include <Servo.h>/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
-  const fixtures={servoSlow:servoSlowFixture,concurrent:concurrentFixture};
+  const fixtures={servoSlow:servoSlowFixture,concurrent:concurrentFixture,concurrentFunction,pwmJingle};
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
     const {loop}=roots();
@@ -207,7 +249,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const code=regenerate();fixtures.barrier=code;
     assert.match(code,/#include <Servo.h>/);
     assert.match(code,/shieldioServo\.write\(0\);\s+shieldioServo\.attach\(SERVO_PIN\);/);
-    assert.match(code,/void loop\(\) \{\s+shieldioServo\.write\(90\);[\s\S]*shieldioServo\.read\(\)[\s\S]*shieldioServo\.write\(0\);/);
+    assert.match(code,/void loop\(\) \{\s+shieldioUpdateServo\(\);[\s\S]*shieldioStartServoMotion\(90, 0\.6f, false\);[\s\S]*shieldioServo\.read\(\)[\s\S]*shieldioStartServoMotion\(0, 0\.6f, false\);/);
     const readerOnly=roots().loop;
     const out=make('shieldio_oled_print'),reporter=make('shieldio_barrier_angle');
     readerOnly.getInput('LOOP').connection.connect(out.previousConnection);
@@ -237,7 +279,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const code=fixtures.functionWithParameter=regenerate();
     assert.match(code,/#include <Servo.h>/);
     assert.match(code,/void shieldioFunction_1_Nastav_uhel\(float v_0\);/);
-    assert.match(code,/shieldioServo.write\(.*v_0/);
+    assert.match(code,/shieldioWriteServo\(v_0/);
     assert.doesNotMatch(code,/^float v_0 =/m,'A function parameter is local');
     assert.match(code,/^\/\/ Vygenerováno v kompilátoru Shieldio\n\/\/ Editor: https:\/\/shieldio\.cz\//);
     assert.match(code,/if \(true\) \{\s*shieldioFunction_1_Nastav_uhel\(42.5\);/);
@@ -253,7 +295,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   if(search.includes('preset=morzeovka')) {
     fixtures.morseSOS=regenerate();
     assert.match(fixtures.morseSOS, /#define LED_GREEN 6/);
-    assert.match(fixtures.morseSOS, /shieldioPrintWrapped\(0, 0, "SOS"\)/);
+    assert.match(fixtures.morseSOS, /shieldioPrintWrapped\(0, 0, PSTR\("SOS"\), nullptr, true\)/);
     assert.equal((fixtures.morseSOS.match(/shieldioTone\(BUZZER, 660,/g) || []).length,3);
     assert.equal((fixtures.morseSOS.match(/delay\(240\);/g) || []).length,2);
     assert.match(fixtures.morseSOS, /delay\(360\);/);
@@ -273,6 +315,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const display=make('shieldio_oled_print');
     setup.nextConnection.connect(define.previousConnection);
     define.nextConnection.connect(fill.previousConnection);
+    fill.nextConnection.connect(loop.previousConnection);
     loop.getInput('LOOP').connection.connect(set.previousConnection);
     set.nextConnection.connect(display.previousConnection);
     display.getInput('TEXT').connection.connect(read.outputConnection);
@@ -293,7 +336,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     get('loadBlocksInput').files=[{text:async()=>JSON.stringify(state)}];
     await get('loadBlocksInput').emit('change');
     assert.match(regenerate(),/shieldioArraySet\(array_v_\d+, 2, 4\.5\)/);
-    workspace.getBlocksByType('shieldio_array_define',false)[0].unplug();
+    workspace.getBlocksByType('shieldio_array_define',false)[0].unplug(true);
     workspace.fireChangeListener({isUiEvent:false});
     assert.match(api.SHIELDIO_EDITOR.getError().message,/Přidej do programu blok/);
     workspace.clear();Blockly.serialization.workspaces.load(saved,workspace);regenerate();
@@ -386,8 +429,8 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   if(search.includes('preset=zavora')) {
     fixtures.barrierStarter=api.SHIELDIO_EDITOR.getCode();
     assert.match(fixtures.barrierStarter,/shieldioDistanceCm = shieldioReadDistance/);
-    assert.match(fixtures.barrierStarter,/duration == 0 \? NAN/);
-    assert.match(fixtures.barrierStarter,/!isnan\(shieldioDistanceCm\)/);
+    assert.match(fixtures.barrierStarter,/duration && duration <= 30000UL/);
+    assert.match(fixtures.barrierStarter,/isfinite\(shieldioDistanceCm\)/);
     assert.match(fixtures.barrierStarter,/else \{/);
     assert.equal((fixtures.barrierStarter.match(/pulseIn\(/g)||[]).length,1);
   }
@@ -440,7 +483,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const arithmetic=make('math_arithmetic');arithmetic.getInputTargetBlock('A').setFieldValue(1000,'NUM');arithmetic.getInputTargetBlock('B').setFieldValue(2,'NUM');wait.getInput('MS').connection.connect(arithmetic.outputConnection);
   assert.match(regenerate(),/delay\(1000 \+ 2\)/,'A formula can replace the editable placeholder');
   arithmetic.dispose();assert.ok(wait.getInputTargetBlock('MS').isShadow(),'Removing a formula restores direct entry');
-  const saved=Blockly.serialization.workspaces.save(workspace);delete saved.blocks.blocks.find(b=>b.type==='shieldio_loop').inputs.LOOP.block.next.block.inputs;
+  const saved=Blockly.serialization.workspaces.save(workspace);delete saved.blocks.blocks.find(b=>b.type==='shieldio_setup').next.block.inputs.LOOP.block.next.block.inputs;
   get('loadBlocksInput').files=[{text:async()=>JSON.stringify(saved)}];await get('loadBlocksInput').emit('change');assert.match(regenerate(),/delay\(500\)/,'Old blank value inputs receive editable defaults');
   const universalImport={format:'shieldio-blocks-v1',workspace:saved,profile:'universal',module:'red',advanced:true};
   api.SHIELDIO_EDITOR.setExperienceMode('simple');
@@ -465,7 +508,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.equal(api.SHIELDIO_EDITOR.getCode(),originalCode,'Unknown block retains previous code');
   ({setup,loop}=roots());
   const mode=make('arduino_pin_mode','universal'),serial=make('arduino_serial_begin','universal'),write=make('arduino_digital_write','universal'),delay=make('shieldio_wait'),print=make('arduino_serial_print','universal');
-  setup.nextConnection.connect(mode.previousConnection);mode.nextConnection.connect(serial.previousConnection);
+  setup.nextConnection.connect(mode.previousConnection);mode.nextConnection.connect(serial.previousConnection);serial.nextConnection.connect(loop.previousConnection);
   loop.getInput('LOOP').connection.connect(write.previousConnection);write.nextConnection.connect(delay.previousConnection);delay.nextConnection.connect(print.previousConnection);
   fixtures.universal=regenerate();assert.match(fixtures.universal,/pinMode\(13, OUTPUT\)/);assert.match(fixtures.universal,/Serial.begin\(9600\)/);assert.ok(!/#define (?:LED_|TRIG|ECHO)|ShieldioDisplay|Servo\.h/.test(fixtures.universal));
   const variable=workspace.getVariableMap().createVariable('napeti');
@@ -504,7 +547,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   loop.getInput('LOOP').connection.connect(positioned.previousConnection);
   fixtures.positionedText=regenerate();
   assert.ok(fixtures.positionedText.includes('ShieldioDisplay shieldioDisplay;'));
-  assert.ok(fixtures.positionedText.includes('shieldioPrintValueAt(constrain((int)(4), 0, 15), constrain((int)(2), 0, 7), "Ahoj", shieldioRegion);'));
+  assert.ok(fixtures.positionedText.includes('shieldioPrintValueAt(constrain((int)(4), 0, 15), constrain((int)(2), 0, 7), PSTR("Ahoj"), shieldioRegion, true);'));
   assert.ok(fixtures.positionedText.includes('shieldioDisplay.render();'));
   assert.ok(!fixtures.positionedText.includes('shieldioDisplay.clear()'));
   assert.ok(!fixtures.positionedText.includes('ShieldioCanvas'));
@@ -525,8 +568,8 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   firstText.nextConnection.connect(secondText.previousConnection);
   secondText.nextConnection.connect(numberText.previousConnection);
   const multi=regenerate();fixtures.multiText=multi;
-  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), "Vzdalenost:", shieldioRegion);'));
-  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), "Zavora:", shieldioRegion);'));
+  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(0), 0, 15), constrain((int)(0), 0, 7), PSTR("Vzdalenost:"), shieldioRegion, true);'));
+  assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(0), 0, 15), constrain((int)(1), 0, 7), PSTR("Zavora:"), shieldioRegion, true);'));
   assert.ok(multi.includes('shieldioPrintValueAt(constrain((int)(8), 0, 15), constrain((int)(1), 0, 7), shieldioValue, shieldioRegion);'));
   assert.ok(!multi.includes('shieldioDisplay.clear()'),'Positioned blocks preserve all other text');
 
@@ -537,6 +580,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   greeting.nextConnection.connect(pixel.previousConnection);
   pixel.nextConnection.connect(mixedFace.previousConnection);
   mixedFace.nextConnection.connect(mixedServo.previousConnection);
+  mixedServo.nextConnection.connect(loop.previousConnection);
   loop.getInput('LOOP').connection.connect(mixedPrint.previousConnection);
   const measured=make('shieldio_distance');
   mixedPrint.getInput('TEXT').connection.connect(measured.outputConnection);
@@ -583,6 +627,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   ({setup,loop}=roots());
   const timerReset=make('shieldio_timer_reset'), timer=make('shieldio_timer'), timerDisplay=make('shieldio_oled_print');
   setup.nextConnection.connect(timerReset.previousConnection);
+  timerReset.nextConnection.connect(loop.previousConnection);
   loop.getInput('LOOP').connection.connect(timerDisplay.previousConnection);
   timerDisplay.getInput('TEXT').connection.connect(timer.outputConnection);
   assert.match(regenerate(),/unsigned long shieldioTimerStart = 0;/);
@@ -602,12 +647,12 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   fixtures.formattedTime=regenerate();
   const join=make('shieldio_text_join');
   timerDisplay.getInput('TEXT').connection.connect(join.outputConnection);
-  assert.match(regenerate(),/String\("Ahoj "\) \+ String\("Shieldio"\)/);
+  assert.match(regenerate(),/shieldioJoined.concat\(F\("Ahoj "\)\); shieldioJoined.concat\(F\("Shieldio"\)\);/);
   join.resizeJoin_(1);
   assert.equal(join.itemCount_,3);
   assert.equal(join.getInputTargetBlock('ITEM2').type,'text');
   join.getInputTargetBlock('ITEM2').setFieldValue('!', 'TEXT');
-  assert.match(regenerate(),/String\("Ahoj "\) \+ String\("Shieldio"\) \+ String\("!"\)/);
+  assert.match(regenerate(),/shieldioJoined.concat\(F\("Ahoj "\)\); shieldioJoined.concat\(F\("Shieldio"\)\); shieldioJoined.concat\(F\("!"\)\);/);
   const expanded=Blockly.serialization.blocks.save(join);
   assert.equal(expanded.extraState.itemCount,3);
   const copy=Blockly.serialization.blocks.append(expanded,workspace);
@@ -616,7 +661,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   join.resizeJoin_(-1);
   assert.equal(join.itemCount_,2);
   assert.equal(join.getInput('ITEM2'),null);
-  assert.match(regenerate(),/String\("Ahoj "\) \+ String\("Shieldio"\)/);
+  assert.match(regenerate(),/shieldioJoined.concat\(F\("Ahoj "\)\); shieldioJoined.concat\(F\("Shieldio"\)\);/);
   assert.match(regenerate(),/\.c_str\(\)/);
   const serialRead=make('arduino_serial_read'), printSerial=make('arduino_serial_print');
   timerDisplay.nextConnection.connect(printSerial.previousConnection);
