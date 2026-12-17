@@ -120,6 +120,19 @@ document.addEventListener("DOMContentLoaded", () => {
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
+  const zoomReset = document.getElementById("editorZoomReset");
+  function paintZoom() {
+    const zoom = Math.round((workspace.scale ?? 0.95) * 100) + " %";
+    const en = document.documentElement.lang === "en";
+    const instruction = en ? "Reset block zoom" : "Obnovit měřítko bloků";
+    zoomReset.textContent = zoom;
+    zoomReset.title = instruction;
+    zoomReset.setAttribute("aria-label", instruction + " (" + zoom + ")");
+  }
+  zoomReset.addEventListener("click", () => { workspace.setScale(0.95); paintZoom(); });
+  workspace.addChangeListener(event => { if (event.type === Blockly.Events.VIEWPORT_CHANGE) paintZoom(); });
+  document.addEventListener("shieldio-lang-change", paintZoom);
+  paintZoom();
   document.addEventListener("pointerdown", () => { container.dataset.focusInput = "pointer"; }, true);
   document.addEventListener("keydown", event => {
     if (event.key === "Tab" || (/^Arrow/.test(event.key) && !event.target.closest?.("input,textarea,[contenteditable]"))) {
@@ -1272,6 +1285,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const message = labels[next] || "";
     if(saveStatusEl.textContent!==message)saveStatusEl.textContent=message;
     saveStatusEl.classList.toggle("error", next === "error");
+    const short = document.getElementById("editorSaveShort");
+    short.hidden = !message;
+    short.textContent = {pending:"…", saved:"✓", error:"!"}[next] || "";
+    short.title = message;
   }
   function warnIfUnsaved(event) {
     if (dirty && !flushAutosave()) { event.preventDefault(); event.returnValue = ""; }

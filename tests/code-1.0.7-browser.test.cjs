@@ -178,6 +178,10 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  await handle.press('End');
  assert.equal(await page.locator('#toggleCodeBtn').getAttribute('aria-expanded'),'false');
  assert.equal(await page.locator('#toggleCodeBtn').getAttribute('title'),'Zobrazit kód');
+ await page.evaluate(()=>Blockly.getMainWorkspace().setScale(1.3));
+ await page.waitForFunction(()=>document.querySelector('#editorZoomReset').textContent==='130 %');
+ await page.locator('#editorZoomReset').click();
+ assert.equal(await page.locator('#editorZoomReset').textContent(),'95 %');
  await page.evaluate(()=>document.querySelector('#openBuildDiagnostics').click());
  await page.locator('#buildOverviewTab').focus();
  await page.keyboard.press('ArrowRight');

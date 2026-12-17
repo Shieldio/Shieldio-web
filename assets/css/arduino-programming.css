@@ -1344,3 +1344,20 @@
 @media (prefers-reduced-motion:reduce) {
   .programming-page .programming-source-wrap::after {animation:none!important;transition:none;}
 }
+.programming-page #programmingStudio[data-mode="code"] #editorZoomReset {display:none;}
+.programming-page #programmingStudio #editorZoomReset {white-space:nowrap;flex:none;}
+.programming-page #programmingStudio #toggleCodeBtn[aria-expanded="true"]::before {
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M15 4v16m-5-11-3 3 3 3'/%3E%3C/svg%3E");
+}
+.programming-page #programmingStudio .programming-run [data-operation]::before {opacity:0;}
+.programming-page #programmingStudio .programming-run [data-operation] .programming-operation-label {font-size:11px;}
+.programming-page[data-editor-theme-motion="light"] .theme-toggle .icon-sun {animation:shieldio-theme-squash 180ms ease-out;}
+.programming-page[data-editor-theme-motion="dark"] .theme-toggle .icon-moon {animation:shieldio-theme-squash 180ms ease-out;}
+@keyframes shieldio-theme-squash {50% {scale:1.13 .94;}}
+@media (prefers-reduced-motion:reduce) {
+  .programming-page[data-editor-theme-motion] .theme-toggle svg {animation:none!important;}
+}
+.programming-page #programmingStudio #editorSaveShort {display:none;}
+@media (max-width:700px) {
+  .programming-page #programmingStudio #editorSaveShort:not([hidden]) {display:inline;}
+}

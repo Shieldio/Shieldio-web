@@ -557,6 +557,15 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   assert.equal(await page.locator('.creative-card').count(),1);
   await page.getByRole('button',{name:'Duplikovat',exact:true}).click();
   assert.equal(await page.locator('.creative-card').count(),2);
+  const copy = page.locator('.creative-card').filter({hasText:'Přechod B1 – kopie'});
+  await copy.getByText('Správa výtvoru',{exact:true}).click();
+  await copy.getByRole('button',{name:'Smazat výtvor',exact:true}).click();
+  const hold = page.getByRole('button',{name:'Potvrdit podržením',exact:true});
+  await hold.click();
+  assert.equal(await page.locator('.creative-card').count(),2,'Early release keeps the creation');
+  await hold.press('Enter');
+  await copy.waitFor({state:'detached'});
+  assert.equal(await page.locator('.creative-card').count(),1,'Only the chosen copy is removed');
   await page.getByRole('button',{name:'Vlastní',exact:true}).click();
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button',{name:'Stáhnout bloky',exact:true}).click();

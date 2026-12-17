@@ -4,7 +4,9 @@
 
 - Obnova nahrávání po zahlcení sériového příjmu. Reset před dalším pokusem, ověření podpisu AVR i čtení Flash a souhrn přijatých a zahozených bajtů v diagnostice (109-020).
 - Přehledná odezva kompilace a nahrávání, kompaktní stavová lišta s detailem, sbalení panelu kódu tažením a nativní blokové ukázky (109-006, 109-007, 109-013, 109-021).
+- Podržení při mazání uložených výtvorů a historie s klávesnicovým potvrzením. Krátká odezva režimu, motivu, karet diagnostiky a načítání C++ ukázek respektuje omezení pohybu (109-001 až 109-005).
 - Jednotný výběr LED, zaokrouhlování na zvolený řád, řízení jednotlivých větví a cyklů a kopírování sestav od startu (109-008 až 109-010, 109-019).
+- Dialog vlastních bloků vykresluje skutečný blok a při vytvoření umožňuje přidat číselné vstupy. Nabídka proměnných při ovládání myší potlačuje rámeček pracovní plochy (109-011, 109-018).
 - Generátor odvozuje typy z dosahovaných přiřazení literálů. Diagnostika samostatné kompilace ukazuje rozdíl vůči překladu bez optimalizace (109-014).
 - Beta je určena pro CodeStage. Stav běžného nahrávání po zahlcení vyžaduje ověření na fyzickém RED.
 
