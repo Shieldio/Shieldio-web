@@ -135,3 +135,8 @@
 .home-page .home-survey{margin-top:28px;}
 .home-page .home-survey .btn{margin-top:12px;}
 .home-page .home-learn{margin-top:28px;}
+
+.home-page .home-first-try {margin-top:24px;padding-top:20px;border-top:1px solid var(--line);scroll-margin-top:90px;}
+.home-page .home-projects .home-project-photo .project-visual {aspect-ratio:4/3;}
+.home-page .home-projects .home-project-photo img {width:100%;height:100%;object-fit:contain;}
+.home-page .home-projects .benefit > a {align-self:flex-start;margin-top:auto;}

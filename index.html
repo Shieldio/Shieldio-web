@@ -8,7 +8,7 @@
 <link rel="api-catalog" href="/.well-known/api-catalog" type="application/linkset+json">
 <link rel="stylesheet" href="assets/css/style.css?v=20261125-flow">
 <link rel="preload" href="assets/type/inter-latin-ext-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/home.css?v=home-1.0.3">
+<link rel="stylesheet" href="assets/css/home.css?v=koncept-b-1">
 
 <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -97,8 +97,8 @@
     <div class="fade-up hero-copy">
       <p class="hero-product-name text-tier-red" data-i18n="home.hero.v101.eyebrow">Shieldio RED</p>
       <h1 class="hero-h1-long" data-i18n="home.hero.v101.title">Naprogramuj. Vyzkoušej. Tvoř.</h1>
-      <p class="lead" data-i18n="home.hero.v101.lead">Propoj blokové programování se skutečnou elektronikou. Vytvoř automatickou závoru, parkovacího asistenta nebo vlastní projekt.</p>
-      <p class="hero-board-description" data-i18n="home.hero.v101.description">Výuková deska s modulem kompatibilním s Arduino Nano, ultrazvukem, servem a OLED displejem. Pro školy, kroužky i domácí projekty.</p>
+      <p class="lead" data-i18n="home.conceptB.lead">Od prvního bliknutí k vlastnímu zařízení.</p>
+      <p class="hero-board-description" data-i18n="home.conceptB.description">Programuj skutečnou elektroniku v blocích nebo v Arduino C++. S RED si ve škole, v kroužku i doma vyzkoušíš práci se senzory, servem a displejem.</p>
       <div class="hero-ctas">
         <a class="btn btn-primary" href="/start/" data-i18n="web.start">Jak začít</a>
         <a class="btn btn-ghost" href="/instructions/blokovy-editor.html" data-i18n="home.hero.v101.editor">Otevřít editor</a>
@@ -143,10 +143,18 @@
       <p data-i18n="web.start.assembly">Máš nesestavenou desku? Nejdřív ověř její revizi v <a href="/instructions/index.html#archiv-v3">technických podkladech</a>.</p>
       <p><a class="learn-theory-link" href="/start/" data-i18n="home.simple.start.guide">Postup programování a připojení</a></p>
     </div>
+    <div id="prvni-pokus" class="home-first-try">
+      <h3 data-i18n="web.first">První pokus</h3>
+      <p data-i18n="home.conceptB.firstTry">Otevři připravené blikání zelené LED. Zvol „Spustit na desce“ a vyber USB port. Pak změň obě čekání z půl sekundy na 1 s, nahraj program znovu a porovnej rytmus.</p>
+      <div class="home-text-links">
+        <a class="btn btn-primary" href="/instructions/blokovy-editor.html?preset=blikani&amp;module=led" data-i18n="web.first.open">Otevřít blikání LED</a>
+        <a class="learn-theory-link" href="/instructions/programovani/" data-i18n="web.first.help">Podrobný postup připojení a nahrání</a>
+      </div>
+    </div>
   </div>
 </section>
 
-<section id="prvni-pokus" class="home-section home-divider"><div class="wrap"><h2  data-i18n="web.first">První pokus</h2><p  data-i18n="web.first.body">Rozblikej zelenou LED na pinu D6. V editoru otevři připravené blikání, použij „Spustit na desce“ a vyber USB port. Po hlášení „Nahráno“ má LED půl sekundy svítit a půl sekundy nesvítit.</p><p  data-i18n="web.first.change">Změň obě čekání na 1 s, nahraj program znovu a porovnej rytmus. Pokud LED nebliká, zkontroluj datový kabel a vybraný port podle návodu.</p><div class="home-text-links"><a class="btn btn-primary" href="/instructions/blokovy-editor.html?preset=blikani&amp;module=led" data-i18n="web.first.open">Otevřít blikání LED</a><a class="learn-theory-link" href="/instructions/programovani/" data-i18n="web.first.help">Podrobný postup připojení a nahrání</a></div></div></section>
+
 
 <section id="projekty" class="home-section">
   <div class="wrap">
@@ -163,15 +171,17 @@
         <p data-i18n="home.simple.projects.theremin.p">Vzdálenost ruky od senzoru mění výšku tónu bzučáku.</p>
         <a class="learn-theory-link" href="/instructions/baseline/red/theremin/" aria-label="Návod: Bezdotykový nástroj" data-i18n-aria-label="home.simple.projects.theremin.link_label" data-i18n="home.simple.projects.guide">Návod k projektu</a>
       </article>
-      <article class="benefit">
+      <article class="benefit"><figure class="home-project-photo"><div class="project-visual"><img src="/assets/images/red-v4/red-v4-parking-reading.webp" srcset="/assets/images/red-v4/red-v4-parking-reading-720.webp 720w, /assets/images/red-v4/red-v4-parking-reading.webp 1448w" sizes="(max-width: 640px) 90vw, (max-width: 1050px) 44vw, 275px" width="1448" height="1086" alt="Displej Shieldio RED při měření vzdálenosti" data-i18n-alt="home.conceptB.parking.alt" loading="lazy" decoding="async"></div></figure>
         <h3 data-i18n="home.simple.projects.parking.h3">Parkovací asistent</h3>
         <p data-i18n="home.simple.projects.parking.p">Displej ukazuje vzdálenost od překážky. Podle vzdálenosti se rozsvítí zelená nebo červená LED.</p>
         <a class="learn-theory-link" href="/instructions/baseline/red/parkovaci-asistent/" aria-label="Návod: Parkovací asistent" data-i18n-aria-label="home.simple.projects.parking.link_label" data-i18n="home.simple.projects.guide">Návod k projektu</a>
       </article>
-<article class="benefit"><h3  data-i18n="web.reaction">Reakční hra</h3><p  data-i18n="web.reaction.status">Koncept k vlastní tvorbě. Hotový program a ověřený návod zatím nejsou připravené.</p><a class="learn-theory-link" href="/projekty/inspirace/reakce/" data-i18n="web.reaction.link">Prohlédnout zadání konceptu</a></article>
+      <article class="benefit"><figure class="home-project-photo"><div class="project-visual"><img src="/assets/images/red-v4/red-v4-button-test.webp" srcset="/assets/images/red-v4/red-v4-button-test-720.webp 720w, /assets/images/red-v4/red-v4-button-test.webp 1448w" sizes="(max-width: 640px) 90vw, (max-width: 1050px) 44vw, 275px" width="1448" height="1086" alt="Ilustrační fotografie stisku tlačítka na desce Shieldio RED" data-i18n-alt="home.conceptB.reaction.alt" loading="lazy" decoding="async"></div></figure><h3 data-i18n="web.reaction">Reakční hra</h3><p  data-i18n="web.reaction.status">Koncept k vlastní tvorbě. Hotový program a ověřený návod zatím nejsou připravené.</p><a class="learn-theory-link" href="/projekty/inspirace/reakce/" data-i18n="web.reaction.link">Prohlédnout zadání konceptu</a></article>
     </div>
     <div class="home-text-links">
       <a class="learn-theory-link" href="/projekty/" data-i18n="home.simple.hero.project">Prohlédnout projekty</a>
+      <a class="learn-theory-link" href="/projekty/kostkova-vyzva/" data-i18n="home.conceptB.dice">Kostková výzva</a>
+      <a class="learn-theory-link" href="/projekty/casomira/" data-i18n="home.conceptB.race">Závodní časomíra</a>
       <a class="learn-theory-link" href="/projekty/#kombinator" data-i18n="creative.home.combiner">Vyzkoušet kombinátor</a>
     </div>
   </div>
@@ -236,6 +246,13 @@
     </div>
   </section>
 </template>
+<section class="home-section home-divider" id="aktuality">
+  <div class="wrap">
+    <h2 data-i18n="footer.news">Aktuality</h2>
+    <p data-i18n="news.v4.body">Materiály pro učitele ukazují, jak s RED V4 připojit desku přes USB, nahrát první program a vyzkoušet tlačítko nebo ultrazvukový snímač. Pro další testování editoru se zaměřujeme na nahrávání, práci s displejem a využití paměti.</p>
+    <a class="learn-theory-link" href="/aktuality/" data-i18n="home.conceptB.news">Přečíst aktuality</a>
+  </div>
+</section>
 <section class="cta-section" id="kontakt" >
   <div class="wrap cta-grid">
     <div>

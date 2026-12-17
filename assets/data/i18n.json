@@ -1,4 +1,12 @@
 {
+  "home.conceptB.lead": {"cs": "Od prvního bliknutí k vlastnímu zařízení.", "en": "From your first blink to your own device."},
+  "home.conceptB.description": {"cs": "Programuj skutečnou elektroniku v blocích nebo v Arduino C++. S RED si ve škole, v kroužku i doma vyzkoušíš práci se senzory, servem a displejem.", "en": "Program real electronics with blocks or Arduino C++. Use RED to explore sensors, a servo and a display at school, in a club or at home."},
+  "home.conceptB.firstTry": {"cs": "Otevři připravené blikání zelené LED. Zvol „Spustit na desce“ a vyber USB port. Pak změň obě čekání z půl sekundy na 1 s, nahraj program znovu a porovnej rytmus.", "en": "Open the green LED blink example. Choose Run on board and select the USB port. Then change both waits from half a second to one second, upload again and compare the rhythm."},
+  "home.conceptB.parking.alt": {"cs": "Displej Shieldio RED při měření vzdálenosti", "en": "Shieldio RED display showing a distance measurement"},
+  "home.conceptB.reaction.alt": {"cs": "Ilustrační fotografie stisku tlačítka na desce Shieldio RED", "en": "Illustrative photo of a button being pressed on Shieldio RED"},
+  "home.conceptB.dice": {"cs": "Kostková výzva", "en": "Dice challenge"},
+  "home.conceptB.race": {"cs": "Závodní časomíra", "en": "Race timer"},
+  "home.conceptB.news": {"cs": "Přečíst aktuality", "en": "Read the news"},
   "news.index.eyebrow": {"cs": "Co se u nás děje", "en": "What we’re working on"},
   "news.index.heading": {"cs": "Aktuality.", "en": "News."},
   "news.index.lead": {"cs": "Novinky z vývoje, testování a všeho, co se kolem Shieldio děje.", "en": "Updates on Shieldio development and testing."},
