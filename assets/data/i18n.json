@@ -7,6 +7,8 @@
   "home.conceptB.dice": {"cs": "Kostková výzva", "en": "Dice challenge"},
   "home.conceptB.race": {"cs": "Závodní časomíra", "en": "Race timer"},
   "home.conceptB.news": {"cs": "Přečíst aktuality", "en": "Read the news"},
+  "news.code108.title": {"cs": "Shieldio Code 1.0.8 je k dispozici", "en": "Shieldio Code 1.0.8 is available"},
+  "news.code108.body": {"cs": "Vydání přidává opakování při selhání načtení kompilátoru a při neshodě ověřeného obsahu Flash. V další betě se zaměřujeme na opakované nahrávání programů, které rychle vypisují data na sériovou linku.", "en": "This release retries failed compiler loads and Flash verification mismatches. The next beta focuses on repeated uploads after running programs that send data rapidly over serial."},
   "news.index.eyebrow": {"cs": "Co se u nás děje", "en": "What we’re working on"},
   "news.index.heading": {"cs": "Aktuality.", "en": "News."},
   "news.index.lead": {"cs": "Novinky z vývoje, testování a všeho, co se kolem Shieldio děje.", "en": "Updates on Shieldio development and testing."},
