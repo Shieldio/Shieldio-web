@@ -7,6 +7,7 @@
 
 <title>Aktuality | Shieldio</title>
 <link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/news.css?v=1.0.7">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -37,7 +38,7 @@
 <!-- seo-generated:end -->
 </head>
 
-<body>
+<body class="shieldio-news-page">
 
 <div class="topbar">
   <div class="topbar-inner">
@@ -52,19 +53,25 @@
   </div>
 </div>
 
-<div class="hero" style="padding-bottom:60px;">
+<div class="hero shieldio-news-hero">
   <div class="wrap">
     <div class="fade-up">
-      <span class="eyebrow">Co se u nás děje</span>
-      <h1>Aktuality.</h1>
-      <p class="lead">Novinky z vývoje, testování a všeho, co se kolem Shieldio děje.</p>
+      <span class="eyebrow" data-i18n="news.index.eyebrow">Co se u nás děje</span>
+      <h1 data-i18n="news.index.heading">Aktuality.</h1>
+      <p class="lead" data-i18n="news.index.lead">Novinky z vývoje, testování a všeho, co se kolem Shieldio děje.</p>
     </div>
   </div>
 </div>
 
-<section>
+<section class="shieldio-news-list">
   <div class="wrap" style="max-width:760px;">
     <div class="board-picker" style="grid-template-columns:1fr;">
+      <article class="instruction-card shieldio-news-update">
+        <time class="mono-tag" datetime="2026-12-17" data-i18n="news.v4.date">17. 12. 2026</time>
+        <h2 data-i18n="news.v4.title">Shieldio RED V4 ve výuce</h2>
+        <p data-i18n="news.v4.body">Materiály pro učitele ukazují, jak s RED V4 připojit desku přes USB, nahrát první program a vyzkoušet tlačítko nebo ultrazvukový snímač. Pro další testování editoru se zaměřujeme na nahrávání, práci s displejem a využití paměti.</p>
+        <a href="/pro-ucitele/" data-i18n="nav.teachers">Pro učitele</a>
+      </article>
       <a class="instruction-card fade-up" href="editor-shieldio.html"><span class="mono-tag">3. 11. 2026</span><h3 style="margin-top:14px;">Editor Shieldio kompiluje a nahrává do RED</h3><p>Bloky i Arduino C++, vlastní kompilátor v prohlížeči a přímé USB. První nahrání ukazuje blikání LED.</p></a>
       <a class="instruction-card fade-up" href="jak-to-funguje.html">
         <span class="mono-tag">26. 8. 2026</span>

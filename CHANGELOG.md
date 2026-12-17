@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## Shieldio Web 1.0.7 – Aktuality
+
+- Úvod Aktualit navazuje přímo na seznam. Přibyl přehled práce s RED V4 ve výuce a plán dalšího ověřování editoru.
+- CI ověřuje adresy aktualit, kanonické cesty a existenci odkazovaných článků.
+
 ## Shieldio Web 1.0.6 — fotografie vedle postupů
 
 - Snímky RED doplňují výklad přímo u připojení USB, testu překážky a vysvětlení tlačítka. Školní fotografie je v úvodu stránky Pro učitele a parkovací snímek pomáhá najít projekt v přehledu.

@@ -1,4 +1,10 @@
 {
+  "news.index.eyebrow": {"cs": "Co se u nás děje", "en": "What we’re working on"},
+  "news.index.heading": {"cs": "Aktuality.", "en": "News."},
+  "news.index.lead": {"cs": "Novinky z vývoje, testování a všeho, co se kolem Shieldio děje.", "en": "Updates on Shieldio development and testing."},
+  "news.v4.date": {"cs": "17. 12. 2026", "en": "17 December 2026"},
+  "news.v4.title": {"cs": "Shieldio RED V4 ve výuce", "en": "Shieldio RED V4 in the classroom"},
+  "news.v4.body": {"cs": "Materiály pro učitele ukazují, jak s RED V4 připojit desku přes USB, nahrát první program a vyzkoušet tlačítko nebo ultrazvukový snímač. Pro další testování editoru se zaměřujeme na nahrávání, práci s displejem a využití paměti.", "en": "The teaching materials show how to connect RED V4 via USB, upload a first program and try the button or ultrasonic sensor. Further editor testing focuses on uploads, the display and memory use."},
   "red_photo.parking_reading_alt": {
     "cs": "Parkovací asistent na desce Shieldio RED s ultrazvukem a vzdáleností na OLED.",
     "en": "Shieldio RED parking assistant with an ultrasonic sensor and a distance reading on the OLED."

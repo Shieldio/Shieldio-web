@@ -141,3 +141,23 @@ test("Social preview JPEGs exist, differ, and are 1200×630",async()=>{
   }
   for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)assert.ok(!cards[i].equals(cards[j]));
 });
+
+test("Aktuality používají kanonické cesty a odkazy vedou na dostupné články", () => {
+  const page = read("aktuality/index.html");
+  const news = paths.filter(path => path.startsWith("/aktuality/"));
+  assert.ok(news.includes("/aktuality/"));
+  for (const path of news) {
+    assert.match(path, /^\/aktuality\/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/);
+    assert.equal(canonical(read(relative(path))), site + path);
+  }
+  const articles = [...page.matchAll(/class="instruction-card[^"]*" href="([^"]+\.html)"/g)];
+  assert.ok(articles.length > 0);
+  for (const [, href] of articles) {
+    const path = new URL(href, site + "/aktuality/").pathname.replace(/\.html$/, "");
+    assert.ok(news.includes(path), href);
+    assert.equal(canonical(read(relative(path))), site + path);
+  }
+  const newest = page.match(/<time\b[^>]*datetime="([^"]+)"/);
+  assert.ok(newest && /^\d{4}-\d{2}-\d{2}$/.test(newest[1]));
+  assert.ok(page.indexOf(newest[0]) < page.indexOf(articles[0][0]));
+});

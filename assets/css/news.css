@@ -1,0 +1,12 @@
+/* Aktuality: compact introduction above the chronological list. */
+.shieldio-news-page .shieldio-news-hero {
+  min-height:0;
+  padding-bottom:0;
+}
+.shieldio-news-page .shieldio-news-list {padding-block:40px 72px;}
+.shieldio-news-page .shieldio-news-list .board-picker {margin-block-start:0;}
+.shieldio-news-page .shieldio-news-update h2 {margin-top:14px;font-size:1.35rem;}
+.shieldio-news-page .shieldio-news-update a {display:inline-block;margin-top:8px;color:var(--accent-deep);}
+@media (max-width:640px) {
+  .shieldio-news-page .shieldio-news-list {padding-block:28px 56px;}
+}
