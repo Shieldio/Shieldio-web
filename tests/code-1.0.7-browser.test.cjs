@@ -129,8 +129,13 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
    const geometry=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return {panel:rect('.programming-status'),bar:rect('#uploadProgress'),memory:rect('#memoryUsage'),overflow:document.documentElement.scrollWidth>innerWidth};});
    assert.equal(geometry.overflow,false,`${width}/${theme}/${phase}`);
    if(!first)first=geometry;
-   assert.deepEqual(geometry.panel,first.panel,`fixed panel ${width}/${theme}/${phase}`);
-   assert.deepEqual(geometry.bar,first.bar,`fixed progress ${width}/${theme}/${phase}`);
+   if (phase === 'error') {
+    assert.equal(geometry.panel.w,first.panel.w);
+    assert.ok(geometry.panel.h>=first.panel.h,'Error details may extend the panel');
+   } else {
+    assert.deepEqual(geometry.panel,first.panel,`fixed panel ${width}/${theme}/${phase}`);
+    assert.deepEqual(geometry.bar,first.bar,`fixed progress ${width}/${theme}/${phase}`);
+   }
    if(phase!=='compiling'){
     assert.ok(geometry.memory.w<=320,JSON.stringify(geometry));
     const fits=await page.locator('#memoryUsage').evaluate(el=>[...el.querySelectorAll('.programming-memory-heading')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().top>=el.closest('.programming-status').getBoundingClientRect().top));
@@ -139,10 +144,50 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
   }
   await page.evaluate(()=>{document.querySelector('#uploadStatus').textContent='Bloky byly úspěšně uloženy do nového projektu s dlouhým názvem, všechny změny jsou uložené.';document.querySelector('#blockAutosaveStatus').textContent='Bloky byly uloženy do tohoto prohlížeče.';document.querySelector('#compilerErrors').hidden=true;});
   const message=await page.locator('#uploadStatus').evaluate(el=>({hidden:getComputedStyle(el).overflow,whiteSpace:getComputedStyle(el).whiteSpace,scroll:el.scrollWidth,client:el.clientWidth}));
-  assert.equal(message.hidden,'visible');assert.equal(message.whiteSpace,'normal');assert.ok(message.scroll<=message.client+1);
+  assert.equal(message.hidden,'hidden');assert.equal(message.whiteSpace,'nowrap');
+  const footer=await page.locator('.shieldio-editor-identity').boundingBox();
+  assert.ok(footer.height>=24 && footer.height<=28);
+  await page.locator('#editorStatusDetail').click();
+  const detail=page.locator('#editorStatusMessages');
+  assert.match(await detail.textContent(),/všechny změny jsou uložené/);
+  assert.match(await detail.textContent(),/Bloky byly uloženy do tohoto prohlížeče/);
+  await page.keyboard.press('Escape');
   await page.screenshot({path:`/tmp/shieldio-1.0.7-renders/${width}-${theme}.png`});
  }
  console.log('07-004/005/006 eight viewport/theme renders, fixed phases, compact meters, full messages');
+ await page.reload();
+ await page.waitForFunction(()=>window.SHIELDIO_PROGRAMMING_READY && window.SHIELDIO_BLOCKS_READY);
+ const originalRoots = await page.evaluate(()=>{
+  const ws=Blockly.getMainWorkspace(),roots=ws.getTopBlocks(false).filter(b=>b.type==='shieldio_setup');
+  Blockly.getFocusManager().focusNode(roots[0]);
+  return roots.map(b=>b.id);
+ });
+ await page.keyboard.press('Control+c');
+ await page.keyboard.press('Control+v');
+ await page.waitForFunction(ids=>{
+  const roots=Blockly.getMainWorkspace().getTopBlocks(false).filter(b=>b.type==='shieldio_setup');
+  return roots.length===ids.length+1 && roots.some(b=>!ids.includes(b.id)&&b.getNextBlock());
+ },originalRoots);
+ await page.locator('#toggleToolsBtn').click();
+ await page.locator('#toggleCodeBtn').click();
+ assert.equal(await page.locator('#toggleCodeBtn').getAttribute('title'),'Skrýt kód');
+ const handle=page.locator('#blocklySplitter');
+ await handle.focus();
+ await handle.press('End');
+ assert.equal(await page.locator('#toggleCodeBtn').getAttribute('aria-expanded'),'false');
+ assert.equal(await page.locator('#toggleCodeBtn').getAttribute('title'),'Zobrazit kód');
+ await page.evaluate(()=>document.querySelector('#openBuildDiagnostics').click());
+ await page.locator('#buildOverviewTab').focus();
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await page.locator('#buildHistoryTab').getAttribute('aria-selected'),'true');
+ assert.ok(await page.locator('#buildEmptyHistory').isVisible());
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>document.querySelector('#clearProjectBtn').click());
+ await page.locator('#editorConfirmAccept').click();
+ assert.ok(await page.locator('#editorConfirmDialog').isVisible(),'A quick pointer click must not clear a project');
+ await page.locator('#editorConfirmAccept').press('Enter');
+ await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.hasContent());
+ console.log('1.0.9 protected start-stack copy, code panel keyboard collapse, diagnostics tabs and hold confirmation passed.');
  assert.deepEqual(errors,[]);
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

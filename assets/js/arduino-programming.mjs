@@ -3,7 +3,7 @@ import { SerialPlotter, drawSerialPlot, PLOT_COLORS } from "./arduino-serial-plo
 import { importLibrary, validateLibraries } from "./arduino-libraries.mjs";
 import { codeKeyEdit, formatIndentation, toggleLineComment, listFunctions } from "./arduino-source-editor.mjs?v=20261115-functions";
 import { parseCompilerDiagnostics, describeDiagnostic, applyDiagnosticFix } from "./arduino-diagnostics.mjs?v=20261104-status1";
-import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=1.0.8";
+import { flashArduino, NANO_FLASH_BYTES, UNO_FLASH_BYTES, parseHex, boundedSerial } from "./arduino-flasher.mjs?v=1.0.9-beta.1";
 
 const messages = {
   serialSimpleConnect: ["Připojit monitor", "Connect monitor"],
@@ -50,6 +50,8 @@ const messages = {
   sourceCopied: ["C++ zkopírováno", "C++ copied"],
   changed: ["Program změněn", "Program changed"],
   reset: ["Připojování…", "Connecting…"],
+  retry: ["Obnovuji spojení…", "Reconnecting…"],
+  compilerRetry: ["Opakuji načtení…", "Retrying compiler load…"],
   bootloaderFallback: ["Zkouším starší bootloader…", "Trying the old bootloader…"],
   BOOTLOADER_AUTO_SYNC: ["Deska neodpovídá ani s jedním bootloaderem. Zkontroluj datový USB kabel a zavři jiné sériové monitory. Pak zkus nahrávání znovu.", "The board did not respond with either bootloader. Check the USB data cable, close other serial monitors and retry."],
   write: ["Nahrávání…", "Uploading…"], verify: ["Ověřování…", "Verifying…"],
@@ -138,11 +140,22 @@ void import("./shieldio-analytics.mjs?v=20261212-seo").then(module => {
 
 const source = () => mode() === "code" ? sourceInput.value : window.SHIELDIO_EDITOR?.getCode() || "";
 
+let plotPending = "";
+let monitorDisplayDropped = 0;
+let operationButton = null;
 const serialMonitor = new SerialMonitor({
   onText(text) {
+    monitorDisplayDropped += Math.max(0, serialText.length + text.length - 65536);
     serialText = (serialText + text).slice(-65536);
     if (serialTimer === null) serialTimer = setTimeout(renderSerial, 80);
-    if (!plotPaused && serialPlotter.append(text)) schedulePlot();
+    if (!plotPaused) {
+      plotPending += text;
+      if (plotPending.length > 16384) {
+        const boundary = plotPending.indexOf("\n", plotPending.length - 16384);
+        plotPending = boundary < 0 ? "" : plotPending.slice(boundary + 1);
+        serialPlotter.partial = "";
+      }
+    }
   },
   onError() { serialStatusKey = "serialError"; paintSerial(); },
   onClose() {
@@ -153,6 +166,9 @@ const serialMonitor = new SerialMonitor({
 function renderSerial() {
   if (serialTimer !== null) clearTimeout(serialTimer);
   serialTimer = null;
+  const pending = plotPending;
+  plotPending = "";
+  if (!plotPaused && pending && serialPlotter.append(pending)) schedulePlot();
   const output = $("serialOutput");
   output.textContent = serialText;
   if ($("serialAutoscroll").checked) output.scrollTop = output.scrollHeight;
@@ -245,6 +261,7 @@ function paintSerial() {
     $("connectBoardBtn").disabled = !supported || serialChanging;
   }
   $("reconnectBoardBtn").disabled = !supported || busy || serialChanging;
+  $("recoverUploadBtn").disabled = !supported || busy || serialChanging || serialSending;
 }
 function inferSerialBaud() {
   const match = source().match(/\bSerial\.begin\s*\(\s*(\d+)\s*(?:UL|U|L)?\s*\)/i);
@@ -484,6 +501,7 @@ function setTools(open) {
   boardTargetChanged(false);
   paintSerial();
   $("programmingStudio").dataset.tools = open ? "open" : "closed";
+  $("programmingStudio").dataset.motionReady = "";
   paintToolsButton();
   window.SHIELDIO_EDITOR?.resize();
 }
@@ -567,7 +585,20 @@ function paint() {
   $("uploadPercent").textContent=statusPercent===null?"":Math.round(statusPercent)+" %";
   $("uploadPercent").hidden=statusPercent===null;
   $("uploadProgress").hidden=!busy;
-  const running=busy && ["loadingCompiler","compiling","reset","bootloaderFallback","exampleLoading"].includes(statusKey);
+  for (const id of ["compileBtn", "uploadBtn"]) {
+    const button = $(id);
+    const active = operationButton === id && busy;
+    button.toggleAttribute("data-operation", active);
+    button.toggleAttribute("data-indeterminate", active && statusPercent === null);
+    button.style.setProperty("--operation-complete", (statusPercent || 0) + "%");
+    const indicator = button.querySelector(".programming-operation-label");
+    if (indicator && active) {
+      const short = ["loadingCompiler", "compiling", "reset", "write", "verify", "bootloaderFallback", "retry", "compilerRetry"].includes(statusKey);
+      indicator.textContent = short ? t(statusKey) : statusError ? t("failure") : t("loadingCompiler");
+      indicator.title = $("uploadStatus").textContent;
+    }
+  }
+  const running=busy && ["loadingCompiler","compiling","reset","bootloaderFallback","exampleLoading","retry","compilerRetry"].includes(statusKey);
   if(running) $("uploadProgress").removeAttribute("value");
   else if(statusPercent!==null) $("uploadProgress").value=statusPercent;
   else $("uploadProgress").value=["compiled","done"].includes(statusKey)?100:0;
@@ -655,6 +686,7 @@ function switchMode(next) {
   $("blocksTab").tabIndex = isCode ? -1 : 0;
   blocksPanel.hidden = isCode;
   codePanel.hidden = !isCode;
+  $("programmingStudio").dataset.mode = next;
   if (!isCode) window.SHIELDIO_EDITOR?.resize();
   invalidate();updateSourcePosition();paintProject();
   if (window.SHIELDIO_CREATIVE_ENTRY?.id) window.dispatchEvent(new Event("shieldio:work-change"));
@@ -934,7 +966,7 @@ async function compileInWorker(text, signal) {
       return { ...result, compileMs: performance.now() - started, retryMs: attemptStarted - started, attempts: attempt + 1 };
     } catch (error) {
       if (!error.retryable || attempt === delays.length || signal.aborted) throw error;
-      status("loadingCompiler");
+      status("compilerRetry");
       await new Promise((resolve, reject) => {
         const cancel = () => { clearTimeout(timer); reject(new Error("CANCELLED")); };
         const timer = setTimeout(() => { signal.removeEventListener("abort", cancel); resolve(); }, delays[attempt]);
@@ -996,14 +1028,15 @@ function showError(error, stage) {
   $("compilerDetails").hidden = !details;
   $("compilerDetails").open = stage === "compile" && Boolean(details) && !diagnostics.length;
 }
-async function run(upload) {
+async function run(upload, { recover = false } = {}) {
   if (busy || (upload && (serialChanging || serialSending || !supported))) return;
   let resumeSerial = false, uploaded = false;
   let attempt, freshBuild = false, stage = "connect";
   const started = performance.now();
   const metrics = {
-    type: upload ? "upload" : "compile", board: selectedBoard(),
+    type: recover ? "recovery" : upload ? "upload" : "compile", board: selectedBoard(),
     start: cached ? "repeat-build" : "fresh-worker", ok: false, phases: {},
+    serial: [],
   };
   let flashPhase, flashStarted;
   function markFlashPhase(next) {
@@ -1023,6 +1056,7 @@ async function run(upload) {
     }
   } catch {}
   uploadRequested = upload;
+  operationButton = upload ? "uploadBtn" : "compileBtn";
   clearCompilerErrors();lastCompile=null;
   status("ready");
   setBusy(true);
@@ -1043,6 +1077,16 @@ async function run(upload) {
       onBuild: () => { freshBuild = true; }, metrics,
     });
     metrics.memory = {sram:result.ramBytes, flash:result.flashBytes, flashLimit:flashLimit(), oledHeap:memorySnapshot?.oled ?? null};
+    metrics.variables = mode() === "blocks" ? window.SHIELDIO_EDITOR?.getVariableStorage?.() || [] : [];
+    if (!upload && metrics.variables.length) {
+      try {
+        const baseline = await compileInWorker(source().replace("#define SHIELDIO_OPTIMIZE_VARIABLES 1", "#define SHIELDIO_OPTIMIZE_VARIABLES 0"), controller.signal);
+        metrics.memoryDelta = { sram:result.ramBytes - baseline.ramBytes, flash:result.flashBytes - baseline.flashBytes };
+      } catch {
+        if (controller.signal.aborted) throw new Error("CANCELLED");
+      }
+      status("compiled");
+    }
     if (freshBuild) attempt?.compileSucceeded();
     if (!upload) {
       compileConfirmation = { ms: result.compileMs, stale: false };
@@ -1054,6 +1098,7 @@ async function run(upload) {
       markFlashPhase("usb");
       resumeSerial = serialMonitor.active || (!toolsOpen && $("serialMonitorPanel").open);
       if (resumeSerial) {
+        metrics.monitorDisplayDropped = monitorDisplayDropped;
         await boundedSerial(() => serialMonitor.stop(), { signal: controller.signal, timeout: 3500 });
         serialStatusKey = "serialPaused"; paintSerial();
       }
@@ -1061,11 +1106,12 @@ async function run(upload) {
       stage = "upload";
       attempt?.startPhase();
       const board = selectedBoard();
-      const autoBootloader = !toolsOpen && board === "nano";
+      const autoBootloader = (recover || !toolsOpen) && board === "nano";
       const port = selectedPort, signal = controller.signal;
       const mismatches = [];
       const flash = (baudRate, fallback = false) => flashArduino(port, result.hex, {
         board, baudRate, signal,
+        onSession: report => metrics.serial.push(report),
         onMismatch: ({ detail }) => {
           mismatches.push(detail);
           $("compilerLog").textContent = mismatches.join("\n");
@@ -1090,7 +1136,7 @@ async function run(upload) {
         try { await flash(57600, true); }
         catch (retryError) {
           if (retryError.message === "BOOTLOADER_SYNC" && !signal.aborted && !disconnected) {
-            throw new Error("BOOTLOADER_AUTO_SYNC");
+            throw Object.assign(new Error("BOOTLOADER_AUTO_SYNC"), { details: retryError.details });
           }
           throw retryError;
         }
@@ -1124,6 +1170,7 @@ async function run(upload) {
       metrics.totalMs = performance.now() - started;
       if (typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("shieldio:operation-metrics", {detail:metrics}));
       uploadRequested = false;
+      operationButton = null;
       controller = null;
       setBusy(false);
     }
@@ -1131,6 +1178,21 @@ async function run(upload) {
 }
 $("compileBtn").addEventListener("click", () => run(false));
 $("uploadBtn").addEventListener("click", () => run(true));
+$("recoverUploadBtn").addEventListener("click", () => {
+  $("buildDiagnosticsDialog").close();
+  void run(true, { recover: true });
+});
+$("editorStatusDetail").addEventListener("click", () => {
+  const messages = ["uploadStatus", "editorStatus", "blockAutosaveStatus", "compileConfirmation", "compilerErrorList"]
+    .map(id => $(id)).filter(element => !element.hidden && !element.closest("[hidden]"))
+    .map(element => element.innerText.trim()).filter(Boolean);
+  $("editorStatusMessages").replaceChildren(...messages.map(text => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    return paragraph;
+  }));
+  $("editorStatusDialog").showModal();
+});
 $("cancelBuildBtn").addEventListener("click", () => controller?.abort());
 
 const emptySketch = "void setup() {\n}\n\nvoid loop() {\n}\n";
@@ -1145,13 +1207,34 @@ function hasProjectContent() {
 }
 // A native modal keeps destructive actions separate from the command menu.
 const confirmDialog = $("editorConfirmDialog");
+const confirmAccept = $("editorConfirmAccept");
 let pendingConfirmation = null;
+let confirmHoldTimer = null;
+function cancelConfirmHold() {
+  clearTimeout(confirmHoldTimer);
+  confirmHoldTimer = null;
+  confirmAccept.removeAttribute("data-holding");
+}
+confirmAccept.addEventListener("pointerdown", event => {
+  if (!confirmDialog.hasAttribute("data-requires-hold") || event.button !== 0 || !event.isPrimary) return;
+  cancelConfirmHold();
+  confirmAccept.setAttribute("data-holding", "");
+  confirmHoldTimer = setTimeout(() => {
+    cancelConfirmHold();
+    confirmDialog.close("confirm");
+  }, 750);
+});
+for (const event of ["pointerup", "pointercancel", "pointerleave", "blur"]) confirmAccept.addEventListener(event, cancelConfirmHold);
+confirmAccept.addEventListener("click", event => {
+  if (confirmDialog.hasAttribute("data-requires-hold") && event.detail > 0) event.preventDefault();
+});
 confirmDialog.addEventListener("close", () => {
+  cancelConfirmHold();
   const action = confirmDialog.returnValue === "confirm" ? pendingConfirmation : null;
   pendingConfirmation = null;
   if (!busy) action?.();
 });
-function confirmEditorAction(message, heading, accept, action) {
+function confirmEditorAction(message, heading, accept, action, { hold = false } = {}) {
   if (typeof confirmDialog.showModal !== "function") {
     if (window.confirm(message)) action();
     return;
@@ -1161,7 +1244,11 @@ function confirmEditorAction(message, heading, accept, action) {
   $("editorConfirmTitle").textContent = heading;
   $("editorConfirmMessage").textContent = message;
   $("editorConfirmCancel").textContent = t("cancel");
-  $("editorConfirmAccept").textContent = accept;
+  const en = document.documentElement.lang === "en";
+  confirmAccept.textContent = hold ? (en ? "Hold to confirm" : "Potvrdit podržením") : accept;
+  confirmDialog.toggleAttribute("data-requires-hold", hold);
+  if (hold) confirmAccept.title = en ? "Hold for 0.75 seconds or confirm with Enter." : "Podrž 0,75 s nebo potvrď klávesou Enter.";
+  else confirmAccept.removeAttribute("title");
   pendingConfirmation = action;
   confirmDialog.returnValue = "";
   confirmDialog.showModal();
@@ -1175,7 +1262,7 @@ $("clearProjectBtn").addEventListener("click", () => {
     else { sourceInput.value = emptySketch; localStorage.setItem(sourceStorageKey, sourceInput.value); }
     resetResults();
   };
-  if (content) confirmEditorAction(t("confirmClear"), t(mode() === "blocks" ? "clearBlocks" : "clearCode"), t(mode() === "blocks" ? "clearBlocks" : "clearCode"), clear);
+  if (content) confirmEditorAction(t("confirmClear"), t(mode() === "blocks" ? "clearBlocks" : "clearCode"), t(mode() === "blocks" ? "clearBlocks" : "clearCode"), clear, { hold:true });
   else clear();
 });
 $("newProjectBtn").addEventListener("click", () => {
@@ -1223,6 +1310,26 @@ $("openExamplesBtn").addEventListener("click", () => {
   $("projectMenu").open = false;
   $("examplesDialog").showModal();
 });
+for (const list of document.querySelectorAll(".programming-programs")) {
+  list.querySelector(".programming-program-count").textContent = list.querySelectorAll("a[href]").length;
+  list.addEventListener("click", event => {
+    const link = event.target.closest("a[href]");
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    if (busy) return;
+    const open = () => {
+      window.SHIELDIO_EDITOR?.persist();
+      window.location.assign(link.href);
+    };
+    if (!hasProjectContent()) { open(); return; }
+    const en = document.documentElement.lang === "en";
+    list.open = false;
+    confirmEditorAction(
+      en ? "Open this sample? Your current project remains saved in this browser." : "Otevřít hotový program? Aktuální projekt zůstane uložený v tomto prohlížeči.",
+      link.textContent, en ? "Open sample" : "Otevřít program", open
+    );
+  });
+}
 $("downloadSourceBtn").addEventListener("click", () => download(source(), "shieldio_program.ino"));
 $("importSourceBtn").addEventListener("click", () => $("importSourceInput").click());
 $("importSourceInput").addEventListener("change", async event => {
@@ -1356,6 +1463,12 @@ if (window.SHIELDIO_CREATIVE_ENTRY) {
 // Fixed, same-origin examples only. Their autosave is separate from the visitor's manual program.
 async function loadExample() {
   setBusy(true);controller=new AbortController();status("exampleLoading");
+  if (!reloadView) {
+    switchMode("code");
+    sourceInput.value = "";
+    codePanel.dataset.exampleLoading = "true";
+    sourceInput.setAttribute("aria-busy", "true");
+  }
   try {
     const response=await fetch(new URL(exampleFiles[exampleId],import.meta.url),{signal:controller.signal});
     if(!response.ok)throw new Error("exampleLoadError");
@@ -1363,7 +1476,11 @@ async function loadExample() {
     if(text.length>200000 || !/\bvoid\s+setup\s*\(/.test(text) || !/\bvoid\s+loop\s*\(/.test(text))throw new Error("exampleLoadError");
     sourceInput.value=text;if (!reloadView) switchMode("code");sourceInput.dispatchEvent(new Event("input"));status("exampleLoaded");
   } catch(error) {status(controller.signal.aborted ? "cancelled" : "exampleLoadError",!controller.signal.aborted);}
-  finally {setBusy(false);controller=null;}
+  finally {
+    delete codePanel.dataset.exampleLoading;
+    sourceInput.removeAttribute("aria-busy");
+    setBusy(false);controller=null;
+  }
 }
 if(exampleId) {
   if(sourceInput.value.trim()) {if (!reloadView) switchMode("code");status("fileLoaded");}

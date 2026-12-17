@@ -35,13 +35,20 @@ test('AVR GCC compiles RED peripherals and example projects, and rejects invalid
     if (process.env.BLOCKLY_FIXTURES) Object.assign(programs,Object.fromEntries(Object.entries(JSON.parse(await fs.readFile(process.env.BLOCKLY_FIXTURES,'utf8'))).map(([name,source])=>['blocks_'+name,source])));
     const display = JSON.parse(await fs.readFile(new URL('../assets/arduino/ShieldioDisplay.json',import.meta.url),'utf8'));
     programs.redOledTransition = withRedOledOff("void setup() {}\nvoid loop() {}");
+    const sizes = new Map();
     for (const [name, sketch] of Object.entries(programs)) {
       const result = await buildFirmware({ source:'#include <Arduino.h>\n'+sketch, sensors: sketch.includes('Adafruit_SSD1306.h') ? [SENSOR.OLED] : [], libraries:sketch.includes('ShieldioDisplay.h')?[display]:[] });
       assert.ok(result.fitsTarget && result.hex.endsWith(':00000001FF\r\n'),name);
       assert.ok(result.ramBytes + (sketch.includes('SSD1306.h') ? 1024 : 0) < 2048,name);
       if (name === 'blocks_mixedDisplay') assert.ok(result.ramBytes <= 1792, 'Mixed graphics and numeric output must leave at least 256 bytes for runtime stack');
       assert.equal(result.target.board,'arduino:avr:nano:cpu=atmega328');
+      sizes.set(name, {ram:result.ramBytes, flash:result.flashBytes});
       console.log(`${name}: ${result.flashBytes} B flash, ${result.ramBytes} B static RAM`);
+    }
+    if (sizes.has("blocks_variableStorage")) {
+      const actual = sizes.get("blocks_variableStorage"), baseline = sizes.get("blocks_variableStorageBaseline");
+      assert.ok(actual.ram < baseline.ram, "Literal variable optimization reduces measured SRAM");
+      console.log(`Variable storage delta: ${actual.ram - baseline.ram} B SRAM, ${actual.flash - baseline.flash} B Flash`);
     }
     const plain = await buildFirmware({source:'#include <Arduino.h>\n'+programs.LED});
     const cleared = await buildFirmware({source:'#include <Arduino.h>\n'+withRedOledOff(programs.LED)});

@@ -299,7 +299,22 @@ function creations() {
     filters.append(item);
   }
   const page = header(t("Moje výtvory", "My creations"), t("Programy jsou uložené v tomto prohlížeči. Pro přenos na jiný počítač si stáhni bloky nebo kód.", "Programs are stored in this browser. Download the blocks or code to use them on another computer."));
-  page.append(group(start({ blank: "1" }, t("Nový výtvor", "New creation"))));
+  const create = start({ blank: "1" }, t("Nový výtvor", "New creation"));
+  const label = el("span", { class:"creative-new-label" }, create.textContent);
+  create.classList.add("creative-new-cta");
+  create.replaceChildren(label);
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  create.addEventListener("pointermove", event => {
+    if (!finePointer.matches || event.pointerType !== "mouse") return;
+    const bounds = create.getBoundingClientRect();
+    label.style.setProperty("--new-cta-x", ((event.clientX - bounds.left) / bounds.width - 0.5) * 9 + "px");
+    label.style.setProperty("--new-cta-y", ((event.clientY - bounds.top) / bounds.height - 0.5) * 5 + "px");
+  });
+  create.addEventListener("pointerleave", () => {
+    label.style.removeProperty("--new-cta-x");
+    label.style.removeProperty("--new-cta-y");
+  });
+  page.append(group(create));
   update();
   return [page, filters, status, cards];
 }

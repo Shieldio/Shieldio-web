@@ -1,4 +1,21 @@
 {
+  "programming.buildOverview": {"cs": "Přehled", "en": "Overview"},
+  "programming.buildHistory": {"cs": "Historie", "en": "History"},
+  "programming.buildDetails": {"cs": "Diagnostika", "en": "Diagnostics"},
+  "programming.buildEmptyHistory": {"cs": "Historie je prázdná.", "en": "No operations in history."},
+  "programming.procedureAddNumber": {"cs": "Přidat číselný vstup", "en": "Add number input"},
+  "programming.clearBuildHistory": {"cs": "Smazat historii", "en": "Clear history"},
+  "programming.sampleButtonLed": {"cs": "Tlačítko a LED", "en": "Button and LED"},
+  "programming.sampleParking": {"cs": "Parkovací asistent", "en": "Parking assistant"},
+  "programming.statusDetail": {"cs": "Detail", "en": "Details"},
+  "programming.recoverUpload": {
+    "cs": "Obnovit nahrávání",
+    "en": "Recover upload"
+  },
+  "programming.recoverUploadHint": {
+    "cs": "Editor ukončí příjem, resetuje desku a zkusí znovu nahrát aktuální program.",
+    "en": "The editor stops the serial monitor, resets the board and tries uploading the current program again."
+  },
   "red_photo.parking_reading_alt": {
     "cs": "Parkovací asistent na desce Shieldio RED s ultrazvukem a vzdáleností na OLED.",
     "en": "Shieldio RED parking assistant with an ultrasonic sensor and a distance reading on the OLED."

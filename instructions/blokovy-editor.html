@@ -47,7 +47,7 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.8">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.9-beta.1">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -126,6 +126,16 @@
             <summary data-i18n="programming.filesMenu">Soubor</summary>
             <div class="programming-project-actions programming-popover">
               <button type="button" id="newProjectBtn" class="blockly-toggle-code" data-i18n="programming.newProject">Nový projekt</button>
+              <details class="programming-programs programming-block-programs">
+      <summary><span data-i18n="programming.samplePrograms">Hotové programy</span><span class="programming-program-count"></span></summary>
+      <div class="programming-program-list">
+        <a href="?preset=blikani" data-i18n="programming.templateBlink">Blikání LED</a>
+        <a href="?preset=tlacitko_led" data-i18n="programming.sampleButtonLed">Tlačítko a LED</a>
+        <a href="?preset=parkovani" data-i18n="programming.sampleParking">Parkovací asistent</a>
+        <a href="?preset=zavora" data-i18n="programming.templateBarrier">Automatická závora</a>
+        <a href="?preset=theremin" data-i18n="programming.templateTheremin">Teremin</a>
+      </div>
+    </details>
               <button type="button" id="openExamplesBtn" class="blockly-toggle-code" data-i18n="programming.examplesTemplates">Příklady a šablony</button>
               <div class="creative-mobile-save" id="creativeMobileSave"></div>
           <button type="button" id="saveBlocksBtn" class="blockly-toggle-code" data-i18n="programming.saveBlocks">Uložit bloky</button>
@@ -249,12 +259,12 @@
         <button type="button" id="copyBlocksBtn" class="blockly-toggle-code" aria-label="Kopírovat bloky" title="Kopírovat všechny bloky jako JSON"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><span id="copyBlocksStatus" class="visually-hidden" role="status" aria-live="polite"></span>
         <button type="button" id="cleanupBlocksBtn" title="Uklidit" class="blockly-toggle-code" data-i18n="programming.cleanup">Uklidit</button>
         <button type="button" id="fitBlocksBtn" title="Celý program" class="blockly-toggle-code" data-i18n="programming.fitBlocks">Celý program</button>
-        <button type="button" id="toggleCodeBtn" title="Zobrazit kód" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
+        <button type="button" id="toggleCodeBtn" aria-controls="blocklyGeneratedPanel" title="Zobrazit kód" class="blockly-toggle-code programming-expert" aria-expanded="false">Zobrazit kód</button>
       </div>
     </div>
         <div class="programming-run">
-          <button type="button" id="compileBtn" title="Zkontrolovat program" class="btn btn-ghost programming-expert" data-i18n="programming.compile">Zkontrolovat program</button>
-          <button type="button" id="uploadBtn" class="btn btn-primary" data-i18n="programming.upload" aria-describedby="usbCompatibility uploadStatus">Spustit na desce</button>
+          <button type="button" id="compileBtn" title="Zkontrolovat program" class="btn btn-ghost programming-expert"><span data-i18n="programming.compile">Zkontrolovat program</span><span class="programming-operation-label"></span></button>
+          <button type="button" id="uploadBtn" class="btn btn-primary" aria-describedby="usbCompatibility uploadStatus"><span data-i18n="programming.upload">Spustit na desce</span><span class="programming-operation-label"></span></button>
           <button type="button" id="cancelBuildBtn" class="btn btn-ghost" hidden data-i18n="programming.cancel">Zrušit</button>
         </div>
       </div>
@@ -270,7 +280,7 @@
     <div class="blockly-editor-grid" id="blocklyGrid">
       <div id="blocklyDiv"></div>
       <div class="blockly-splitter" id="blocklySplitter" role="separator" aria-orientation="vertical" aria-label="Změnit poměr bloků a kódu" aria-valuemin="30" aria-valuemax="75" aria-valuenow="58" tabindex="0"></div>
-      <div class="blockly-code-panel">
+      <div class="blockly-code-panel" id="blocklyGeneratedPanel">
         <div class="blockly-code-actions">
           <button type="button" id="copyCodeBtn" class="btn btn-ghost" style="padding:8px 16px; font-size:13px; border-color:var(--line); color:var(--ink-soft);">Zkopírovat kód</button>
           <button type="button" id="downloadCodeBtn" class="btn btn-primary" style="padding:8px 16px; font-size:13px;">Stáhnout .ino</button>
@@ -283,10 +293,27 @@
     <dialog id="buildDiagnosticsDialog" class="shieldio-examples-dialog" aria-labelledby="buildDiagnosticsTitle">
       <form method="dialog"><button class="btn btn-ghost" value="close" data-i18n="programming.closePanel">Zavřít panel</button></form>
       <h2 id="buildDiagnosticsTitle" data-i18n="programming.buildDiagnostics">Diagnostika sestavení</h2>
+      <div id="buildDiagnosticsTabs" role="tablist" aria-labelledby="buildDiagnosticsTitle">
+        <button id="buildOverviewTab" type="button" role="tab" aria-selected="true" aria-controls="buildOverviewPanel" data-i18n="programming.buildOverview">Přehled</button>
+        <button id="buildHistoryTab" type="button" role="tab" aria-selected="false" aria-controls="buildHistoryPanel" tabindex="-1" data-i18n="programming.buildHistory">Historie</button>
+        <button id="buildDetailsTab" type="button" role="tab" aria-selected="false" aria-controls="buildDetailsPanel" tabindex="-1" data-i18n="programming.buildDetails">Diagnostika</button>
+      </div>
       <p id="buildDiagnosticsStatus" role="status"></p>
-      <pre id="buildDiagnosticsSummary"></pre>
-      <button type="button" id="exportBuildJson" class="btn btn-ghost">JSON</button>
-      <button type="button" id="exportBuildCsv" class="btn btn-ghost">CSV</button>
+      <div id="buildOverviewPanel" role="tabpanel" aria-labelledby="buildOverviewTab">
+        <p id="buildOverviewInfo"></p>
+        <button type="button" id="recoverUploadBtn" class="btn btn-ghost" data-i18n="programming.recoverUpload">Obnovit nahrávání</button>
+        <p data-i18n="programming.recoverUploadHint">Editor ukončí příjem, resetuje desku a zkusí znovu nahrát aktuální program.</p>
+      </div>
+      <div id="buildHistoryPanel" role="tabpanel" aria-labelledby="buildHistoryTab" hidden>
+        <p id="buildEmptyHistory" data-i18n="programming.buildEmptyHistory">Historie je prázdná.</p>
+        <ol id="buildHistoryList"></ol>
+        <button type="button" id="clearBuildHistory" class="btn btn-ghost shieldio-danger" data-i18n="programming.clearBuildHistory">Smazat historii</button>
+      </div>
+      <div id="buildDetailsPanel" role="tabpanel" aria-labelledby="buildDetailsTab" hidden>
+        <pre id="buildDiagnosticsSummary"></pre>
+        <button type="button" id="exportBuildJson" class="btn btn-ghost">JSON</button>
+        <button type="button" id="exportBuildCsv" class="btn btn-ghost">CSV</button>
+      </div>
     </dialog>
     <dialog id="examplesDialog" class="shieldio-examples-dialog" aria-labelledby="examplesTitle">
       <form method="dialog"><button class="btn btn-ghost" value="close" data-i18n="programming.closePanel">Zavřít panel</button></form>
@@ -356,7 +383,12 @@
         <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
         <button type="button" id="reconnectBoardBtn" class="programming-status-action programming-reconnect" hidden>Připojit znovu</button>
         <button type="button" id="feedbackAfterError" class="programming-status-action programming-report" hidden data-i18n="analytics.related">Nahlásit tuto chybu</button>
-      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><div class="shieldio-build-identity"><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Code 1.0.8</span></div></div>
+      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><button id="editorStatusDetail" type="button" class="programming-status-action" data-i18n="programming.statusDetail">Detail</button><div class="shieldio-build-identity"><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Code 1.0.9 Beta A</span></div></div>
+    <dialog id="editorStatusDialog" class="shieldio-examples-dialog" aria-labelledby="editorStatusTitle">
+      <form method="dialog"><button class="btn btn-ghost" value="close" data-i18n="programming.closePanel">Zavřít panel</button></form>
+      <h2 id="editorStatusTitle" data-i18n="programming.details">Technické podrobnosti</h2>
+      <div id="editorStatusMessages" tabindex="0"></div>
+    </dialog>
     <details class="programming-serial programming-aux-window" id="serialMonitorPanel" name="shieldio-serial">
       <summary data-i18n="programming.serialMonitor">Sériový monitor</summary>
       <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
@@ -557,7 +589,7 @@
 <dialog id="procedureDialog" class="programming-feedback programming-procedure-dialog" aria-labelledby="procedureTitle">
   <form id="procedureForm">
     <h2 id="procedureTitle" data-i18n="programming.procedureTitle">Vytvořit vlastní blok</h2>
-    <output id="procedurePreview" class="programming-procedure-preview" for="procedureName procedureResult"></output>
+    <div id="procedurePreview" class="programming-procedure-preview" role="img"></div>
     <label><span data-i18n="programming.procedureName">Název bloku</span>
       <input id="procedureName" type="text" required maxlength="60" autocomplete="off">
     </label>
@@ -567,6 +599,8 @@
         <option value="value" data-i18n="programming.procedureValue">Vrací číslo</option>
       </select>
     </label>
+    <div id="procedureParameters"></div>
+    <button type="button" class="btn btn-ghost" id="procedureAddNumber" data-i18n="programming.procedureAddNumber">Přidat číselný vstup</button>
     <div class="programming-feedback-actions">
       <button type="button" id="procedureCancel" class="btn btn-ghost" data-i18n="programming.procedureCancel">Zrušit</button>
       <button type="submit" class="btn btn-primary" data-i18n="programming.procedureCreate">Vytvořit blok</button>
@@ -582,13 +616,13 @@
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261212-share1"></script>
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
-<script src="../assets/js/shieldio-blocks.js?v=1.0.8"></script>
-<script src="../assets/js/block-project-validation.js?v=1.0.8"></script>
-<script type="module" src="../assets/js/blockly-editor.js?v=1.0.8"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.8"></script>
-<script type="module" src="../assets/js/arduino-build-diagnostics.mjs?v=1.0.8"></script>
-<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.8"></script>
-<script type="module" src="../assets/js/project-sharing.mjs?v=1.0.8"></script>
+<script src="../assets/js/shieldio-blocks.js?v=1.0.9-beta.1"></script>
+<script src="../assets/js/block-project-validation.js?v=1.0.9-beta.1"></script>
+<script type="module" src="../assets/js/blockly-editor.js?v=1.0.9-beta.1"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.9-beta.1"></script>
+<script type="module" src="../assets/js/arduino-build-diagnostics.mjs?v=1.0.9-beta.1"></script>
+<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.9-beta.1"></script>
+<script type="module" src="../assets/js/project-sharing.mjs?v=1.0.9-beta.1"></script>
 <script src="../assets/js/animations.js"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
 <script src="../assets/js/theme.js?v=20261212-preferences2"></script>

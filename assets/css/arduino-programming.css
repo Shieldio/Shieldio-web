@@ -1187,36 +1187,34 @@
   grid-column:2;grid-row:1/span 2;align-self:end;width:100%;max-width:320px;
 }
 .programming-page #programmingStudio .programming-status .programming-errors {
-  position:absolute;bottom:100%;inset-inline:8px;max-height:min(220px,40dvh);overflow:auto;
-  background:var(--surface);border:1px solid var(--line);border-radius:8px;z-index:7;padding:8px;
+  position:static;grid-column:1/-1;grid-row:auto;max-height:min(160px,24dvh);overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;
 }
 .programming-page #programmingStudio .shieldio-editor-identity {
-  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) max-content;
-  align-items:center;block-size:28px;gap:0 6px;
+  display:flex;flex-wrap:nowrap;align-items:center;block-size:28px;gap:6px;min-width:0;
 }
 .programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {
-  grid-column:1;max-block-size:22px;gap:4px;overflow:auto;align-items:safe center;
+  flex:2 1 0;max-block-size:none;gap:4px;overflow:visible;
 }
 .programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback {
-  grid-column:2;display:block;max-block-size:22px;overflow:auto;
+  display:flex;flex:1 1 0;min-width:0;gap:6px;overflow:visible;
 }
+.programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback:not(:has(p:not(:empty))) {display:none;}
 .programming-page #programmingStudio .shieldio-build-identity {
-  grid-column:3;display:flex;align-items:center;gap:6px;min-width:0;
+  display:flex;flex:none;align-items:center;gap:6px;
 }
 .programming-page #programmingStudio .shieldio-editor-identity :is(#uploadStatus,.form-status) {
-  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
 }
+.programming-page #programmingStudio #editorStatusDetail {flex:none;}
+.programming-page #programmingStudio #editorStatusMessages {overflow:auto;max-height:min(60dvh,28rem);overflow-wrap:anywhere;}
 .programming-page #programmingStudio[data-status-tone="success"] .shieldio-editor-identity #uploadStatus {color:var(--accent);}
 .programming-page #programmingStudio[data-status-tone="warning"] .shieldio-editor-identity #uploadStatus {font-weight:700;}
 @media (max-width:700px) {
-  .programming-page #programmingStudio .shieldio-editor-identity {
-    grid-template-columns:minmax(0,1fr);grid-template-rows:20px 30px 28px;block-size:83px;
+  .programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
   }
-  .programming-page #programmingStudio .shieldio-editor-identity .programming-status-line {grid-column:1;grid-row:1;max-block-size:20px;}
-  .programming-page #programmingStudio .shieldio-editor-identity .shieldio-block-feedback {grid-column:1;grid-row:2;max-block-size:30px;}
-  .programming-page #programmingStudio .shieldio-build-identity {
-    grid-column:1;grid-row:3;flex-wrap:wrap;gap:0 6px;max-block-size:28px;overflow:auto;
-  }
+  .programming-page #programmingStudio .shieldio-build-identity :is(#codeStageLabel,#blockFamilyLabel) {display:none;}
 }
 @media(max-width:700px) {
   .programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) .programming-status {grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:30px 8px;column-gap:8px;}
@@ -1254,3 +1252,95 @@
 }
 
 .programming-page #buildDiagnosticsSummary {white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;}
+
+
+/* Short editor transitions share duration and respect system motion preferences. */
+.programming-page #programmingStudio {--editor-motion:180ms;}
+.programming-page #programmingStudio .blockly-code-panel {padding-inline:8px;min-width:0;}
+.programming-page #programmingStudio .code-visible .blockly-code-panel {
+  animation:shieldio-code-open var(--editor-motion) ease-out both;
+}
+.programming-page #programmingStudio .blockly-splitter.will-collapse::before {background:var(--accent);}
+.programming-page #programmingStudio .shieldio-mode-switch::before {transition-duration:var(--editor-motion);}
+.programming-page #programmingStudio[data-motion-ready] .shieldio-mode-switch::before {
+  animation:shieldio-mode-squash var(--editor-motion) ease-out;
+}
+.programming-page #programmingStudio[data-tools="open"][data-motion-ready] .shieldio-mode-switch::before {
+  animation-name:shieldio-mode-squash-pro;
+}
+@keyframes shieldio-code-open {from {opacity:0;} to {opacity:1;}}
+@keyframes shieldio-mode-squash {50% {scale:1.13 .94;}}
+@keyframes shieldio-mode-squash-pro {50% {scale:1.13 .94;}}
+@media (prefers-reduced-motion:reduce) {
+  .programming-page #programmingStudio .blockly-code-panel,
+  .programming-page #programmingStudio .shieldio-mode-switch::before {animation:none!important;}
+}
+.programming-page #programmingStudio .programming-block-programs {margin:0 6px;}
+.programming-page #programmingStudio .programming-block-programs .programming-program-list {
+  position:static;width:auto;max-height:min(38vh,240px);box-shadow:none;margin-block:4px;
+}
+.programming-page #programmingStudio[data-mode="code"] .programming-block-programs {display:none;}
+.programming-page #blocklyDiv[data-focus-input="pointer"] .blocklyFlyout :is(.blocklyWorkspaceFocusRing,.blocklyWorkspaceSelectionRing) {
+  stroke:none;
+}
+.programming-page #programmingStudio .programming-run :is(#uploadBtn,#compileBtn) {
+  position:relative;
+}
+.programming-page #programmingStudio .programming-operation-label {display:none;}
+.programming-page #programmingStudio .programming-run [data-operation] > [data-i18n] {visibility:hidden;}
+.programming-page #programmingStudio .programming-run [data-operation] .programming-operation-label {
+  display:block;position:absolute;inset:0 6px;align-content:center;
+  text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
+}
+.programming-page #programmingStudio .programming-run [data-operation]::after {
+  content:"";position:absolute;inset:auto auto 2px 6px;height:2px;border-radius:2px;
+  width:clamp(0px,var(--operation-complete),calc(100% - 12px));background:currentColor;
+}
+.programming-page #programmingStudio .programming-run [data-indeterminate]::after {
+  width:30%;animation:shieldio-button-progress 1.15s ease-in-out infinite alternate;
+}
+@keyframes shieldio-button-progress {to {transform:translateX(185%);}}
+@media (prefers-reduced-motion:reduce) {
+  .programming-page #programmingStudio .programming-run [data-indeterminate]::after {animation:none;}
+}
+.programming-page .programming-procedure-preview {height:112px;position:relative;overflow:hidden;padding:0;}
+.programming-page #editorConfirmAccept {position:relative;}
+.programming-page #editorConfirmAccept[data-holding]::after {
+  content:"";position:absolute;inset:auto 8px 3px;height:2px;background:currentColor;
+  transform-origin:left;animation:shieldio-confirm-hold 750ms linear both;
+}
+@keyframes shieldio-confirm-hold {from {transform:scaleX(0);} to {transform:scaleX(1);}}
+@media (prefers-reduced-motion:reduce) {
+  .programming-page #editorConfirmAccept[data-holding]::after {animation:none;}
+}
+.programming-page #buildDiagnosticsTabs {
+  --build-tab:0;--editor-motion:180ms;position:relative;isolation:isolate;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  border-radius:8px;background:var(--paper-2);margin-block:12px;
+}
+.programming-page #buildDiagnosticsTabs::before {
+  content:"";position:absolute;z-index:-1;inset:2px calc((2 - var(--build-tab)) * 100% / 3 + 2px) 2px calc(var(--build-tab) * 100% / 3 + 2px);
+  border-radius:6px;background:var(--surface);
+  transition:left var(--editor-motion) 40ms ease,right var(--editor-motion) ease;
+}
+.programming-page #buildDiagnosticsTabs[data-direction="left"]::before {transition-delay:0ms,40ms;}
+.programming-page #buildDiagnosticsTabs [role="tab"] {
+  min-height:34px;padding:4px;border:0;border-radius:6px;color:var(--ink);background:transparent;font:inherit;font-size:.875rem;cursor:pointer;
+}
+.programming-page #buildDiagnosticsTabs [role="tab"]:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+.programming-page #buildHistoryList {margin-block:8px;max-height:42dvh;overflow:auto;padding-inline-start:24px;}
+@media (prefers-reduced-motion:reduce) {
+  .programming-page #buildDiagnosticsTabs::before {transition:none;}
+}
+.programming-page .programming-source-wrap::after {
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,var(--paper-2) 28%,var(--surface) 50%,var(--paper-2) 72%);
+  background-size:240% 100%;transition:opacity 180ms ease;
+}
+.programming-page [data-example-loading] .programming-source-wrap::after {
+  opacity:1;animation:shieldio-source-loading 1.4s linear infinite;
+}
+@keyframes shieldio-source-loading {to {background-position:-240% 0;}}
+@media (prefers-reduced-motion:reduce) {
+  .programming-page .programming-source-wrap::after {animation:none!important;transition:none;}
+}

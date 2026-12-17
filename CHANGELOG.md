@@ -1,5 +1,14 @@
 # Shieldio Software
 
+## Shieldio Code 1.0.9 Beta A
+
+- Obnova nahrávání po zahlcení sériového příjmu. Reset před dalším pokusem, ověření podpisu AVR i čtení Flash a souhrn přijatých a zahozených bajtů v diagnostice (109-020).
+- Přehledná odezva kompilace a nahrávání, kompaktní stavová lišta s detailem, sbalení panelu kódu tažením a nativní blokové ukázky (109-006, 109-007, 109-013, 109-021).
+- Jednotný výběr LED, zaokrouhlování na zvolený řád, řízení jednotlivých větví a cyklů a kopírování sestav od startu (109-008 až 109-010, 109-019).
+- Generátor odvozuje typy z dosahovaných přiřazení literálů. Diagnostika samostatné kompilace ukazuje rozdíl vůči překladu bez optimalizace (109-014).
+- Beta je určena pro CodeStage. Stav běžného nahrávání po zahlcení vyžaduje ověření na fyzickém RED.
+
+
 ## Shieldio Web 1.0.6 — fotografie vedle postupů
 
 - Snímky RED doplňují výklad přímo u připojení USB, testu překážky a vysvětlení tlačítka. Školní fotografie je v úvodu stránky Pro učitele a parkovací snímek pomáhá najít projekt v přehledu.

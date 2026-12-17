@@ -17,12 +17,13 @@ for(const key of [...html.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g
 function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",reloadView=null,exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,flashOverride=null,compileError=null,compileResult={}}={}){
   const elements=new Map();
   class Element{
-    constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.attributes={};this.listeners={};this.options=[];this.children=[];this.style={};this.selectionStart=0;this.selectionEnd=0;this.classList={toggle(){}};}
+    constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.attributes={};this.listeners={};this.options=[];this.children=[];this.style={setProperty(){}};this.selectionStart=0;this.selectionEnd=0;this.classList={toggle(){}};}
     addEventListener(name,fn){this.listeners[name]=fn;}
     querySelector(name){return this[name] ||= new Element(name);}
     getAttribute(name){return this.attributes[name]??null;}
     setAttribute(name,value){this.attributes[name]=value;}
     removeAttribute(name){delete this.attributes[name];}
+    toggleAttribute(name,value){if(value)this.setAttribute(name,"");else this.removeAttribute(name);}
     replaceChildren(...options){this.options=options;this.children=options;this.value='';}
     add(option){this.options.push(option);}
     append(...nodes){this.children.push(...nodes);}
@@ -30,6 +31,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end;}
     focus(){}
     querySelector(selector){
+      if (['uploadBtn','compileBtn'].includes(this.id) && selector === '.programming-operation-label') return new Element(selector);
       assert.equal(this.id,'usbCompatibility');
       assert.ok(['strong','p','summary'].includes(selector));
       this.queryChildren ??= new Map();
