@@ -10,3 +10,4 @@
 @media (max-width:640px) {
   .shieldio-news-page .shieldio-news-list {padding-block:28px 56px;}
 }
+:root[data-theme="dark"] .shieldio-news-page .shieldio-news-update a {color:var(--accent-soft);}
