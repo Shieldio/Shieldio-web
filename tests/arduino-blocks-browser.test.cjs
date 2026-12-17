@@ -606,7 +606,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await page.locator('#codeTab').click();
   assert.equal(await page.locator('#arduinoSource').evaluate(source => getComputedStyle(source).scrollbarWidth),'thin');
   assert.equal(await page.evaluate(() => Blockly.Scrollbar.scrollbarThickness),11);
-  await page.locator('#projectMenu summary').click();
+  await page.locator('#projectMenu > summary').click();
   const download = page.waitForEvent('download');
   await page.locator('#downloadSourceBtn').click();
   assert.equal(await page.locator('#projectMenu').evaluate(menu=>menu.open),false,'File closes after a download');
