@@ -18,8 +18,8 @@ async function verify() {
   const html = await request("/instructions/blokovy-editor.html?build=" + sha, {headers:{Accept:"text/html"}});
   assert.equal(html.status, 200);
   const text = await html.text();
-  const expectedVersion=JSON.parse(await readFile("assets/data/software-version.json","utf8")).version;
-  assert.ok(text.includes("Shieldio Software "+expectedVersion),"Production editor version");
+  const {version: expectedVersion, label}=JSON.parse(await readFile("assets/data/software-version.json","utf8"));
+  assert.ok(text.includes(label || "Shieldio Software "+expectedVersion),"Production editor version");
   // Check every initial stylesheet/script and the worker's dependency graph.
   const paths=new Set(["assets/js/arduino-compiler-worker.mjs"]);
   for(const [,value]of text.matchAll(/(?:src|href)="([^"]+)"/g)) {

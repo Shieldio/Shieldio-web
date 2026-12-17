@@ -59,7 +59,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
     localStorage:{getItem:key=>storage.get(key) || null,setItem:(key,value)=>storage.set(key,value)},
     async fetch(url){fetches++;assert.match(String(url),/^https:\/\/shieldio.cz\/assets\/code\/(?:digitalni_metr|ultrazvukovy_radar|seriova_linka)\//);return {ok:!exampleFailure,text:async()=>exampleText};},
     withRedOledOff,SerialMonitor,SerialPlotter,drawSerialPlot,PLOT_COLORS,importLibrary,validateLibraries,boundedSerial,...sourceEditor,...diagnostics,Event:class{constructor(type){this.type=type;}},
-    AbortController,URLSearchParams,Blob,console,setTimeout,clearTimeout,NANO_FLASH_BYTES:30720,UNO_FLASH_BYTES:32256,
+    AbortController,URLSearchParams,Blob,performance,console,setTimeout,clearTimeout,NANO_FLASH_BYTES:30720,UNO_FLASH_BYTES:32256,
     URL:class extends URL {static createObjectURL(blob){downloads.push(blob);return 'blob:test';}static revokeObjectURL(){}},
     Worker:class {
       postMessage(data){for(const phase of ["loadingCompiler","compiling"]){this.onmessage({data:{phase}});phaseStates.push({phase,indeterminate:!("value" in get("uploadProgress").attributes),active:get(phase==="loadingCompiler"?"stageLoad":"stageCompile").dataset.state});}buildMessages.push(data);compilations++;Promise.resolve().then(()=>this.onmessage({data:compileError?{error:compileError}:{result:{fitsTarget:true,flashBytes:2,ramBytes:0,hex:':test',stderr:[],...compileResult}}}));}
@@ -112,7 +112,9 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   assert.equal(m.get('usbCompatibility').hidden,false);
   await m.get('uploadBtn').listeners.click();
   assert.equal(m.counts().portRequests,0,'Unsupported upload must not request a port');
+  m.get('toggleToolsBtn').click();
   await m.get('compileBtn').listeners.click();
+  assert.match(m.get('compileConfirmation').textContent,/Kompilace úspěšná – připraveno k nahrání\. .* s$/);
   assert.equal(m.counts().compilations,1,'Compilation is available without Web Serial');
   assert.equal(m.get('downloadHexBtn').disabled,false,'HEX export is available in blocks mode');
   assert.equal(m.get('uploadBtn').disabled,true,'Completion must not re-enable unsupported upload');
@@ -120,6 +122,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   m.get('downloadSourceBtn').listeners.click();assert.equal(await m.downloads.at(-1).text(),'void setup(){} void loop(){}');
   m.setBlockSource('changed');m.get('arduinoSource').listeners.input();
   assert.equal(m.get('downloadHexBtn').disabled,true,'Stale HEX must not be downloadable');
+  assert.equal(m.get('compileConfirmation').dataset.stale,'true');
 }
 {
   const m = model({ serial: true, flashSuccess: true });

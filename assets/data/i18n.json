@@ -6343,6 +6343,58 @@
     "cs": "Přejít na definici funkce",
     "en": "Go to function definition"
   },
+  "programming.importProjectPackage": {
+    "cs": "Otevřít celý projekt",
+    "en": "Open complete project"
+  },
+  "programming.exportProjectPackage": {
+    "cs": "Exportovat celý projekt",
+    "en": "Export complete project"
+  },
+  "programming.copySource": {
+    "cs": "Kopírovat C++",
+    "en": "Copy C++"
+  },
+  "programming.buildDiagnostics": {
+    "cs": "Diagnostika sestavení",
+    "en": "Build diagnostics"
+  },
+  "programming.examplesTemplates": {
+    "cs": "Příklady a šablony",
+    "en": "Examples and templates"
+  },
+  "programming.templateBlink": {
+    "cs": "Blikání LED",
+    "en": "Blink an LED"
+  },
+  "programming.templateBarrier": {
+    "cs": "Automatická závora",
+    "en": "Automatic barrier"
+  },
+  "programming.templateTheremin": {
+    "cs": "Teremin",
+    "en": "Theremin"
+  },
+  "programming.templateTimer": {
+    "cs": "Časovač",
+    "en": "Timer"
+  },
+  "programming.templateDiagnostics": {
+    "cs": "Diagnostika Shieldio RED",
+    "en": "Shieldio RED diagnostics"
+  },
+  "programming.templateGraphics": {
+    "cs": "Grafika OLED",
+    "en": "OLED graphics"
+  },
+  "programming.templateConcurrent": {
+    "cs": "Souběžné programy",
+    "en": "Concurrent programs"
+  },
+  "programming.templateFunctions": {
+    "cs": "Vlastní funkce",
+    "en": "Custom functions"
+  },
   "programming.samplePrograms": {
     "cs": "Hotové programy",
     "en": "Ready-made programs"

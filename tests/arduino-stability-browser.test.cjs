@@ -11,12 +11,19 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
 (async()=>{
  const {default:integrity}=await import(pathToFileURL(path.join(root,'workers/avr-toolchain.generated.mjs')));
  const {addSecurityHeaders}=await import(pathToFileURL(path.join(root,'workers/main-web.mjs')));
- let scenario='normal',interrupted=0,corrupted=0,external=0,active=0,peak=0;
+ let workerAttempts=[],scenario='normal',interrupted=0,corrupted=0,external=0,active=0,peak=0;
  const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const compiler=url.pathname.startsWith(integrity.prefix);
   if(compiler) {active++;peak=Math.max(peak,active);res.once('close',()=>active--);}
   try {
+   if (url.pathname.endsWith('/arduino-compiler-worker.mjs')) {
+    if (scenario === 'worker-recovery' || scenario === 'worker-failure' || scenario === 'bad-code') workerAttempts.push(performance.now());
+    if (scenario === 'worker-failure' || (scenario === 'worker-recovery' && workerAttempts.length <= 2)) {
+     res.writeHead(workerAttempts.length % 2 ? 200 : 503, {'Content-Type': 'text/html'});
+     res.end('<html>Compiler unavailable</html>');return;
+    }
+   }
    const headers=addSecurityHeaders(new Headers(),types[path.extname(url.pathname)]||'',url.pathname);
    // Playwright routing does not consistently intercept dedicated-worker
    // requests across Chromium versions. Enforce the external outage in the
@@ -66,17 +73,26 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
    assert.equal(await page.locator('#uploadProgress').isVisible(),false);
    if(expected==='compiled')assert.ok(Number(await page.locator('#flashUsage').getAttribute('value'))>0);
   }
+  scenario='worker-recovery';workerAttempts=[];await compile();
+  assert.equal(workerAttempts.length,3);
+  assert.ok(workerAttempts[1]-workerAttempts[0]>=480 && workerAttempts[2]-workerAttempts[1]>=1480);
+  scenario='worker-failure';workerAttempts=[];await compile('loadFailure');
+  assert.equal(workerAttempts.length,3,'Worker recovery is bounded');
+  scenario='bad-code';workerAttempts=[];
+  await page.evaluate(()=>{document.querySelector('#codeTab').click();const input=document.querySelector('#arduinoSource');input.value='void setup() { BAD_CODE; } void loop() {}';input.dispatchEvent(new Event('input'));});
+  await compile('compileError');assert.equal(workerAttempts.length,1,'User C++ errors do not restart initialization');
+  await page.evaluate(()=>{document.querySelector('#blocksTab').click();document.querySelector('#basicModeBtn').click();});
   scenario='interrupted';await compile();assert.ok(interrupted>=2,'Interrupted WASM body is retried locally');
   scenario='corrupt';await compile();assert.ok(corrupted>=2,'Truncated 200 header is retried and verified locally');
   scenario='slow';await compile();
   scenario='offline';await compile('loadFailure');
   assert.match(await page.locator('#compilerLog').textContent(),/AVR_ASSET_LOAD:.*(?:assets|tools)\//);
-  scenario='normal';for(let i=0;i<10;i++)await compile();
+  scenario='normal';for(let i=0;i<20;i++)await compile();
   const phases=await page.evaluate(()=>window.testPhases);
   assert.ok(phases.includes('loadingCompiler') && phases.includes('compiling') && phases.includes('compiled'));
   assert.ok(peak<=4,`Network concurrency must stay bounded: ${peak}`);
   // New project must finish its asynchronous confirmation before another edit.
-  await page.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_loop'},Blockly.getMainWorkspace()));
+  await page.evaluate(()=>Blockly.serialization.blocks.append({type:'shieldio_setup',next:{block:{type:'shieldio_loop'}}},Blockly.getMainWorkspace()));
   await page.waitForFunction(()=>window.SHIELDIO_EDITOR.getCode().includes('shieldioTask_1();'));
   await page.evaluate(()=>document.querySelector('#newProjectBtn').click());
   await page.locator('#editorConfirmAccept').click();
@@ -120,6 +136,6 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
    assert.equal(await stalled.locator('#editorStartupRetry').isVisible(),true);
   }finally{releaseStyle();await stalled.close();}
   await context.close();
-  console.log('Chromium: cold start, local Blockly, interrupted WASM, corrupt 200, slow downloads, recovery, ten builds, phases, themes, viewports, fullscreen, new project, failed module and stalled stylesheet passed. Peak AVR requests:',peak);
+  console.log('Chromium: cold start, local Blockly, interrupted WASM, corrupt 200, slow downloads, recovery, twenty repeat builds, phases, themes, viewports, fullscreen, new project, failed module and stalled stylesheet passed. Peak AVR requests:',peak);
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
