@@ -1,5 +1,9 @@
 # Shieldio Software
 
+## Shieldio Web 1.0.6 — fotografie vedle postupů
+
+- Snímky RED doplňují výklad přímo u připojení USB, testu překážky a vysvětlení tlačítka. Školní fotografie je v úvodu stránky Pro učitele a parkovací snímek pomáhá najít projekt v přehledu.
+
 ## Shieldio Web 1.0.5 — nové fotografie RED
 
 - Pět dodaných fotografií doplňuje projekt Parkování, připojení USB, výklad tlačítek a stránku pro učitele.

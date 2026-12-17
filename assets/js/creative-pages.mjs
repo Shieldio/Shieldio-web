@@ -29,7 +29,9 @@ const meta = text => el("p", { class: "creative-meta" }, text);
 function art(project) {
   const attrs = { class: "creative-art creative-art-" + project.visual, "aria-hidden": "true" };
   if (project.visual === "barrier") return el("div", attrs, el("img", { src: "/assets/images/red-v4/red-v4-parking-model.webp", alt: "", loading: "lazy", width: "1448", height: "1086" }));
-  if (project.visual === "parking") return el("div", attrs, el("span", {}, t("Ultrazvuk → vzdálenost → LED", "Ultrasonic sensor → distance → LEDs")));
+  if (project.visual === "parking") return el("div", attrs, el("img", {
+    src:"/assets/images/red-v4/red-v4-parking-reading-720.webp", alt:"", loading:"lazy", width:"720", height:"540",
+  }));
   if (project.visual === "traffic") return el("div", attrs, el("div", { class: "creative-signal" }, el("i"), el("i")));
   const labels = {
     parking: ["OLED · cm", "20"], alarm: ["ARMED", "18 cm"], quiz: ["A / B", "2 / 3"], race: ["TIME", "2.48 s"], morse: ["SOS", "··· −−− ···"], dice: ["BODY / SCORE", "⚃ ⚃ ⚄"]
@@ -166,9 +168,17 @@ function projectPage(id, project) {
       fact(t("Než začneš", "Before you start"), pick(project.start)),
       fact(t("Jak má fungovat", "How it should work"), pick(project.behavior))),
     el("section", { class: "creative-section" }, el("h2", {}, t("Co si postupně vyzkoušíš", "What to try along the way")),
-      el("ol", { class: "creative-checkpoints" }, checkpoints(project).map((step, index) => el("li", {}, el("h3", {}, pick(step.title)),
-        el("p", {}, pick(step.task)), id === "parkovani" && index === 1 ? parkingTest : null, details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
-          details(t("Ještě jedna nápověda", "One more hint"), el("p", {}, pick(step.hints[1])))))))),
+      el("ol", { class: "creative-checkpoints" }, checkpoints(project).map((step, index) => {
+        const heading = el("h3", {}, pick(step.title));
+        const task = el("p", {}, pick(step.task));
+        const hint = details(t("Nápověda", "Hint"), el("p", {}, pick(step.hints[0])),
+          details(t("Ještě jedna nápověda", "One more hint"), el("p", {}, pick(step.hints[1]))));
+        if (id === "parkovani" && index === 1 && parkingTest) {
+          return el("li", {}, el("div", { class:"red-photo-feature red-photo-parking-test" },
+            el("div", {}, heading, task, hint), parkingTest));
+        }
+        return el("li", {}, heading, task, hint);
+      }))),
     el("section", { class: "creative-section" }, el("h2", {}, t("Vylepši výsledek", "Make it your own")),
       el("p", {}, pick(project.extension)), group(projectStart.cloneNode(true))), resources(id)
   ];

@@ -73,7 +73,7 @@ function parkingPhoto(placement, slug, altKey, captionKey) {
     </figure>`;
 }
 const parkingOverview = parkingPhoto("overview", "parking-reading", "red_photo.parking_reading_alt", "red_photo.parking_reading_caption");
-const parkingTest = parkingPhoto("test", "parking-hand", "red_photo.parking_hand_alt");
+const parkingTest = parkingPhoto("test", "parking-hand", "red_photo.parking_hand_alt", "red_photo.parking_hand_caption");
 
 for (const [id, item] of Object.entries(projects)) {
   const content = `${id === "parkovani" ? parkingOverview : ""}<p>${cs(item.context)}</p><p>${cs(item.goal)}</p>
