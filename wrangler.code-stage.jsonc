@@ -52,6 +52,16 @@
       }
     },
     {
+      "name": "EDITOR_EVENT_LIMIT",
+      "namespace_id": "711258",
+      "simple": { "limit": 90, "period": 60 }
+    },
+    {
+      "name": "EDITOR_ADMIN_LIMIT",
+      "namespace_id": "711259",
+      "simple": { "limit": 12, "period": 60 }
+    },
+    {
       "name": "EDITOR_REPORT_LIMIT",
       "namespace_id": "711257",
       "simple": {

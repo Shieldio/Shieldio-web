@@ -150,6 +150,7 @@ export function statsCsv(stats, filters) {
     item.count, "", "", "", { board: item.board, duration: TIME_BUCKETS[item.duration]?.label || "" }));
   for (const item of blockRanks) rows.push(row("blok", "", filters.mode, "", item.type, "", item.uses, item.programs,
     totals.upload_ok ? (100 * item.share).toFixed(2) : "", item.tier));
+  for (const item of stats.runtimeTotals || []) rows.push(row("provoz", "", "", filters.version, item.kind, item.status, item.count));
   for (const item of stats.blockTrend) rows.push(row("blok_den", item.day, filters.mode, "", item.type, "", item.uses, item.programs));
   return "\uFEFF" + rows.map(values => values.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n") + "\r\n";
 }
@@ -167,10 +168,66 @@ a{color:var(--accent)}summary{cursor:pointer;color:var(--accent)}small,.hint,.ch
 .table{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:.9rem}tr+tr,tbody{border-top:1px solid var(--line)}td,th{padding:.4rem .65rem;vertical-align:top}thead th{color:var(--muted)}
 .chart{height:8rem;display:flex;align-items:stretch;gap:1px;border-bottom:1px solid var(--line);margin-top:.5rem}.chart>div{flex:1;display:flex;gap:1px;align-items:end}.chart i{flex:1;background:var(--bar)}.chart-axis,.legend{display:flex;justify-content:space-between;gap:.25rem;font-size:.78rem;margin:.3rem 0 .6rem}.legend{justify-content:start;gap:1rem;flex-wrap:wrap}.legend i{display:inline-block;width:.65rem;height:.65rem;background:var(--bar);margin-right:.35rem;border-radius:.15rem}
 .overview-toolbar{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin-top:.75rem;font-size:.85rem;color:var(--muted)}
+.build-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem 1rem;margin:0}.build-info dt{color:var(--muted);font-size:.82rem}.build-info dd{margin:.18rem 0 0;overflow-wrap:anywhere;font-weight:600}.runtime-detail{margin:0;padding-inline-start:1rem}.table caption{text-align:start;color:var(--muted);padding-block:.4rem}
 .hint,.report,.block-chart{margin-block:.65rem}.tier{display:inline-block;color:var(--accent);min-width:2rem;text-align:center;border:1px solid var(--line);border-radius:1rem;font-weight:700}.report p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.45rem 0}.report form,.pagination{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.65rem}.report details{margin:.4rem 0}.report h3{margin:0;font-size:1rem}
 `;
 
-export function renderOverview(stats, filters) {
+const runtimeLabels = {
+  startup: "Start editoru", compiler: "Soubory kompilátoru", compile: "Kompilace", upload: "Nahrávání", ready: "Připraveno",
+  failed: "Selhání startu", unavailable: "Nedostupné", ok: "V pořádku",
+  http: "HTTP / typ souboru", timeout: "Časový limit", network: "Připojení",
+  totalMs: "Celkem", generation: "Generování", initialize: "Inicializace", compileTotal: "Překlad", usbSelection: "Výběr portu",
+  reset: "Reset", write: "Zápis", verify: "Ověření zápisu", flash: "Flash", sram: "Statická SRAM",
+  dom: "DOM", resources: "Zdroje", blocklyAndProject: "Blockly a projekt", programmingUI: "Programovací rozhraní",
+};
+
+function renderBuild(build) {
+  if (!build) return '<p class="hint">Manifest nasazeného sestavení není dostupný.</p>';
+  const entries = [
+    ["Verze", build.version], ["Build ID", build.buildId], ["Commit", build.sha],
+    ["Čas sestavení (UTC)", build.builtAt], ["Generátor", build.generator],
+    ["AVR WASM", build.compiler], ["Shieldio Display", build.display],
+    ["Blockly", build.blockly], ["AVR Core", build.arduinoCore],
+  ];
+  return `<dl class="build-info">${entries.map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value || "—")}</dd></div>`).join("")}</dl>`;
+}
+
+function renderRuntime(stats, build) {
+  const tiles = ["startup", "compiler"].map(kind => {
+    const totals = stats.runtimeTotals.filter(row => row.kind === kind);
+    const count = totals.reduce((sum, row) => sum + row.count, 0);
+    const ready = totals.find(row => row.status === "ready")?.count || 0;
+    return `<article class="card"><h3>${runtimeLabels[kind]}</h3><strong>${pct(ready, count)}</strong>
+      <p>${integer.format(ready)} v pořádku · ${integer.format(count - ready)} chyb · ${integer.format(count)} vzorků</p></article>`;
+  }).join("");
+  const rows = stats.runtime.map(row => {
+    const sample = JSON.parse(row.sample);
+    const detail = row.kind !== "compiler" ? Object.entries(sample).map(([key, value]) =>
+      `<li>${esc(runtimeLabels[key])} · ${integer.format(value)} ${["flash", "sram"].includes(key) ? "B" : "ms"}</li>`) :
+      sample.map((attempt, index) => `<li>Pokus ${index + 1} · ${esc(runtimeLabels[attempt.result])} · ${integer.format(attempt.ms)} ms${attempt.http === null ? "" : ` · HTTP ${attempt.http}`}${attempt.ray ? ` · Ray ${esc(attempt.ray)}` : ""}</li>`);
+    return `<tr><td>${timestamp.format(row.ts)}</td><th scope="row">${runtimeLabels[row.kind]}</th><td>${runtimeLabels[row.status]}</td>
+      <td>${esc(row.version)}<br><code>${esc(row.build)}</code></td><td>${detail.length ? `<ul class="runtime-detail">${detail.join("")}</ul>` : "—"}</td></tr>`;
+  }).join("");
+  return `<section id="deployment"><h2>Nasazený CodeStage</h2>${renderBuild(build)}</section>
+    <section id="runtime"><h2>První načtení a dostupnost kompilátoru</h2><div class="cards">${tiles}</div>
+    <p class="hint">Dobrovolná měření za posledních 30 dní. Používají výběr období a verze. Kontrola souborů odpovídá dostupnosti WASM, výsledky překladu a nahrávání jsou také v souhrnných přehledech níže.</p>
+    ${rows ? `<div class="table"><table><caption>Posledních až 30 měření</caption><thead><tr><th>Čas</th><th>Kontrola</th><th>Stav</th><th>Verze a build</th><th>Podrobnosti</th></tr></thead><tbody>${rows}</tbody></table></div>` :
+      '<p class="hint">Pro vybrané období zatím nejsou žádná měření.</p>'}</section>`;
+}
+
+export function renderStageStatus(build, assets) {
+  return `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stav Shieldio CodeStage</title><style>${css}</style><main>
+  <header><img src="/assets/icons/favicon.svg" alt=""><div><h1>Stav Shieldio CodeStage</h1><small>Testovací prostředí</small></div></header>
+  <section><h2>Nasazené sestavení</h2>${renderBuild(build)}</section>
+  <section><h2>Zdroje editoru</h2><div class="cards">${assets.map(({name, status, ok, ms}) =>
+    `<article class="card"><h3>${name}</h3><strong>${ok ? "Dostupné" : "Nedostupné"}</strong><p>${status ? `HTTP ${status} · ` : ""}${integer.format(ms)} ms</p></article>`).join("")}</div>
+    <p class="hint">Kontrola čtení souborů z nasazeného Workeru. Školní připojení a nahrání na desku se ověřují v editoru.</p>
+    <p class="overview-toolbar"><a href="/instructions/blokovy-editor">Otevřít editor</a><a href="/stav/">Znovu ověřit</a><a href="/control-center/">Control Center</a></p></section>
+  </main></html>`;
+}
+
+export function renderOverview(stats, filters, build = undefined) {
   const { totals, views, blockRanks } = calculateStats(stats);
   const operations = summarizeOperations(stats);
   const uploadErrorsAsideFromCompilation = totals.upload_error - operations.beforeUpload;
@@ -187,6 +244,7 @@ export function renderOverview(stats, filters) {
   })).sort((a, b) => b.count - a.count);
   const green = ["var(--teal)", "var(--red)"], blue = ["var(--teal)", "var(--blue)"];
   return `<div id="analyticsOverview">
+  ${build !== undefined ? renderRuntime(stats, build) : ""}
   <section><h2>Přehled</h2><div class="cards">
     ${card("upload", "Nahrávání")}${card("compile", "Kompilace")}
     <article class="card"><h3>Nahrávání mimo chyby kompilace</h3><strong>${pct(totals.upload_ok, totals.upload_ok + uploadErrorsAsideFromCompilation)}</strong>
@@ -219,9 +277,9 @@ export function renderOverview(stats, filters) {
   </div>`;
 }
 
-export function renderControlCenter(stats, reports, filters, dataset) {
+export function renderControlCenter(stats, reports, filters, dataset, build = undefined) {
   const query = esc(filterQuery(filters));
-  const versions = [...new Set([EDITOR_VERSION, filters.version, ...stats.versions])].filter(Boolean).sort().reverse();
+  const versions = [...new Set([dataset === "stage" ? build?.version : EDITOR_VERSION, filters.version, ...stats.versions])].filter(Boolean).sort().reverse();
   const reportHTML = reports.rows.map(report => {
     const diagnostic = report.diagnostic ? JSON.parse(report.diagnostic) : null;
     return `<article class="report"><h3>${esc(REPORT_CATEGORIES[report.category][0])} · ${reportStates[report.state]}</h3>
@@ -236,7 +294,7 @@ export function renderControlCenter(stats, reports, filters, dataset) {
   return `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shieldio Control Center</title><style>${css}</style>
   <script type="module" src="/assets/js/shieldio-control-center.mjs?v=20261125-live"></script><main>
-  <header><img src="/assets/icons/favicon.svg" alt=""><div><h1>Shieldio Control Center</h1><small>${dataset === "production" ? "Produkční data" : "Testovací data"} · období v UTC</small></div></header>
+  <header><img src="/assets/icons/favicon.svg" alt=""><div><h1>Shieldio Control Center</h1><small>${dataset === "production" ? "Produkční data" : dataset === "stage" ? "CodeStage · testovací data" : "Testovací data"} · období v UTC</small></div></header>
   <form class="filters" action="/control-center/" method="get">
     <label>Od<input type="date" name="from" value="${date(filters.from)}"></label>
     <label>Do<input type="date" name="to" value="${date(filters.to - dayMs)}"></label>
@@ -245,11 +303,11 @@ export function renderControlCenter(stats, reports, filters, dataset) {
     <label>Verze editoru<select name="version">${option("", "Všechny", filters.version)}${versions.map(value => option(value, value, filters.version)).join("")}</select></label>
     <label>Stav hlášení<select name="state">${option("", "Všechny", filters.state)}${Object.entries(reportStates).map(([value, label]) => option(value, label, filters.state)).join("")}</select></label>
     ${filters.block ? `<input type="hidden" name="block" value="${esc(filters.block)}">` : ""}
-    <button type="submit">Použít filtry</button><a class="export" href="/control-center/seo?${query}">Vyhledávání a návštěvnost</a><a class="export" href="/control-center/statistics.csv?${query}">Export CSV</a>
+    <button type="submit">Použít filtry</button>${dataset === "stage" ? '<a class="export" href="/stav/">Stav nasazení</a>' : `<a class="export" href="/control-center/seo?${query}">Vyhledávání a návštěvnost</a>`}<a class="export" href="/control-center/statistics.csv?${query}">Export CSV</a>
   </form>
   <div class="overview-toolbar"><p id="analyticsUpdated">Aktualizováno <time datetime="${new Date().toISOString()}">${refreshTime.format(Date.now())}</time></p>
     <a id="refreshAnalytics" href="/control-center/?${query}">Aktualizovat metriky</a></div>
-  ${renderOverview(stats, filters)}
+  ${renderOverview(stats, filters, build)}
   <section id="reports"><h2>Nahlášené problémy</h2>${reportHTML || '<p class="hint">Výběru neodpovídají žádná hlášení.</p>'}
     <div class="pagination">${filters.page > 1 ? `<a href="/control-center/?${esc(filterQuery(filters, { page: filters.page - 1 }))}#reports">Předchozí</a>` : ""}
     ${reports.more && filters.page < 500 ? `<a href="/control-center/?${esc(filterQuery(filters, { page: filters.page + 1 }))}#reports">Další</a>` : ""}</div></section>

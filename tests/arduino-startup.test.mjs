@@ -8,11 +8,13 @@ test('startup watchdog times out, preserves retry and only hides after complete 
  const source=html.match(/<script id="editorStartupWatchdog">([\s\S]*?)<\/script>/)[1];
  assert.ok(html.indexOf('id="editorStartupWatchdog"')<html.indexOf('rel="stylesheet"'),'Watchdog must start before styles can block scripts');
  const events={},nodes={};let timeout;
- const window={addEventListener:(name,fn)=>events[name]=fn};
+ const notices=[];
+ const window={addEventListener:(name,fn)=>events[name]=fn,dispatchEvent:event=>notices.push(event.type)};
  const document={documentElement:{lang:'cs'},getElementById:id=>nodes[id]??={hidden:false,dataset:{}},addEventListener:(name,fn)=>events[name]=fn};
- vm.runInNewContext(source,{window,document,performance,URL,location:{href:"https://code.shieldio.cz/"},setTimeout(fn,ms){assert.equal(ms,45000);timeout=fn;},clearTimeout(){}});
+ vm.runInNewContext(source,{window,document,performance,URL,Event,location:{href:"https://code.shieldio.cz/"},setTimeout(fn,ms){assert.equal(ms,45000);timeout=fn;},clearTimeout(){}});
  events.DOMContentLoaded();assert.equal(nodes.editorStartup.hidden,false);
  timeout();assert.equal(nodes.editorStartup.dataset.state,'error');assert.match(nodes.editorStartupLog.textContent,/INITIALIZATION_TIMEOUT/);
+ assert.deepEqual(notices,["shieldio:startup-diagnostic"]);
  window.SHIELDIO_PROGRAMMING_READY=true;window.SHIELDIO_EDITOR={};events['shieldio:programming-ready']();
  assert.equal(nodes.editorStartup.hidden,false,'A partial editor object is insufficient');
  window.SHIELDIO_BLOCKS_READY=true;events['shieldio:editor-ready']();assert.equal(nodes.editorStartup.hidden,true);

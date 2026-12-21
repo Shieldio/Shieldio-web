@@ -7682,5 +7682,6 @@
   "programming.compilerHealthRetry": {"cs": "Znovu ověřit kompilátor", "en": "Check compiler again"},
   "programming.rcBarrier": {"cs": "Test: plynulá závora", "en": "Test: smooth barrier"},
   "programming.rcOled": {"cs": "Test: logo a text OLED", "en": "Test: OLED logo and text"},
-  "programming.rcAnimals": {"cs": "Test: pět zvířat OLED", "en": "Test: five animals on OLED"}
+  "programming.rcAnimals": {"cs": "Test: pět zvířat OLED", "en": "Test: five animals on OLED"},
+  "analytics.stageInfo": {"cs": "Na CodeStage se měří také start editoru, stav souborů kompilátoru, fáze kompilace a nahrávání, paměť a technické údaje síťové kontroly.", "en": "CodeStage also measures editor startup, compiler file availability, build and upload phases, memory usage and technical network check details."}
 }

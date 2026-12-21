@@ -16,7 +16,7 @@
   window.SHIELDIO_STARTUP_TIMING = () => ({
     ...phases, failures: failures.length, state: ready() ? "ready" : expired || blocked ? "failed" : "loading",
   });
-  let expired=false, blocked=false, timer;
+  let expired=false, blocked=false, timer, reportedFailure=false;
   const ready=()=>Boolean(window.SHIELDIO_BLOCKS_READY && window.SHIELDIO_PROGRAMMING_READY && !blocked);
   function paint() {
     const panel=document.getElementById("editorStartup");
@@ -34,6 +34,10 @@
     const status=document.getElementById("uploadStatus");
     if(status) status.textContent=en?"Editor initialization failed":"Editor se nespustil";
     panel.dataset.state="error";
+    if (!reportedFailure) {
+      reportedFailure = true;
+      window.dispatchEvent(new Event("shieldio:startup-diagnostic"));
+    }
   }
   window.addEventListener("error",event=>{
     const url=event.target?.src || event.target?.href || event.filename;
@@ -248,6 +252,7 @@
             <div class="programming-analytics-panel">
               <label><input id="analyticsChoice" type="checkbox" disabled> <span data-i18n="analytics.optIn">Sdílet anonymní statistiky používání editoru</span></label>
               <p data-i18n="analytics.optInfo">Měří výsledky kompilací a nahrávání, režim a počty typů bloků. Nastavení můžeš kdykoli vypnout.</p>
+              <p id="analyticsStageSettings" hidden data-i18n="analytics.stageInfo">Na CodeStage se měří také start editoru, stav souborů kompilátoru, fáze kompilace a nahrávání, paměť a technické údaje síťové kontroly.</p>
               <p id="analyticsDelivery" role="status" hidden></p>
               <p id="analyticsPrivacySignal" hidden data-i18n="analytics.signal">Prohlížeč požaduje vypnutí volitelného měření.</p>
               <a href="/company/privacy.html#editor" data-i18n="analytics.privacy">Ochrana údajů</a>
@@ -570,6 +575,7 @@
   <img src="/assets/icons/favicon.svg" width="44" height="44" alt="">
   <h2 id="analyticsPromptTitle" tabindex="-1" autofocus data-i18n="analytics.bannerTitle">Jdeme na to</h2>
   <p id="analyticsPromptDescription" data-i18n="analytics.bannerDescription">Pomoz nám vylepšit Shieldio sdílením výsledků a doby kompilace a nahrávání, vybrané desky a počtů typů bloků. Kód programu zůstává u tebe.</p>
+  <p id="analyticsStagePrompt" hidden data-i18n="analytics.stageInfo">Na CodeStage se měří také start editoru, stav souborů kompilátoru, fáze kompilace a nahrávání, paměť a technické údaje síťové kontroly.</p>
   <div class="programming-analytics-actions">
     <button type="button" class="btn btn-ghost" id="analyticsAccept" data-i18n="analytics.accept">Povolit statistiky</button>
     <button type="button" class="btn btn-ghost" id="analyticsDecline" data-i18n="analytics.decline">Pokračovat bez statistik</button>

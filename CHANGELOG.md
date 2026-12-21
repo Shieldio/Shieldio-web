@@ -1,5 +1,10 @@
 # Shieldio Software
 
+## Shieldio Code 1.0.10 RC Beta A s monitoringem
+
+- Oddělený Shieldio Control Center pro CodeStage. Přehled dobrovolných měření rozlišuje start editoru, dostupnost kompilátoru, překlad a ověřené nahrání. Zobrazuje build, časy fází, Flash, statickou SRAM a dostupné Ray ID.
+- Veřejná kontrola nasazení na `/stav/` zobrazuje identitu sestavení a dostupnost kritických souborů.
+
 ## Shieldio Code 1.0.10 RC Beta A
 
 - Oddělené načítání editoru a kontrola dostupnosti WASM kompilátoru. Diagnostika uvádí fáze startu, pokusy, stav HTTP a dostupné Ray ID.

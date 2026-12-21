@@ -76,6 +76,13 @@ if(require.main===module)(async()=>{
   assert.equal(manifest.version, expected);
   assert.equal(manifest.environment, "Beta");
   assert.ok(manifest.buildId && Number.isFinite(Date.parse(manifest.builtAt)));
+  const statusPage = await page.request.get(base + "/stav/?verify=" + sha);
+  assert.equal(statusPage.status(),200,"CodeStage operational checks");
+  const statusHtml = await statusPage.text();
+  assert.ok(statusHtml.includes(sha) && statusHtml.includes("Kompilátor WASM"));
+  const protectedDashboard = await page.request.get(base + "/control-center/");
+  assert.ok([401, 503].includes(protectedDashboard.status()),"Control Center denies anonymous read");
+  assert.doesNotMatch(await protectedDashboard.text(),/analyticsOverview|Nahlášené problémy/);
   await compileReal("starter");
   await page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace();

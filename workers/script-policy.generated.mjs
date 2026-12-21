@@ -35,7 +35,7 @@ export default {
   "/instructions/baseline/red/zemepisny-kviz/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/instructions/baseline/red/zviratko/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/instructions/baseline/yellow/meteostanice/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
-  "/instructions/blokovy-editor.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o=' 'sha256-TbaJ3dj3QuVGymFiH7ZKcZ7O1dvjJva/kvlZeahD9uQ='",
+  "/instructions/blokovy-editor.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o=' 'sha256-JiuVGbaje8kn69gvMkk2CPyiZ+G1MbvjkF25xHXsBg0='",
   "/instructions/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/instructions/jak-to-funguje/dioda-a-led/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o=' https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js",
   "/instructions/jak-to-funguje/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",

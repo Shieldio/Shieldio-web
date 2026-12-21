@@ -45,7 +45,7 @@ for(const p of ["instructions/blokovy-editor.html","moje-vytvory/index.html","fa
   let page=await readFile(p,"utf8");
   const versionTag=/<span id="softwareVersion">[^<]*<\/span>/;
   if(!versionTag.test(page))throw Error("Missing editor version label");
-  page=page.replace(versionTag, `<span id="softwareVersion" data-build="${sha}" data-build-id="${buildId}">${manifest.label}</span>`);
+  page=page.replace(versionTag, `<span id="softwareVersion" data-build="${sha}" data-build-id="${buildId}" data-editor-version="${version}" data-environment="${manifest.environment}">${manifest.label}</span>`);
   // Every build, including Stable, has unique asset URLs. Avoid old HTML/JS mixtures.
   page=page.replace(/((?:src|href)=")(?:\.\.\/|\/)?assets\/((?:js|css)\/[^"?]+)(?:\?[^"]*)?"/g,
     (_,attr,file)=>`${attr}/assets/builds/${assetBuild}/${file}"`);

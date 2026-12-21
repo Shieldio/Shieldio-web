@@ -12,6 +12,13 @@ const BLOCK_SET = new Set(BLOCK_TYPES);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const isId = value => typeof value === "string" && UUID.test(value);
 const VERSION = /^20\d{2}\.\d{2}\.\d{2}\.\d{1,3}$/;
+const STAGE_VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}-[a-z0-9]+(?:\.[a-z0-9]+){0,5}$/;
+const isStageVersion = value => typeof value === "string" && value.length <= 48 && STAGE_VERSION.test(value);
+const BUILD = /^[a-f0-9]{7,40}$|^\d{1,20}\.\d{1,6}$/;
+const durationMs = value => Number.isInteger(value) && value >= 0 && value <= 120000;
+const runtimeStages = ["startup", "compiler", "compile", "upload"];
+const startupPhases = ["dom", "resources", "blocklyAndProject", "programmingUI"];
+const operationPhases = ["totalMs", "generation", "initialize", "compileTotal", "usbSelection", "reset", "write", "verify", "flash", "sram"];
 const HOST = "shieldio.cz";
 const CONTROL = "/control-center/";
 const INGEST = "/api/editor-feedback/";
@@ -39,9 +46,29 @@ function shape(value, keys) {
     Object.keys(value).every(key => keys.includes(key));
 }
 
-export function validateEventBatch(data) {
+export function validateRuntimeSample(data) {
+  if (!shape(data, ["id", "version", "build", "kind", "status", "phases", "attempts"]) ||
+      !isId(data.id) || !isStageVersion(data.version) || typeof data.build !== "string" || !BUILD.test(data.build) ||
+      !runtimeStages.includes(data.kind)) return false;
+  if (data.kind === "startup") {
+    return ["ready", "failed"].includes(data.status) && !("attempts" in data) &&
+      shape(data.phases, startupPhases) && Object.values(data.phases).every(durationMs);
+  }
+  if (data.kind === "compile" || data.kind === "upload") {
+    return data.status === "ready" && !("attempts" in data) && shape(data.phases, operationPhases) &&
+      durationMs(data.phases.totalMs) && Object.values(data.phases).every(durationMs);
+  }
+  return ["ready", "unavailable"].includes(data.status) && !("phases" in data) &&
+    Array.isArray(data.attempts) && data.attempts.length >= 1 && data.attempts.length <= 3 &&
+    data.attempts.every(attempt => shape(attempt, ["ms", "result", "http", "ray"]) &&
+      durationMs(attempt.ms) && ["ok", "http", "timeout", "network"].includes(attempt.result) &&
+      (attempt.http === null || Number.isInteger(attempt.http) && attempt.http >= 100 && attempt.http <= 599) &&
+      (attempt.ray === null || typeof attempt.ray === "string" && /^[a-f0-9]{16,32}(?:-[a-z]{3})?$/i.test(attempt.ray)));
+}
+
+export function validateEventBatch(data, stage = false) {
   if (!shape(data, ["id", "version", "events"]) || !isId(data.id) ||
-      !ACCEPTED_VERSIONS.includes(data.version) || !Array.isArray(data.events) ||
+      !(ACCEPTED_VERSIONS.includes(data.version) || stage && isStageVersion(data.version)) || !Array.isArray(data.events) ||
       data.events.length < 1 || data.events.length > 2) return false;
   if (data.events.length === 2) {
     const [first, second] = data.events;
@@ -55,9 +82,9 @@ export function validateEventBatch(data) {
     if (!shape(event, ["kind", "mode", "editor", "category", "stage", "blocks", "board", "duration"]) ||
         !KINDS.includes(event.kind) || !MODES.includes(event.mode) || !EDITORS.includes(event.editor)) return false;
     const operation = event.kind.startsWith("compile_") || event.kind.startsWith("upload_");
-    if ("board" in event && (!operation || data.version !== EDITOR_VERSION ||
+    if ("board" in event && (!operation || data.version !== EDITOR_VERSION && !(stage && isStageVersion(data.version)) ||
         typeof event.board !== "string" || !Object.hasOwn(BOARDS, event.board))) return false;
-    if ("duration" in event && (data.version !== EDITOR_VERSION || !["compile_ok", "upload_ok"].includes(event.kind) ||
+    if ("duration" in event && (data.version !== EDITOR_VERSION && !(stage && isStageVersion(data.version)) || !["compile_ok", "upload_ok"].includes(event.kind) ||
         !Number.isInteger(event.duration) || event.duration < 0 || event.duration >= TIME_BUCKETS.length)) return false;
     const failure = event.kind.endsWith("_error") || event.kind === "diagnostic";
     if (failure ? !Object.hasOwn(ERRORS, event.category) || !Object.hasOwn(STAGES, event.stage) :
@@ -70,7 +97,7 @@ export function validateEventBatch(data) {
   });
 }
 
-export function validateReport(data) {
+export function validateReport(data, stage = false) {
   if (!shape(data, ["id", "category", "description", "diagnostic", "website"]) ||
       !isId(data.id) || !Object.hasOwn(REPORT_CATEGORIES, data.category) ||
       typeof data.description !== "string" || data.website !== "") return 400;
@@ -79,7 +106,7 @@ export function validateReport(data) {
   if (/[@<>]|https?:|www\.|\b(?:\d[\s.()-]*){7,}|(?:^|\n)\s*#\s*include|\b(?:void\s+(?:setup|loop)|Serial\.\w+)\s*\(|\x60{3}|\b(?:sériové číslo|serial number|s\/n)\s*[:=]/iu.test(description)) return 422;
   const info = data.diagnostic;
   if (info !== null && (!shape(info, ["version", "mode", "editor", "category", "stage"]) ||
-      !ACCEPTED_VERSIONS.includes(info.version) || !MODES.includes(info.mode) || !EDITORS.includes(info.editor) ||
+      !(ACCEPTED_VERSIONS.includes(info.version) || stage && isStageVersion(info.version)) || !MODES.includes(info.mode) || !EDITORS.includes(info.editor) ||
       (("category" in info || "stage" in info) && (!Object.hasOwn(ERRORS, info.category) || !Object.hasOwn(STAGES, info.stage))))) return 400;
   return 200;
 }
@@ -142,7 +169,7 @@ export function readFilters(url, now = Date.now()) {
   const from = Number.isFinite(start) ? Math.max(today - 179 * DAYS, Math.min(to, start)) : Math.max(today - 179 * DAYS, to - 29 * DAYS);
   return {
     from, to: to + DAYS, mode: MODES.includes(mode) ? mode : "", editor: EDITORS.includes(editor) ? editor : "",
-    version: VERSION.test(version || "") ? version : "", state: REPORT_STATES.includes(state) ? state : "",
+    version: VERSION.test(version || "") || isStageVersion(version) ? version : "", state: REPORT_STATES.includes(state) ? state : "",
     block: BLOCK_SET.has(block) ? block : "", page: Math.min(500, Math.max(1, page || 1)),
   };
 }
@@ -155,11 +182,15 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
   const { pathname } = url;
   if (pathname !== CONTROL.slice(0, -1) && !pathname.startsWith(CONTROL) && !pathname.startsWith(INGEST)) return null;
   const dataset = (url.hostname === HOST || (pathname.startsWith(INGEST) && url.hostname === "code.shieldio.cz")) && url.protocol === "https:" ? "production" :
-    env.EDITOR_ANALYTICS_STAGE === "true" && url.hostname==="test.code.shieldio.cz" && url.protocol==="https:" && pathname===INGEST+"reports" ? "stage" :
+    env.EDITOR_ANALYTICS_STAGE === "true" && url.hostname==="test.code.shieldio.cz" && url.protocol==="https:" && ![INGEST + "traffic", CONTROL + "seo"].includes(pathname) ? "stage" :
     env.EDITOR_ANALYTICS_TEST === "true" && ["localhost", "127.0.0.1"].includes(url.hostname) ? "test" : null;
   if (!dataset) return respond(null, 404);
   const admin = !pathname.startsWith(INGEST);
   try {
+    if (admin && dataset === "stage" && !env.EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST) {
+      return respond("Přístup do testovacího Control Center vyžaduje nastavení přihlašovacího údaje. Veřejný stav je na /stav/.", 503,
+        { "Content-Type": "text/plain; charset=utf-8" });
+    }
     if (admin && !(await authorized(request, env.EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST))) {
       const key = request.headers.get("CF-Connecting-IP") || "local";
       if (!env.EDITOR_ADMIN_LIMIT) return respond(null, 503);
@@ -170,7 +201,7 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       });
     }
     if (!admin) {
-      if (![INGEST + "events", INGEST + "reports", INGEST + "traffic"].includes(pathname)) return respond(null, 404);
+      if (![INGEST + "events", INGEST + "reports", INGEST + "traffic", ...(dataset === "stage" ? [INGEST + "runtime"] : [])].includes(pathname)) return respond(null, 404);
       if (request.method !== "POST") return respond(null, 405, { Allow: "POST" });
       if (!sameOrigin(request, url)) return respond(null, 403);
       if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") return respond(null, 415);
@@ -184,8 +215,9 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       if (!raw) return respond(null, 400);
       let data;
       try { data = JSON.parse(raw); } catch { return respond(null, 400); }
-      const validity = kind === "reports" ? validateReport(data) :
-        (kind === "traffic" ? validateTraffic(data) : validateEventBatch(data)) ? 200 : 400;
+      const validity = kind === "reports" ? validateReport(data, dataset === "stage") :
+        (kind === "traffic" ? validateTraffic(data) : kind === "runtime" ? validateRuntimeSample(data) :
+          validateEventBatch(data, dataset === "stage")) ? 200 : 400;
       if (validity !== 200) return respond(null, validity);
       const bucket = kind === "reports" ? "reports" : "events";
       const stored = await analyticsStore(env, dataset + ":" + bucket)
@@ -218,12 +250,13 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       });
       return respond(renderTraffic(await result.json(), filters), 200, { "Content-Type": "text/html; charset=utf-8" });
     }
+    const statusRequest = dataset === "stage" && pathname !== CONTROL + "statistics.csv" ? getStageBuild(env) : undefined;
     const summaryRequest = analyticsStore(env, dataset + ":events").fetch("https://storage.internal/summary", {
       method: "POST", body: JSON.stringify(filters),
     });
     if (pathname === CONTROL + "overview") {
       const stats = await (await summaryRequest).json();
-      return respond(request.method === "HEAD" ? null : renderOverview(stats, filters), 200,
+      return respond(request.method === "HEAD" ? null : renderOverview(stats, filters, await statusRequest), 200,
         { "Content-Type": "text/html; charset=utf-8" });
     }
     if (pathname.endsWith(".csv")) {
@@ -236,7 +269,7 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
       method: "POST", body: JSON.stringify(filters),
     });
     const [stats, reports] = await Promise.all([summaryRequest, reportsRequest].map(async result => (await result).json()));
-    return respond(request.method === "HEAD" ? null : renderControlCenter(stats, reports, filters, dataset), 200,
+    return respond(request.method === "HEAD" ? null : renderControlCenter(stats, reports, filters, dataset, await statusRequest), 200,
       {
         "Content-Type": "text/html; charset=utf-8",
         "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
@@ -244,6 +277,17 @@ export async function handleEditorAnalytics(request, env, url = new URL(request.
   } catch {
     return respond("Služba je dočasně nedostupná.", 503, { "Retry-After": "60", "Content-Type": "text/plain; charset=utf-8" });
   }
+}
+
+export async function getStageBuild(env) {
+  try {
+    const response = await env.ASSETS.fetch(new Request("https://test.code.shieldio.cz/assets/data/code-build-manifest.json"));
+    if (response.ok) {
+      const { sha, version, label, buildId, compiler, display, generator, blockly, arduinoCore, builtAt } = await response.json();
+      return { sha, version, label, buildId, compiler, display, generator, blockly, arduinoCore, builtAt };
+    }
+  } catch {}
+  return null;
 }
 
 export class EditorAnalyticsStore {
@@ -276,6 +320,11 @@ export class EditorAnalyticsStore {
         is_returning INTEGER NOT NULL, editor_opened INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS traffic_ts ON traffic(ts);
+      CREATE TABLE IF NOT EXISTS runtime (
+        id TEXT PRIMARY KEY, ts INTEGER NOT NULL, version TEXT NOT NULL, build TEXT NOT NULL,
+        kind TEXT NOT NULL, status TEXT NOT NULL, sample TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS runtime_ts ON runtime(ts);
       CREATE TABLE IF NOT EXISTS budget (minute INTEGER PRIMARY KEY, writes INTEGER NOT NULL);
     `);
   }
@@ -303,6 +352,16 @@ export class EditorAnalyticsStore {
           this.sql.exec("INSERT INTO blocks VALUES (?, ?, ?)", data.id, type, count);
         }
       }
+      return 204;
+    });
+  }
+
+  saveRuntime(data, now) {
+    return this.storage.transactionSync(() => {
+      if (this.sql.exec("SELECT 1 FROM runtime WHERE id = ?", data.id).toArray().length) return 204;
+      if (!this.reserve(now, 480)) return 429;
+      this.sql.exec("INSERT INTO runtime VALUES (?, ?, ?, ?, ?, ?, ?)", data.id, now, data.version, data.build,
+        data.kind, data.status, JSON.stringify(data.phases || data.attempts));
       return 204;
     });
   }
@@ -363,7 +422,16 @@ export class EditorAnalyticsStore {
       GROUP BY day, b.type ORDER BY day`, ...values, block).toArray() : [];
     const versions = this.sql.exec("SELECT DISTINCT version FROM events WHERE ts >= ? ORDER BY version DESC",
       Date.now() - 180 * DAYS).toArray().map(row => row.version);
-    return { trend, errors, blocks, blockTrend, versions, operations, measurements };
+    const runtimeWhere = "ts >= ? AND ts < ?" + (version ? " AND version = ?" : "");
+    const runtimeValues = version ? [from, to, version] : [from, to];
+    const runtimeTotals = this.sql.exec(`SELECT kind, status, COUNT(*) AS count FROM runtime
+      WHERE ${runtimeWhere} GROUP BY kind, status`, ...runtimeValues).toArray();
+    const runtime = this.sql.exec(`SELECT ts, version, build, kind, status, sample FROM runtime
+      WHERE ${runtimeWhere} ORDER BY ts DESC, id LIMIT 30`, ...runtimeValues).toArray();
+    for (const row of this.sql.exec("SELECT DISTINCT version FROM runtime").toArray()) {
+      if (!versions.includes(row.version)) versions.push(row.version);
+    }
+    return { trend, errors, blocks, blockTrend, versions, operations, measurements, runtime, runtimeTotals };
   }
 
   reports({ from, to, mode, editor, version, state, page }) {
@@ -383,10 +451,10 @@ export class EditorAnalyticsStore {
     const data = await request.json();
     const now = Date.now();
     if (pathname === "/traffic-summary") return Response.json(this.trafficSummary(data));
-    if (pathname === "/events" || pathname === "/reports" || pathname === "/traffic") {
+    if (pathname === "/events" || pathname === "/reports" || pathname === "/traffic" || pathname === "/runtime") {
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(now + 3600000);
       const status = pathname === "/traffic" ? this.saveTraffic(data, now) :
-        pathname === "/events" ? this.saveEvents(data, now) : this.saveReport(data, now);
+        pathname === "/events" ? this.saveEvents(data, now) : pathname === "/runtime" ? this.saveRuntime(data, now) : this.saveReport(data, now);
       return new Response(null, { status });
     }
     if (pathname === "/summary") return Response.json(this.summary(data));
@@ -404,13 +472,14 @@ export class EditorAnalyticsStore {
     const reportsBefore = now - 90 * DAYS + 3600000;
     this.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM traffic WHERE ts < ?", reportsBefore);
+      this.sql.exec("DELETE FROM runtime WHERE ts < ?", now - 30 * DAYS + 3600000);
       this.sql.exec("DELETE FROM blocks WHERE id IN (SELECT id FROM events WHERE ts < ? AND kind = 'upload_ok')", eventsBefore);
       this.sql.exec("DELETE FROM event_metrics WHERE id IN (SELECT id FROM events WHERE ts < ?)", eventsBefore);
       this.sql.exec("DELETE FROM events WHERE ts < ?", eventsBefore);
       this.sql.exec("DELETE FROM reports WHERE ts < ?", reportsBefore);
       this.sql.exec("DELETE FROM budget WHERE minute < ?", Math.floor(now / 60000));
     });
-    if (this.sql.exec("SELECT 1 FROM events UNION ALL SELECT 1 FROM reports UNION ALL SELECT 1 FROM traffic LIMIT 1").toArray().length) {
+    if (this.sql.exec("SELECT 1 FROM events UNION ALL SELECT 1 FROM reports UNION ALL SELECT 1 FROM traffic UNION ALL SELECT 1 FROM runtime LIMIT 1").toArray().length) {
       await this.storage.setAlarm(now + 3600000);
     }
   }

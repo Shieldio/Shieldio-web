@@ -19,12 +19,12 @@ export function classifyError(error, stage) {
   if (["compileTimeout", "SERIAL_TIMEOUT"].includes(message) || error?.name === "TimeoutError") return "timeout";
   if (["codeUnavailable", "errorGenerated", "codeChanged"].includes(message)) return "code_generation";
   if (["FLASH_OVERFLOW", "RAM_OVERFLOW"].includes(message)) return "memory_limit";
-  if (["BOOTLOADER_SYNC", "STK_RESPONSE"].includes(message)) return "board_no_response";
+  if (["BOOTLOADER_SYNC", "BOOTLOADER_AUTO_SYNC", "STK_RESPONSE"].includes(message)) return "board_no_response";
   if (["WRONG_CHIP", "BOARD_UNSUPPORTED"].includes(message)) return "wrong_board";
   if (message === "VERIFY_FAILED") return "verify_failed";
   if (stage === "compile" && (/^(?:HEX_|LIBRARY_|Compiler exited|avr-.+ failed)/.test(message) || error?.details)) return "compilation";
   if (stage !== "compile") {
-    if (/\b(?:busy|in use|already open)\b/i.test(message) || error?.name === "InvalidStateError") return "port_busy";
+    if (message === "usbPortBusy" || /\b(?:busy|in use|already open)\b/i.test(message) || error?.name === "InvalidStateError") return "port_busy";
     if (message === "SERIAL_DISCONNECTED" || ["NetworkError", "NotAllowedError", "SecurityError", "NotFoundError"].includes(error?.name)) return "usb_serial";
   }
   return "unexpected";
@@ -55,6 +55,13 @@ export function countProgramBlocks(workspace, calledDefinition = () => null) {
 }
 
 export function createEditorAnalytics({ context, supported }) {
+  const identity = byId("softwareVersion")?.dataset;
+  const isStage = identity?.environment === "Beta" && window.location?.hostname === "test.code.shieldio.cz";
+  const editorVersion = isStage ? identity.editorVersion : EDITOR_VERSION;
+  if (isStage) {
+    byId("analyticsStageSettings").hidden = false;
+    byId("analyticsStagePrompt").hidden = false;
+  }
   const dialog = byId("feedbackDialog");
   const form = byId("feedbackForm");
   const choice = byId("analyticsChoice");
@@ -95,11 +102,41 @@ export function createEditorAnalytics({ context, supported }) {
     delivery.textContent = optedIn ? text(...messages[deliveryState]) : "";
   }
 
+  let startupSent = "";
+  let lastProbe = "";
+  function sendRuntime(kind, sample) {
+    if (!isStage || !optedIn || !sample) return;
+    if (kind === "startup") {
+      const { state, dom, resources, blocklyAndProject, programmingUI } = sample;
+      if (state === "loading" || startupSent === state) return;
+      startupSent = state;
+      const phases = Object.fromEntries(Object.entries({ dom, resources, blocklyAndProject, programmingUI })
+        .filter(([, value]) => Number.isInteger(value) && value >= 0 && value <= 120000));
+      void send("runtime", { id: crypto.randomUUID(), kind, status: state, phases, version: editorVersion, build: identity.buildId }).catch(() => {});
+      return;
+    }
+    if (sample.state === "checking" || !sample.attempts.length) return;
+    const probe = sample.attempts[0].at;
+    if (probe === lastProbe) return;
+    lastProbe = probe;
+    const attempts = sample.attempts.map(({ ms, result, status, ray }) => ({
+      ms: Math.min(ms, 120000), result, http: status, ray,
+    }));
+    void send("runtime", { id: crypto.randomUUID(), kind, status: sample.state, attempts, version: editorVersion, build: identity.buildId }).catch(() => {});
+  }
+  const startup = () => sendRuntime("startup", window.SHIELDIO_STARTUP_TIMING?.());
+  const compiler = () => sendRuntime("compiler", window.SHIELDIO_COMPILER_HEALTH?.());
+  if (isStage) {
+    window.addEventListener("load", startup);
+    window.addEventListener("shieldio:startup-diagnostic", startup);
+    window.addEventListener("shieldio:compiler-health", compiler);
+  }
+
   async function deliver(items) {
     if (!optedIn || !items.length) return;
     const revision = consentRevision;
     const sequence = ++lastDelivery;
-    const data = { id: crypto.randomUUID(), version: EDITOR_VERSION, events: items };
+    const data = { id: crypto.randomUUID(), version: editorVersion, events: items };
     const permitted = () => optedIn && revision === consentRevision;
     function update(state) {
       if (!permitted() || sequence !== lastDelivery) return;
@@ -150,6 +187,7 @@ export function createEditorAnalytics({ context, supported }) {
     deliveryState = "idle";
     paintMeasurement();
     modeChanged();
+    if (isStage && optedIn) { startup(); compiler(); }
   }
 
   byId("analyticsAccept").addEventListener("click", () => applyPreference("on", true));
@@ -161,7 +199,7 @@ export function createEditorAnalytics({ context, supported }) {
 
   function setError(category, stage, snapshot) {
     if (!category) return;
-    lastError = { version: EDITOR_VERSION, ...snapshot, category, stage };
+    lastError = { version: editorVersion, ...snapshot, category, stage };
     feedbackAfterError.hidden = false;
   }
 
@@ -199,10 +237,22 @@ export function createEditorAnalytics({ context, supported }) {
         if (stage === "compile") compileResult = outcome("compile_error", category, stage);
         if (upload) uploadResult = outcome("upload_error", category, stage);
       },
-      finish() {
+      finish(metrics) {
         if (finished) return;
         finished = true;
-        if (permittedAtStart && revisionAtStart === consentRevision) events([compileResult, uploadResult].filter(Boolean));
+        if (!permittedAtStart || revisionAtStart !== consentRevision) return;
+        events([compileResult, uploadResult].filter(Boolean));
+        if (isStage && metrics?.ok && (compileResult || uploadResult)) {
+          const values = { totalMs: metrics.totalMs, flash: metrics.memory?.flash, sram: metrics.memory?.sram };
+          for (const phase of ["generation", "initialize", "compileTotal", "usbSelection", "reset", "write", "verify"]) {
+            values[phase] = metrics.phases[phase];
+          }
+          const phases = Object.fromEntries(Object.entries(values)
+            .filter(([, value]) => Number.isFinite(value) && value >= 0)
+            .map(([key, value]) => [key, Math.min(120000, Math.round(value))]));
+          void send("runtime", { id: crypto.randomUUID(), kind: upload ? "upload" : "compile", status: "ready",
+            phases, version: editorVersion, build: identity.buildId }).catch(() => {});
+        }
       },
     };
   }
@@ -221,7 +271,7 @@ export function createEditorAnalytics({ context, supported }) {
   }
 
   function open(afterError) {
-    const current = { version: EDITOR_VERSION, ...context() };
+    const current = { version: editorVersion, ...context() };
     draft = afterError && lastError ? lastError : supported ? current :
       { ...current, category: "unsupported_browser", stage: "compatibility" };
     if (afterError && lastError && !byId("feedbackDescription").value) {
@@ -274,5 +324,9 @@ export function createEditorAnalytics({ context, supported }) {
   paintMeasurement();
   if (!privacySignal && preference === null) prompt.show?.();
   modeChanged();
+  if (isStage && optedIn) {
+    if (document.readyState === "complete") startup();
+    compiler();
+  }
   return { attempt, modeChanged, diagnostic, clearError() { lastError = null; feedbackAfterError.hidden = true; }, get enabled() { return optedIn; } };
 }

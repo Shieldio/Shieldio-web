@@ -61,3 +61,26 @@ Obnova SQLite přes Cloudflare může zahrnovat posledních 30 dní.
 `node --test tests/editor-analytics.test.mjs` ověřuje vstupní schéma,
 zápis do SQLite, idempotenci, oddělení prostředí, výpočty, export,
 přístup do dashboardu a změny stavů. Testy potřebují Node 22.13 nebo novější.
+
+## Monitoring CodeStage
+
+[Veřejný stav CodeStage](https://test.code.shieldio.cz/stav/) ukazuje manifest
+a kontroluje dostupnost HTML editoru, JavaScriptu a kompilátoru WASM přímo ve
+Workeru. Tato kontrola nenahrazuje měření v žákově prohlížeči.
+
+[Testovací Control Center](https://test.code.shieldio.cz/control-center/) používá
+oddělená data. Po zapnutí statistik přijímá výsledky kompilace, nahrávání,
+doby startu a stav zdrojů kompilátoru. Přehled posledních měření ukazuje build
+ID, fáze, velikost Flash a statické SRAM, dostupné stavové kódy a Ray ID
+síťové kontroly. Zdroje programu, názvy projektů, identifikátory USB ani sériový
+výpis se neukládají. Provozní měření expirují do 30 dnů a v přehledu se filtrují
+obdobím a verzí. Chybu před načtením statistického modulu nelze z prohlížeče
+odeslat, takové případy vyžadují síťový záznam nebo nezávislou kontrolu.
+
+Na Workeru `shieldio-code-stage` nastavte samostatný secret
+`EDITOR_ANALYTICS_ADMIN_SECRET_DIGEST` podle stejného formátu jako u
+produkčního přihlášení. Pro nastavení použijte příslušný testovací Worker
+v Cloudflare nebo příkaz Wrangler s `--config wrangler.code-stage.jsonc`.
+Do repozitáře ani do protokolů nevkládejte heslo či otisk. Bez nastaveného
+secretu je chráněný přehled nedostupný. Veřejný stav i dobrovolné měření na
+CodeStage fungují samostatně.

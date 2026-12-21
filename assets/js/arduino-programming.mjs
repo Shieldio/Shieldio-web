@@ -1235,7 +1235,6 @@ async function run(upload, { recover = false } = {}) {
     showError(controller.signal.aborted && !disconnected ? failure : error, stage);
   } finally {
     try {
-      try { attempt?.finish(); } catch {}
       if (resumeSerial && uploaded && selectedPort && !disconnected) {
         try { await boundedSerial(() => startSerial(), { signal: controller.signal, timeout: 3500 }); }
         catch { serialStatusKey = "serialError"; }
@@ -1243,6 +1242,7 @@ async function run(upload, { recover = false } = {}) {
     } finally {
       markFlashPhase(null);
       metrics.totalMs = performance.now() - started;
+      try { attempt?.finish(metrics); } catch {}
       if (typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("shieldio:operation-metrics", {detail:metrics}));
       uploadRequested = false;
       operationButton = null;

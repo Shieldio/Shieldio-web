@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { EDITOR_VERSION, LEGACY_EDITOR_VERSION, BLOCK_TYPES } from "../assets/js/shieldio-analytics-schema.mjs";
 import { classifyError, countProgramBlocks, createEditorAnalytics } from "../assets/js/shieldio-analytics.mjs";
 import { EditorAnalyticsStore, readFilters, validateEventBatch, handleEditorAnalytics } from "../workers/editor-analytics.mjs";
+import stageWorker from "../workers/code-stage.mjs";
 import { calculateStats } from "../workers/editor-control-center.mjs";
 
 const origin = "https://shieldio.cz";
@@ -308,4 +309,62 @@ test("traffic uses the existing store and converts a session only once", async (
   db.prepare("UPDATE traffic SET ts = ?").run(Date.now() - 91 * 86400000);
   await object.alarm();
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM traffic").get().count, 0);
+});
+
+test("CodeStage stores consented runtime measurements in its own dataset and protects the dashboard", async () => {
+  const f = fixture();
+  const origin = "https://test.code.shieldio.cz";
+  const version = "1.0.10-rc.beta.a.1";
+  const buildId = "50800477072.2";
+  const sha = "b217926b1fbed847073ed02cb9f1980a8751a157";
+  f.env.EDITOR_ANALYTICS_STAGE = "true";
+  f.env.ASSETS = { async fetch(input) {
+    const path = new URL(typeof input === "string" ? input : input.url).pathname;
+    if (path.endsWith("code-build-manifest.json")) return Response.json({ version, buildId, sha, display: "1.0.4" });
+    if (path === "/instructions/blokovy-editor") return new Response(null, { headers: { "Content-Type": "text/html" } });
+    if (path.endsWith("cc1plus.wasm")) return new Response(null, { headers: { "Content-Type": "application/wasm" } });
+    if (path === `/assets/builds/${sha.slice(0, 12)}/js/blockly-editor.js`) {
+      return new Response(null, { headers: { "Content-Type": "text/javascript" } });
+    }
+    return new Response(null, { status: 404 });
+  } };
+  const request = (path, init) => stageWorker.fetch(new Request(origin + path, init), f.env);
+  const post = (path, body) => request("/api/editor-feedback/" + path, {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+
+  assert.equal((await request("/control-center/")).status, 503);
+  const publicStatus = await request("/stav/");
+  assert.equal(publicStatus.status, 200);
+  assert.match(publicStatus.headers.get("Cache-Control"), /no-store/);
+  assert.match(await publicStatus.text(), /Kompilátor WASM/);
+  assert.equal(await (await request("/stav/", { method: "HEAD" })).text(), "");
+
+  const health = { id: crypto.randomUUID(), version, build: buildId, kind: "compiler", status: "unavailable",
+    attempts: [{ ms: 310, result: "http", http: 503, ray: "1234567890abcdef-PRG" }] };
+  const startup = { id: crypto.randomUUID(), version, build: buildId, kind: "startup", status: "ready",
+    phases: { dom: 12, blocklyAndProject: 34, programmingUI: 20 } };
+  const operation = { id: crypto.randomUUID(), version, build: buildId, kind: "upload", status: "ready",
+    phases: { totalMs: 802, write: 400, verify: 300, flash: 900, sram: 80 } };
+  for (const sample of [health, startup, operation, health]) assert.equal((await post("runtime", sample)).status, 204);
+  assert.equal((await post("runtime", { ...startup, phases: { source: "sketch" } })).status, 400);
+  assert.equal((await f.submit("runtime", startup)).status, 404);
+  assert.equal((await post("events", { ...batch(), version })).status, 204);
+  assert.equal((await request("/api/editor-feedback/traffic")).status, 404);
+  assert.equal(f.get("stage:events").db.prepare("SELECT COUNT(*) AS n FROM runtime").get().n, 3);
+  assert.equal(f.get("production:events").db.prepare("SELECT COUNT(*) AS n FROM runtime").get().n, 0);
+
+  assert.equal((await request("/control-center/")).status, 401);
+  const page = await request("/control-center/?version=" + version, { headers: { Authorization: f.authorization } });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /50800477072\.2/);
+  assert.match(html, /HTTP 503 · Ray 1234567890abcdef-PRG/);
+  assert.match(html, /<h3>Nahrávání<\/h3><strong>100/);
+  assert.match(html, /Statická SRAM · 80 B/);
+  assert.doesNotMatch(html, /Vyhledávání a návštěvnost/);
+  const filtered = await request("/control-center/overview?version=1.0.9-beta.1", { headers: { Authorization: f.authorization } });
+  assert.doesNotMatch(await filtered.text(), /1234567890abcdef-PRG/);
+  const published = await (await request("/stav/")).text();
+  assert.doesNotMatch(published, /1234567890abcdef-PRG|Statická SRAM/);
 });
