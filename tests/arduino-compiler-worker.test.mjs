@@ -19,6 +19,7 @@ console.log('Worker: local Shieldio library, source line mapping, transitive OLE
 await self.onmessage({data:{source:'void setup(){} void loop(){}',board:'uno',libraries:[]}});
 assert.equal(options.board,'uno','Worker forwards the selected target');
 
-// Ensure the bundled display driver bounds AVR I2C waits and keeps failed dirty transfers pending.
-assert.match(display.files.find(f=>f.path==='src/ShieldioDisplay.cpp').content,/Wire\.setWireTimeout\(25000UL, true\)/);
-assert.match(display.files.find(f=>f.path==='src/ShieldioDisplay.cpp').content,/if \(Wire\.endTransmission\(\) != 0\) return;/);
+// The packaged AVR build must use the active timeout guard and keep a failed page pending.
+const driver=display.files.find(f=>f.path==='src/ShieldioDisplay.cpp').content;
+assert.match(driver,/defined\(ARDUINO_ARCH_AVR\).*\n\s*Wire\.setWireTimeout\(2500UL, true\)/);
+assert.match(driver,/if \(!sendRow\(page\)\) \{ failTransfer\(page\); return false; \}\s*dirtyPages_ &=/);

@@ -564,7 +564,11 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   await hold.click();
   assert.equal(await page.locator('.creative-card').count(),2,'Early release keeps the creation');
   await hold.press('Enter');
+  assert.equal(await page.locator('.creative-card').count(),2,'A key tap keeps the creation');
+  await hold.focus();
+  await page.keyboard.down('Enter');
   await copy.waitFor({state:'detached'});
+  await page.keyboard.up('Enter');
   assert.equal(await page.locator('.creative-card').count(),1,'Only the chosen copy is removed');
   await page.getByRole('button',{name:'Vlastní',exact:true}).click();
   const downloadEvent = page.waitForEvent('download');
