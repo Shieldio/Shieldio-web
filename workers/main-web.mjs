@@ -183,7 +183,7 @@ export function addSecurityHeaders(headers, contentType = "", path = "/") {
   if (/^text\/html(?:\s*;|$)/i.test(contentType)) {
     ensure("X-Frame-Options", "DENY");
     ensure("Content-Security-Policy", `script-src ${scriptSources(path)}; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'`);
-  } else if (path === COMPILER_WORKER) {
+  } else if (path === COMPILER_WORKER || /^\/assets\/builds\/[\w.-]+\/js\/arduino-compiler-worker\.mjs$/.test(path)) {
     ensure("Content-Security-Policy", `script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self' https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@${avrIntegrity.version}/; object-src 'none'`);
   }
   return headers;
@@ -372,12 +372,20 @@ export const sharedApplication = {
     }
     const original = await env.ASSETS.fetch(request);
     const type = original.headers.get("content-type") || "";
+    if (/^\/assets\/(?:builds\/)?/.test(url.pathname) && /\.(?:js|mjs|css|wasm|json)$/.test(url.pathname) && /^text\/html\b/i.test(type)) {
+      return new Response(request.method === "HEAD" ? null : "Asset not found", {
+        status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+      });
+    }
     const policyPath = original.status === 404 ? "/404.html" : url.pathname;
     const headers = addSecurityHeaders(new Headers(original.headers), type, policyPath);
     if (/^\/instructions\/blokovy-editor(?:\.html)?$/.test(url.pathname) && url.searchParams.has('share')) {
       headers.set('X-Robots-Tag','noindex, nofollow');headers.set('Referrer-Policy','no-referrer');headers.set('Cache-Control','no-store');
     }
-    if ([200, 206, 304].includes(original.status) && url.pathname.startsWith(avrIntegrity.prefix)) {
+    if (/^\/instructions\/blokovy-editor(?:\.html)?\/?$/.test(url.pathname) && !url.searchParams.has("share")) {
+      headers.set("Cache-Control", "no-cache");
+    }
+    if ([200, 206, 304].includes(original.status) && (url.pathname.startsWith(avrIntegrity.prefix) || /^\/assets\/builds\/[\w.-]+\//.test(url.pathname))) {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }
     if (original.status === 200 && /^text\/html(?:\s*;|$)/i.test(type) && ["/", "/index.html"].includes(url.pathname)) {

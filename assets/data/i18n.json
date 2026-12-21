@@ -7671,5 +7671,16 @@
   "web.survey.short": {
     "cs": "Dotazník",
     "en": "Questionnaire"
-  }
+  },
+  "programming.usbGuide": {"cs": "Jak připojit desku?", "en": "How do I connect the board?"},
+  "programming.usbGuideCable": {"cs": "Použij datový kabel USB-A → USB-C. Pokud se nový port neobjeví, vyzkoušej jiný ověřený datový kabel nebo jiný USB port.", "en": "Use a USB-A to USB-C data cable. If no new port appears, try another known data cable or another USB port."},
+  "programming.usbGuidePorts": {"cs": "Pokud vidíš více portů, zavři výběr, odpoj desku, otevři výběr a všimni si, který port zmizel. Po připojení desky vyber ten, který se objeví. Nevybírej automaticky první položku.", "en": "If you see several ports, close the chooser, unplug the board, open the chooser and check which port disappeared. Reconnect the board and choose the port that reappears. Avoid choosing the first item by default."},
+  "programming.usbChoose": {"cs": "Vybrat port", "en": "Choose port"},
+  "programming.returnToEditor": {"cs": "Zpět do editoru", "en": "Back to editor"},
+  "programming.serialPause": {"cs": "Pozastavit výpis", "en": "Pause output"},
+  "programming.serialFont": {"cs": "Velikost textu", "en": "Text size"},
+  "programming.compilerHealthRetry": {"cs": "Znovu ověřit kompilátor", "en": "Check compiler again"},
+  "programming.rcBarrier": {"cs": "Test: plynulá závora", "en": "Test: smooth barrier"},
+  "programming.rcOled": {"cs": "Test: logo a text OLED", "en": "Test: OLED logo and text"},
+  "programming.rcAnimals": {"cs": "Test: pět zvířat OLED", "en": "Test: five animals on OLED"}
 }

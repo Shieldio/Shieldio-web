@@ -1,23 +1,49 @@
 export function bindHoldToConfirm(button, enabled, submit) {
-  let timer;
-  const stop = () => {
+  let timer, input = null, committed = false;
+  function stop() {
     clearTimeout(timer);
+    input = null;
     button.removeAttribute("data-holding");
-  };
-  button.addEventListener("pointerdown", event => {
-    if (!enabled() || event.button !== 0 || !event.isPrimary) return;
-    stop();
+  }
+  function start(nextInput) {
+    if (input !== null || !enabled()) return;
+    committed = false;
+    input = nextInput;
     button.setAttribute("data-holding", "");
     timer = setTimeout(() => {
-      stop();
+      if (!enabled()) { stop(); return; }
+      committed = true;
+      button.removeAttribute("data-holding");
+      button.setAttribute("data-confirmed", "");
       submit();
     }, 750);
+  }
+  button.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    start("pointer");
   });
-  for (const event of ["pointerup", "pointercancel", "pointerleave", "blur"]) button.addEventListener(event, stop);
-  button.addEventListener("click", event => {
-    if (!enabled()) return;
+  const activationKey = event => event.key === " " || event.key === "Enter";
+  button.addEventListener("keydown", event => {
+    if (!activationKey(event)) return;
     event.preventDefault();
-    if (event.detail === 0) submit();
+    if (!event.repeat) start("keyboard");
   });
-  return stop;
+  button.addEventListener("keyup", event => {
+    if (!activationKey(event)) return;
+    event.preventDefault();
+    stop();
+  });
+  for (const event of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture", "blur"]) button.addEventListener(event, stop);
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    // Assistive technology may dispatch activation without pointer or key events.
+    if (!committed && event.detail === 0 && enabled() && !input) {
+      start("assistive");
+    }
+  });
+  return () => {
+    stop();
+    committed = false;
+    button.removeAttribute("data-confirmed");
+  };
 }

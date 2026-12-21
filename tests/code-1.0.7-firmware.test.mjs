@@ -16,7 +16,7 @@ test('emitted helpers and bundled SSD1306 render degrees, replace shrinking valu
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'shieldio-107-'));
  try{
   for(const file of lib.files){await fs.mkdir(path.dirname(path.join(dir,file.path)),{recursive:true});await fs.writeFile(path.join(dir,file.path),file.content);}
-  await fs.writeFile(path.join(dir,'Arduino.h'),'#pragma once\n#include <stdint.h>\n#include <stddef.h>\n#include <cstdio>\n#include <cstring>\n#define PROGMEM\n#define pgm_read_byte(p) (*(const uint8_t*)(p))\n#define pgm_read_word(p) (*(const uint16_t*)(p))\n#define PSTR(s) (s)\n#define F(s) reinterpret_cast<const __FlashStringHelper*>(s)\n#define snprintf_P snprintf\n#define strcpy_P strcpy\nclass __FlashStringHelper;\ninline void delay(unsigned long) {}\n');
+  await fs.writeFile(path.join(dir,'Arduino.h'),'#pragma once\n#include <stdint.h>\n#include <stddef.h>\n#include <cstdio>\n#include <cstring>\n#define PROGMEM\n#define pgm_read_byte(p) (*(const uint8_t*)(p))\n#define pgm_read_word(p) (*(const uint16_t*)(p))\n#define PSTR(s) (s)\n#define F(s) reinterpret_cast<const __FlashStringHelper*>(s)\n#define snprintf_P snprintf\n#define strcpy_P strcpy\nclass __FlashStringHelper;\nunsigned long millis();\ninline void delay(unsigned long) {}\n');
   await fs.writeFile(path.join(dir,'Wire.h'),`#pragma once
 #include <stdint.h>
 #include <vector>
@@ -27,7 +27,7 @@ struct FakeWire {
  void begin(){} void setClock(unsigned long){} void beginTransmission(uint8_t){tx.clear();}
  void write(uint8_t v){tx.push_back(v);}
  int endTransmission(){
-  if(tx[0]==0){int v=tx[1];if(cmd){if(cmd==0x21){if(arg==0)start=x=v;else end=v;}if(cmd==0x22&&arg==0)page=v;if(++arg==2){cmd=0;arg=0;}}else if(v==0x21||v==0x22)cmd=v;}
+  if(tx[0]==0){if(tx.size()==9 && tx[3]==0x21 && tx[6]==0x22){start=x=tx[4];end=tx[5];page=tx[7];}}
   else if(tx[0]==0x40){for(size_t i=1;i<tx.size();i++){ram.at(page*128+x)=tx[i];dataBytes++;if(++x>end)x=start;}}
   return 0;
  }
@@ -164,4 +164,64 @@ int main() {
   execFileSync('g++',['-std=c++14','-I',dir,path.join(dir,'main.cpp'),'-o',path.join(dir,'check')],{stdio:'pipe'});
   execFileSync(path.join(dir,'check'),[],{stdio:'pipe'});
  } finally { await fs.rm(dir,{recursive:true,force:true}); }
+});
+
+test('timed servo waits within its branch and writes intermediate commanded angles', async () => {
+  const { timedServo } = JSON.parse(await fs.readFile(process.env.BLOCKLY_FIXTURES, "utf8"));
+  assert.ok(timedServo);
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "shieldio-servo-"));
+  try {
+    await fs.writeFile(path.join(dir, "Servo.h"), `#pragma once
+#include <stdint.h>
+struct Servo {
+  int angle = 90, updates = 0;
+  void attach(uint8_t) {}
+  void write(int value) { angle = value; ++updates; }
+  int read() const { return angle; }
+};
+`);
+    const program = timedServo.replace(/#include <avr\/wdt.h>[\s\S]*?void setup\(\) \{ shOledClear\(\);/, "void setup() {");
+    await fs.writeFile(path.join(dir, "main.cpp"), `#include <cassert>
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+unsigned long nowMs = 0;
+int pins[16] = {};
+const uint8_t INPUT = 0, OUTPUT = 1, HIGH = 1, LOW = 0;
+unsigned long millis() { return nowMs; }
+void pinMode(uint8_t, uint8_t) {}
+void digitalWrite(uint8_t pin, int value) { pins[pin] = value; }
+int digitalRead(uint8_t pin) { return pins[pin]; }
+template<class T> T constrain(T value, T low, T high) {
+  return value < low ? low : value > high ? high : value;
+}
+${program}
+int main() {
+  setup();
+  pins[BUTTON1] = HIGH;
+  for (nowMs = 0; nowMs < 1000; ++nowMs) loop();
+  assert(pins[LED_GREEN] && !pins[LED_RED]);
+  assert(shieldioServo.read() >= 43 && shieldioServo.read() <= 46);
+  for (; nowMs < 2000; ++nowMs) loop();
+  assert(!pins[LED_RED]);
+  for (; nowMs < 2020; ++nowMs) loop();
+  assert(pins[LED_RED] && shieldioServo.read() == 90 && shieldioServo.updates > 50);
+  pins[BUTTON1] = LOW;
+  pins[LED_RED] = LOW;
+  for (; nowMs < 3000; ++nowMs) loop();
+  assert(!pins[LED_RED] && shieldioServo.read() > 0 && shieldioServo.read() < 90);
+  for (; nowMs < 4040; ++nowMs) loop();
+  assert(pins[LED_RED] && shieldioServo.read() == 0);
+  uint32_t first = shieldioStartServoMotion(180, 2, false);
+  assert(shieldioStartServoMotion(180, 2, false) == first);
+  nowMs += 250;
+  uint32_t latest = shieldioStartServoMotion(0, 2, false);
+  assert(latest && latest != first);
+  shieldioWriteServo(90);
+  assert(!shieldioServoDuration && shieldioServo.read() == 90);
+}
+`);
+    execFileSync("g++", ["-std=c++14", "-I", dir, path.join(dir, "main.cpp"), "-o", path.join(dir, "check")]);
+    execFileSync(path.join(dir, "check"));
+  } finally { await fs.rm(dir, {recursive:true, force:true}); }
 });

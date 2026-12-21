@@ -28,9 +28,10 @@ const INITIAL_LINEAR_MEMORY_BYTES = Object.freeze({
 const assetCache = new Map();
 const modules = new Map();
 const downloadCache = new Map();
-const bundledAssets = new URL("../arduino/avr-toolchain-0-2-0/", import.meta.url);
+const arduinoAssets = new URL(import.meta.url.startsWith("file:") ? "../arduino/" : "/assets/arduino/", import.meta.url);
+const bundledAssets = new URL("avr-toolchain-0-2-0/", arduinoAssets);
 const cdnAssets = new URL("https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/");
-const integrityUrl = new URL("../arduino/avr-integrity-0-2-0.json", import.meta.url);
+const integrityUrl = new URL("avr-integrity-0-2-0.json", arduinoAssets);
 let assetsBase = bundledAssets;
 let integrityPromise;
 

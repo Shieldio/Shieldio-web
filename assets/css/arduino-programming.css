@@ -1056,7 +1056,6 @@
 .programming-page #programmingStudio .shieldio-editor-identity #blockFamilyLabel {margin-inline-start:auto;}
 .programming-page #programmingStudio:not([data-busy="true"]) #uploadProgress {display:none;}
 .programming-page #programmingStudio:not([data-busy="true"]):not(:has(#memoryUsage:not([hidden]),#compilerErrors:not([hidden]),#projectNext:not([hidden]))) .programming-status {display:none;}
-.programming-page #blocklyDiv .shieldio-disconnected-block {opacity:.55;}
 @media (min-width:701px) { .programming-page {height:100dvh;min-height:0;overflow:hidden;} .programming-page .shieldio-footer {display:none;} .programming-page:has(#programmingStudio) .programming-studio {flex:1 1 0;height:auto;min-height:0;} }
 @media (max-width:700px) { .programming-page #programmingStudio .shieldio-editor-identity {flex-wrap:wrap;gap:2px 8px;} .programming-page #programmingStudio .shieldio-editor-identity :is(.programming-status-line,.shieldio-block-feedback) {flex:1 1 100%;} }
 
@@ -1361,3 +1360,59 @@
 @media (max-width:700px) {
   .programming-page #programmingStudio #editorSaveShort:not([hidden]) {display:inline;}
 }
+
+/* The console takes the workspace slot and leaves the command bar available. */
+.programming-page .programming-workspace:has(:is(#serialMonitorPanel,#serialPlotterPanel)[open]) > :is(#blocksPanel,#arduinoCodePanel) {
+  display: none;
+}
+.programming-page #programmingStudio :is(#serialMonitorPanel,#serialPlotterPanel)[open] {
+  position: relative; z-index: auto; inset: auto; order: 0;
+  display: flex; flex: 1 1 20rem; flex-direction: column; width: auto; min-height: 0; max-height: none;
+  padding: clamp(12px, 2vw, 22px) !important; box-shadow: none;
+}
+.programming-page .programming-workspace:has(:is(#serialMonitorPanel,#serialPlotterPanel)[open]) > .shieldio-editor-identity { order: 1; }
+.programming-page #programmingStudio :is(#serialMonitorPanel,#serialPlotterPanel) > summary { padding-inline-end: 8rem !important; }
+.programming-page #programmingStudio :is(#serialMonitorPanel,#serialPlotterPanel) .programming-aux-close {
+  width: auto; height: auto; min-height: 32px; padding: 4px 8px; border: 1px solid var(--line); font: inherit; font-size: .82rem;
+}
+.programming-page #programmingStudio #serialOutput {
+  flex: 1 1 auto; min-height: 7rem; height: auto; color: var(--ink);
+  font-size: var(--monitor-font-size, 16px); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.programming-page #serialPauseBtn[aria-pressed="true"] { border-color: var(--accent); background: var(--paper-2); }
+.programming-page .programming-usb-guide:not([hidden]) {
+  position: absolute; z-index: 2101; inset: 3.25rem 12px auto auto;
+  width: min(32rem, calc(100% - 24px)); max-height: calc(100dvh - 5rem); overflow: auto;
+  padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 8px 26px rgb(0 0 0 / .2);
+}
+.programming-page .programming-usb-guide h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.programming-page .programming-usb-guide p { font-size: .9rem; margin: 0 0 10px; }
+.programming-page .programming-usb-guide .btn { font-size: .85rem; min-height: 36px; padding: 4px 12px; }
+.programming-page .programming-workspace { position: relative; }
+.programming-page.programming-focus #programmingStudio .programming-workspace { position: fixed; }
+.programming-page #blocklyDiv .shieldio-disconnected-block { opacity: 1; }
+.programming-page #blocklyDiv .shieldio-disconnected-block > :is(.blocklyPath,.blocklyPathDark) { fill: #62676f; stroke: #494e55; }
+.programming-page #blocklyDiv .shieldio-disconnected-block > .blocklyPathLight { stroke: #959ba4; }
+.programming-page #blocklyDiv .shieldio-disconnected-block > .blocklyPath[fill="none"] { fill: none; }
+.programming-page #blocklyDiv .shieldio-disconnected-block > .blocklyText,
+.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyDropdownText { fill: white; }
+.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyEditableText > rect { fill: #444950; fill-opacity: 1; }
+.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyEditableText > text { fill: white; }
+.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyDropdownRect { fill: #444950; stroke: #a0a5ac; }
+.programming-page :is(.programming-usb-guide,.programming-aux-window) :is(button,input,select,summary):focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.programming-page #compilerHealthStatus { max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) {
+  .programming-page #compilerHealthStatus { max-width: 11em; }
+}
+.programming-page .programming-analytics-prompt[open]:not(:modal) {
+  position: fixed; z-index: 2050; inset: auto auto 44px 12px; margin: 0;
+  width: min(21rem, calc(100vw - 24px)); max-height: 55dvh; overflow: auto;
+  padding: 14px; text-align: start; border-radius: 12px;
+}
+.programming-page .programming-analytics-prompt[open]:not(:modal) :is(img,h2,a) { display: none; }
+.programming-page .programming-analytics-prompt[open]:not(:modal) :is(p,.programming-analytics-actions) { margin: 0; max-width: none; }
+.programming-page .programming-analytics-prompt[open]:not(:modal) button { min-height: 32px; padding: 3px 8px; font-size: .82rem; }
+.programming-page #programmingStudio #serialOutput { max-height: none; }

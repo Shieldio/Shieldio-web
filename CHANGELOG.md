@@ -1,5 +1,13 @@
 # Shieldio Software
 
+## Shieldio Code 1.0.10 RC Beta A
+
+- Oddělené načítání editoru a kontrola dostupnosti WASM kompilátoru. Diagnostika uvádí fáze startu, pokusy, stav HTTP a dostupné Ray ID.
+- Průvodce před prvním výběrem USB portu, samostatný monitor s pauzou a nastavením písma a potvrzení podržením myší nebo klávesnicí.
+- Časované servo čeká jen ve své větvi. Okamžité ovládání závory zadává úhel 90° nebo 0°. Při časovaném pohybu je měření vzdálenosti souběžné.
+- Shieldio Display 1.04 opakuje poškozené stránky displeje a přidává lenochoda, želvu, pandu, lišku a zajíce. Tři testovací projekty jsou v nabídce Soubor.
+- Kandidát pro školní akceptaci. Protokol položek a výsledků je v [předání kandidáta](docs/development/code-1.0.10-rc-beta-a.md).
+
 ## Shieldio Code 1.0.9 Beta A
 
 - Obnova nahrávání po zahlcení sériového příjmu. Reset před dalším pokusem, ověření podpisu AVR i čtení Flash a souhrn přijatých a zahozených bajtů v diagnostice (109-020).

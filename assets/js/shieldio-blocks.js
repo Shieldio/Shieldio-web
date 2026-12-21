@@ -417,11 +417,11 @@
   Blockly.Blocks.shieldio_oled_face = {
     init() {
       this.appendDummyInput().appendField(G("zvířátko", "animal"))
-        .appendField(new Blockly.FieldDropdown([[G("kočka","cat"),"Cat"],[G("pes","dog"),"Dog"],[G("lev","lion"),"Lion"]]),"ANIMAL")
+        .appendField(new Blockly.FieldDropdown([[G("kočka","cat"),"Cat"],[G("pes","dog"),"Dog"],[G("lev","lion"),"Lion"],[G("lenochod","sloth"),"Sloth"],[G("želva","turtle"),"Turtle"],[G("panda","panda"),"Panda"],[G("liška","fox"),"Fox"],[G("zajíc","hare"),"Hare"]]),"ANIMAL")
         .appendField(new Blockly.FieldDropdown([[G("veselé","happy"),"Happy"],[G("smutné","sad"),"Sad"],[G("překvapené","surprised"),"Surprised"],[G("ospalé","sleepy"),"Sleepy"],[G("naštvané","angry"),"Angry"]]),"MOOD")
         .appendField(new Blockly.FieldDropdown([[G("otevřené oči","open eyes"),"false"],[G("zavřené oči","closed eyes"),"true"]]),"BLINK");
       this.setPreviousStatement(true); this.setNextStatement(true); this.setStyle("shieldio_hardware");
-      this.setTooltip(G("Nahradí celý displej. Obrázek se zobrazí hned, bez dalšího vykreslení.","Replaces the whole display immediately; no render command needed."));
+      this.setTooltip(G("Nahradí celý displej. Další vykreslovací blok není potřeba.","Replaces the whole display; no render block needed."));
     }
   };
 
@@ -475,8 +475,8 @@
     return `shieldioWriteServo(${angle});\n`;
   };
 
-  arduino.forBlock.shieldio_barrier_open = () => "shieldioStartServoMotion(90, 0.6f, false);\n";
-  arduino.forBlock.shieldio_barrier_close = () => "shieldioStartServoMotion(0, 0.6f, false);\n";
+  arduino.forBlock.shieldio_barrier_open = () => "shieldioWriteServo(90);\n";
+  arduino.forBlock.shieldio_barrier_close = () => "shieldioWriteServo(0);\n";
   arduino.forBlock.shieldio_barrier_angle = () => ["shieldioServo.read()", arduino.ORDER_UNARY_POSTFIX];
 
   arduino.forBlock.shieldio_servo_motion = block => {
@@ -534,10 +534,26 @@
     return `delay((unsigned long)constrain((${seconds}) * 1000.0, 0.0, 4294967295.0));\n`;
   };
 
+  function literalNumberPair(input) {
+    if (input?.type !== "shieldio_text_join" || input.itemCount_ !== 2) return null;
+    const label = input.getInputTargetBlock("A");
+    const number = input.getInputTargetBlock("B");
+    if (label?.type !== "text" || !number?.outputConnection?.getCheck()?.includes("Number")) return null;
+    const prefix = label.getFieldValue("TEXT");
+    // Up to 32 UTF-8 bytes plus the full AVR float rendering and terminator.
+    if (new TextEncoder().encode(prefix).length > 32) return null;
+    return {
+      prefix: arduino.forBlock.text(label)[0],
+      value: arduino.valueToCode(input, "B", arduino.ORDER_NONE),
+    };
+  }
+  const formatPrefixedNumber = ({prefix,value}) => `char shieldioValue[80];\n  strcpy_P(shieldioValue, PSTR(${prefix}));\n  shieldioFormatNumber((float)(${value}), shieldioValue + strlen(shieldioValue));`;
   arduino.forBlock["shieldio_oled_print"] = function (block) {
     const text = arduino.valueToCode(block, "TEXT", arduino.ORDER_NONE) || '\"\"';
     // Text literals need no allocation. Numeric expressions use a bounded stack buffer (AVR float max: 39 integer digits).
     const input = block.getInputTargetBlock("TEXT");
+    const pair = literalNumberPair(input);
+    if (pair) return `{\n  ${formatPrefixedNumber(pair)}\n  shieldioDisplay.clear();\n  shieldioPrintWrapped(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
     if (input?.outputConnection?.getCheck()?.includes("String") && input.type !== "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, (${text}).c_str());\nshieldioDisplay.render();\n`;
     if (!input || input.type === "text") return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, PSTR(${text}), nullptr, true);\nshieldioDisplay.render();\n`;
     return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${text}), shieldioValue);\n  shieldioDisplay.clear();\n  shieldioPrintWrapped(0, 0, shieldioValue);\n  shieldioDisplay.render();\n}\n`;
@@ -547,7 +563,7 @@
     return `shieldioDisplay.clear();\nshieldioPrintWrapped(0, 0, PSTR(${quoted}), nullptr, true);\nshieldioDisplay.render();\n`;
   };
   arduino.forBlock.shieldio_oled_face = b => {
-    const animal = ["Cat","Dog","Lion"].includes(b.getFieldValue("ANIMAL")) ? b.getFieldValue("ANIMAL") : "Cat";
+    const animal = ["Cat","Dog","Lion","Sloth","Turtle","Panda","Fox","Hare"].includes(b.getFieldValue("ANIMAL")) ? b.getFieldValue("ANIMAL") : "Cat";
     const mood = ["Happy","Sad","Surprised","Sleepy","Angry"].includes(b.getFieldValue("MOOD")) ? b.getFieldValue("MOOD") : "Happy";
     const blink = b.getFieldValue("BLINK") === "true";
     return `shieldioDisplay.face(ShieldioDisplay::Animal::${animal}, ShieldioDisplay::Mood::${mood}, ${blink});\n`;
@@ -562,6 +578,8 @@
     const x = `constrain((int)(${coord(b,"X")}), 0, 15)`;
     const y = `constrain((int)(${coord(b,"Y")}), 0, 7)`;
     if (!input || input.type === "text") return positionedText(x,y,code,true);
+    const pair = literalNumberPair(input);
+    if (pair) return `{\n  ${formatPrefixedNumber(pair)}\n${positionedText(x,y,"shieldioValue")} }\n`;
     if (input.outputConnection?.getCheck()?.includes("String")) return positionedText(x,y,`(${code}).c_str()`);
     return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n${positionedText(x,y,"shieldioValue")} }\n`;
   };
@@ -916,6 +934,8 @@
     const input = b.getInputTargetBlock("TEXT"), code = value(b,"TEXT",'""');
     const exactInteger = ["math_random_int","arduino_serial_read","arduino_serial_available","arduino_analog_read","arduino_millis","shieldio_text_length","shieldio_array_length"].includes(input?.type);
     if (!input || input.type === "text") return `Serial.println(F(${code}));\n`;
+    const pair = literalNumberPair(input);
+    if (pair) return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${pair.value}), shieldioValue);\n  Serial.print(F(${pair.prefix}));\n  Serial.println(shieldioValue);\n}\n`;
     if (!input.outputConnection?.getCheck()?.includes("Number") || exactInteger) return `Serial.println(${code});\n`;
     return `{\n  char shieldioValue[48];\n  shieldioFormatNumber((float)(${code}), shieldioValue);\n  Serial.println(shieldioValue);\n}\n`;
   };

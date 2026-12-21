@@ -191,7 +191,10 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  await page.evaluate(()=>document.querySelector('#clearProjectBtn').click());
  await page.locator('#editorConfirmAccept').click();
  assert.ok(await page.locator('#editorConfirmDialog').isVisible(),'A quick pointer click must not clear a project');
- await page.locator('#editorConfirmAccept').press('Enter');
+ await page.locator('#editorConfirmAccept').focus();
+ await page.keyboard.down('Enter');
+ await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.hasContent());
+ await page.keyboard.up('Enter');
  await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.hasContent());
  console.log('1.0.9 protected start-stack copy, code panel keyboard collapse, diagnostics tabs and hold confirmation passed.');
  assert.deepEqual(errors,[]);

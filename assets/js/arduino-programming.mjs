@@ -54,11 +54,11 @@ const messages = {
   retry: ["Obnovuji spojení…", "Reconnecting…"],
   compilerRetry: ["Opakuji načtení…", "Retrying compiler load…"],
   bootloaderFallback: ["Zkouším starší bootloader…", "Trying the old bootloader…"],
-  BOOTLOADER_AUTO_SYNC: ["Deska neodpovídá ani s jedním bootloaderem. Zkontroluj datový USB kabel a zavři jiné sériové monitory. Pak zkus nahrávání znovu.", "The board did not respond with either bootloader. Check the USB data cable, close other serial monitors and retry."],
+  BOOTLOADER_AUTO_SYNC: ["Deska neodpovídá. Zkus vyměnit USB kabel za datový, připojit desku do jiného USB portu a zkusit znovu.", "The board did not respond with either bootloader. Check the USB data cable, close other serial monitors and retry."],
   write: ["Nahrávání…", "Uploading…"], verify: ["Ověřování…", "Verifying…"],
   done: ["Nahráno", "Uploaded"],
   cancelled: ["Zastaveno. Pokud už probíhalo nahrávání, spusť program na desce znovu.", "Stopped. If upload had started, run the program on the board again."],
-  noPort: ["Deska nebyla vybraná. Zkus Spustit na desce znovu a vyber její USB port.", "No board selected. Choose Run on board again and select its USB port."],
+  noPort: ["Deska nebyla vybraná. Pokud se její port neobjevil, zkus ověřený datový kabel a jiný USB port.", "No board selected. If its port did not appear, try a known data cable and another USB port."],
   unsupported: ["USB nahrávání není v tomto prohlížeči dostupné. Editor a kompilace fungují dál.", "USB upload is unavailable in this browser. Editing and compilation remain available."],
   usbBrowserTitle: ["Tento prohlížeč nepodporuje USB nahrávání.", "This browser does not support USB upload."],
   usbBrowserHelp: ["Program můžeš dál vytvářet a v pokročilém režimu zkompilovat nebo uložit. Pro nahrání otevři editor v aktuálním Chrome, Edge nebo jiném prohlížeči s Web Serial.", "Keep editing your program, or compile and save it in advanced mode. To upload, use a current Chrome, Edge or another browser with Web Serial."],
@@ -87,7 +87,7 @@ const messages = {
   loadFailure: ["Kompilátor se nepodařilo načíst. Zkus znovu; technické podrobnosti pomohou zjistit, který soubor chybí.", "Could not load the compiler. Retry; technical details help identify the missing asset."],
   FLASH_OVERFLOW: ["Program se nevejde do paměti vybrané desky. Zkrať ho.", "The program exceeds the selected board’s application memory. Reduce its size."],
   RAM_OVERFLOW: ["Programu a OLED displeji nestačí RAM desky. Zmenši pole, texty nebo počet proměnných.", "The program and OLED buffer exceed the board's RAM. Reduce arrays, strings or variables."],
-  BOOTLOADER_SYNC: ["Deska neodpovídá. Zkus druhý bootloader, zkontroluj datový USB kabel a zavři sériový monitor v Arduino IDE.", "The board did not respond. Try the other bootloader, check the USB data cable and close Arduino IDE's Serial Monitor."],
+  BOOTLOADER_SYNC: ["Deska neodpovídá. Zkus vyměnit USB kabel za datový, připojit desku do jiného USB portu a zkusit znovu.", "The board did not respond. Try the other bootloader, check the USB data cable and close Arduino IDE's Serial Monitor."],
   SERIAL_TIMEOUT: ["Deska přestala odpovídat. Zkontroluj kabel a nastavení bootloaderu a nahraj program znovu.", "The board stopped responding. Check the cable and bootloader setting, then upload again."],
   SERIAL_DISCONNECTED: ["USB deska byla odpojena. Připoj ji a vyber znovu.", "The USB board was disconnected. Reconnect and select it again."],
   WRONG_CHIP: ["Vybraná deska nemá ATmega328P. Tento editor podporuje klasické Uno R3, Nano a Shieldio RED.", "The selected board is not an ATmega328P. This editor supports classic Uno R3, Nano and Shieldio RED."],
@@ -114,7 +114,7 @@ let memorySnapshot = null, compileConfirmation = null;
 let serialSending = false, proBoard = "red";
 let serialChanging = false, serialStatusKey = "serialIdle", serialText = "", serialTimer = null;
 const serialPlotter = new SerialPlotter();
-let plotPaused = false, plotTimer = null;
+let plotPaused = false, plotTimer = null, monitorPaused = false;
 let lastCompile = null, failedBuild = null, errorLine = null, renderedLineCount = 0;
 const sourceInput = $("arduinoSource"), blocksPanel = $("blocksPanel"), codePanel = $("arduinoCodePanel");
 const exampleFiles = {shieldio_dice_game:"/assets/code/shieldio_dice_game/shieldio_dice_game.ino",shieldio_morse:"/assets/code/shieldio_morse/shieldio_morse.ino",shieldio_race_timer:"/assets/code/shieldio_race_timer/shieldio_race_timer.ino",zemepisny_kviz:"/assets/code/zemepisny_kviz/zemepisny_kviz.ino",experience:"/assets/code/experience/experience.ino",seriova_linka:"/assets/code/seriova_linka/seriova_linka.ino",zviratko:"/assets/code/zviratko/zviratko.ino",digitalni_metr:"/assets/code/digitalni_metr/digitalni_metr.ino",ultrazvukovy_radar:"/assets/code/ultrazvukovy_radar/ultrazvukovy_radar.ino"};
@@ -171,6 +171,7 @@ function renderSerial() {
   plotPending = "";
   if (!plotPaused && pending && serialPlotter.append(pending)) schedulePlot();
   const output = $("serialOutput");
+  if (monitorPaused) return;
   output.textContent = serialText;
   if ($("serialAutoscroll").checked) output.scrollTop = output.scrollHeight;
 }
@@ -245,10 +246,9 @@ function paintPlotButtons() {
   $("plotPauseBtn").removeAttribute("data-i18n");
 }
 function paintSerial() {
-  $("serialConnectBtn").textContent = t(toolsOpen ? serialMonitor.active ? "serialStop" : "serialStart" : "serialSimpleConnect");
-  $("serialConnectBtn").hidden = !toolsOpen && serialMonitor.active;
-  $("serialSendBtn").disabled = !toolsOpen || !serialMonitor.active || busy || serialChanging || serialSending;
-  $("serialSendInput").disabled = !toolsOpen || !serialMonitor.active || busy || serialSending;
+  $("serialConnectBtn").textContent = document.documentElement.lang === "en" ? (serialMonitor.active ? "Disconnect" : "Connect") : (serialMonitor.active ? "Odpojit" : "Připojit");
+  $("serialSendBtn").disabled = !serialMonitor.active || busy || serialChanging || serialSending;
+  $("serialSendInput").disabled = !serialMonitor.active || busy || serialSending;
   $("serialLineEnding").disabled = busy || serialSending;
   // Remove the static translation key after initialization; subsequent labels depend on state.
   $("serialConnectBtn").removeAttribute("data-i18n");
@@ -270,8 +270,9 @@ function inferSerialBaud() {
   return baud >= 300 && baud <= 250000 ? baud : 9600;
 }
 async function startSerial() {
-  const baudRate = toolsOpen ? Number($("serialBaud").value) || 9600 : inferSerialBaud();
-  if (!toolsOpen) {
+  const automatic = !toolsOpen && !$("serialBaud").dataset.manual;
+  const baudRate = automatic ? inferSerialBaud() : Number($("serialBaud").value) || 9600;
+  if (automatic) {
     for (const id of ["serialBaud","plotBaud"]) {
       if (!Array.from($(id).options).some(option=>Number(option.value) === baudRate)) {
         const option=document.createElement("option");option.value=String(baudRate);option.textContent=String(baudRate);$(id).add(option);
@@ -306,7 +307,7 @@ function closeAuxPanel(id, focus = false) {
 function syncAuxPanel(id) {
   $(auxPanels[id]).setAttribute("aria-expanded", String($(id).open && !$(id).hidden));
   if ($(id).open && !$(id).hidden) {
-    for (const other of Object.keys(auxPanels)) if (other !== id) $(other).open = false;
+    for (const other of Object.keys(auxPanels)) if (other !== id && (id !== "compilerDetails" || other === "compilerDetails")) $(other).open = false;
   }
 }
 for (const [id, button] of Object.entries(auxPanels)) {
@@ -336,17 +337,12 @@ function switchSerialView(next) {
 }
 $("serialShowPlotter").addEventListener("click", () => switchSerialView("serialPlotterPanel"));
 $("plotShowMonitor").addEventListener("click", () => switchSerialView("serialMonitorPanel"));
-$("serialMonitorPanel").addEventListener("toggle", async () => {
+$("serialMonitorPanel").addEventListener("toggle", () => {
   if ($("serialMonitorPanel").open) $("serialPlotterPanel").open = false;
-  if (!toolsOpen && $("serialMonitorPanel").open && selectedPort && !serialMonitor.active && !busy && !serialChanging) {
-    serialChanging = true;paintSerial();
-    try { await startSerial(); } catch { serialStatusKey="serialError"; }
-    finally { serialChanging=false;paintSerial(); }
-  }
   window.SHIELDIO_EDITOR?.resize();
 });
 async function sendSerial() {
-  if (!toolsOpen || !serialMonitor.active || busy || serialChanging || serialSending) return;
+  if (!serialMonitor.active || busy || serialChanging || serialSending) return;
   serialSending=true;$("serialSendStatus").textContent="";paintSerial();
   try {
     await serialMonitor.send($("serialSendInput").value,{lineEnding:$("serialLineEnding").value || "lf"});
@@ -356,7 +352,24 @@ async function sendSerial() {
 }
 $("serialSendBtn").addEventListener("click",sendSerial);
 $("serialSendInput").addEventListener("keydown",event => { if (event.key === "Enter") {event.preventDefault();sendSerial();} });
-$("serialClearBtn").addEventListener("click", () => { serialText = ""; renderSerial(); });
+$("serialClearBtn").addEventListener("click", () => { serialText = ""; $("serialOutput").textContent = ""; renderSerial(); });
+$("serialPauseBtn").addEventListener("click", () => {
+  monitorPaused = !monitorPaused;
+  $("serialPauseBtn").removeAttribute("data-i18n");
+  $("serialPauseBtn").setAttribute("aria-pressed", String(monitorPaused));
+  paintMonitorPause();
+  if (!monitorPaused) renderSerial();
+});
+function paintMonitorPause() {
+  const en = document.documentElement.lang === "en";
+  $("serialPauseBtn").textContent = monitorPaused ? (en ? "Resume output" : "Obnovit výpis") : (en ? "Pause output" : "Pozastavit výpis");
+}
+document.addEventListener("shieldio-lang-change", paintMonitorPause);
+$("serialBaud").addEventListener("change", () => { $("serialBaud").dataset.manual = "true"; });
+$("serialFontSize").addEventListener("change", () => {
+  const size = Number($("serialFontSize").value);
+  if ([16, 20, 24].includes(size)) $("serialOutput").style.setProperty("--monitor-font-size", size + "px");
+});
 $("serialBaud").addEventListener("change", () => { $("plotBaud").value = $("serialBaud").value; });
 $("plotBaud").addEventListener("change", () => { $("serialBaud").value = $("plotBaud").value; });
 $("plotConnectBtn").addEventListener("click", () => {
@@ -875,9 +888,61 @@ function renderCompilerErrors() {
   renderedLineCount=0;updateSourcePosition();
 }
 
+const usbGuideStorage = "shieldio-first-upload-complete";
+let completedUpload = false, usbChoice = null, usbGuideOpener = null;
+try { completedUpload = localStorage.getItem(usbGuideStorage) === "1"; } catch {}
+function showUsbGuide(opener, canChoose) {
+  usbGuideOpener = opener;
+  $("usbGuideChoose").hidden = !canChoose;
+  $("usbGuide").hidden = false;
+  $(canChoose ? "usbGuideChoose" : "usbGuideClose").focus();
+}
+function closeUsbGuide() {
+  $("usbGuide").hidden = true;
+  usbGuideOpener?.focus();
+  usbGuideOpener = null;
+}
+$("openUsbGuide").addEventListener("click", () => {
+  $("helpMenu").open = false;
+  if (!usbChoice) showUsbGuide($("helpMenu"), false);
+});
+$("usbGuideClose").addEventListener("click", () => {
+  usbChoice?.cancel();
+  closeUsbGuide();
+});
+$("usbGuide").addEventListener("keydown", event => {
+  if (event.key === "Escape") $("usbGuideClose").click();
+});
+$("usbGuideChoose").addEventListener("click", () => usbChoice?.choose());
+function choosePort(signal) {
+  if (completedUpload) return navigator.serial.requestPort();
+  return new Promise((resolve, reject) => {
+    const finish = () => {
+      signal?.removeEventListener("abort", cancel);
+      usbChoice = null;
+      blocksPanel.inert = busy;
+      codePanel.inert = busy;
+      closeUsbGuide();
+    };
+    const cancel = () => { finish(); resolve(null); };
+    usbChoice = {
+      cancel,
+      choose() {
+        finish();
+        // Keep the native chooser in the user's click event.
+        navigator.serial.requestPort().then(resolve, reject);
+      },
+    };
+    signal?.addEventListener("abort", cancel, { once: true });
+    blocksPanel.inert = false;
+    codePanel.inert = false;
+    showUsbGuide(document.activeElement, true);
+  });
+}
 async function selectPort(signal) {
   if (!supported) throw new Error("unsupported");
-  const port = await navigator.serial.requestPort();
+  const port = await choosePort(signal);
+  if (!port) return false;
   if (signal?.aborted) throw new Error("CANCELLED");
   selectedPort = port;
   disconnected = false;
@@ -1098,7 +1163,7 @@ async function run(upload, { recover = false } = {}) {
     if (upload) {
       controller.signal.throwIfAborted();
       markFlashPhase("usb");
-      resumeSerial = serialMonitor.active || (!toolsOpen && $("serialMonitorPanel").open);
+      resumeSerial = serialMonitor.active;
       if (resumeSerial) {
         metrics.monitorDisplayDropped = monitorDisplayDropped;
         await boundedSerial(() => serialMonitor.stop(), { signal: controller.signal, timeout: 3500 });
@@ -1144,6 +1209,8 @@ async function run(upload, { recover = false } = {}) {
         }
       }
       uploaded = true;
+      completedUpload = true;
+      try { localStorage.setItem(usbGuideStorage, "1"); } catch {}
       attempt?.uploadSucceeded();
     }
     metrics.ok = true;
@@ -1156,7 +1223,7 @@ async function run(upload, { recover = false } = {}) {
       } else attempt?.failed(failure, stage);
     } catch {}
     // A disconnected or stalled USB session is no longer safe to reuse.
-    if (upload && (disconnected || controller.signal.aborted || usbErrorKey(error) || error.message === "SERIAL_TIMEOUT" || error.message === "SERIAL_DISCONNECTED" || error.message === "VERIFY_UNCONFIRMED")) {
+    if (upload && (disconnected || controller.signal.aborted || usbErrorKey(error) || ["BOOTLOADER_SYNC", "BOOTLOADER_AUTO_SYNC", "SERIAL_TIMEOUT", "SERIAL_DISCONNECTED"].includes(error.message) || error.message === "VERIFY_UNCONFIRMED")) {
       selectedPort = null;
     }
     showError(controller.signal.aborted && !disconnected ? failure : error, stage);
@@ -1231,10 +1298,11 @@ function confirmEditorAction(message, heading, accept, action, { hold = false } 
   $("editorConfirmMessage").textContent = message;
   $("editorConfirmCancel").textContent = t("cancel");
   const en = document.documentElement.lang === "en";
-  confirmAccept.textContent = hold ? (en ? "Hold to confirm" : "Potvrdit podržením") : accept;
+  confirmAccept.textContent = hold ? (en ? "Hold: " : "Podrž: ") + accept : accept;
   confirmDialog.toggleAttribute("data-requires-hold", hold);
-  if (hold) confirmAccept.title = en ? "Hold for 0.75 seconds or confirm with Enter." : "Podrž 0,75 s nebo potvrď klávesou Enter.";
-  else confirmAccept.removeAttribute("title");
+  const hint = $("editorConfirmHoldHint");
+  hint.hidden = !hold;
+  hint.textContent = hold ? (en ? "Hold for 0.75 seconds. Release early to cancel." : "Podrž 0,75 s. Puštěním dříve akci zrušíš.") : "";
   pendingConfirmation = action;
   confirmDialog.returnValue = "";
   confirmDialog.showModal();

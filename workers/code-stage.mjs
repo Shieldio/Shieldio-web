@@ -19,6 +19,7 @@ export default {async fetch(request,env){
   const response=await sharedApplication.fetch(request,env);
   const headers=new Headers(response.headers);headers.set("X-Robots-Tag","noindex, nofollow");
   // The pinned, immutable toolchain is safe to cache across compilations.
-  if(!u.pathname.startsWith("/assets/arduino/avr-toolchain-0-2-0/")||response.status!==200)headers.set("Cache-Control","no-store");
+  const immutable = /^\/assets\/(?:builds\/[\w.-]+|arduino\/avr-toolchain-0-2-0)\//.test(u.pathname) && [200,206,304].includes(response.status);
+  if (!immutable && !/^\/instructions\/blokovy-editor(?:\.html)?\/?$/.test(u.pathname)) headers.set("Cache-Control","no-store");
   return new Response(response.body,{status:response.status,headers});
 }};

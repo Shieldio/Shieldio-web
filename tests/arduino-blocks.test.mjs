@@ -23,7 +23,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   let ready,workspace,toolbox,theme;
   const windowEvents = {},dispatchedEvents=[];
   const storage=new Map(Object.entries(initialStore)),storageReads=[];
-  const context=vm.createContext({withRedOledOff,console,setTimeout,clearTimeout,structuredClone,URLSearchParams,location:{search},
+  const context=vm.createContext({withRedOledOff,console,setTimeout,clearTimeout,structuredClone,TextEncoder,URLSearchParams,location:{search},
     Event:class{constructor(type){this.type=type;}},ResizeObserver:class{observe(){}},
     localStorage:{getItem(key){storageReads.push(key);return storage.get(key)??null;},setItem(key,value){storage.set(key,value);}},window:{alert(){},addEventListener(name,fn){windowEvents[name]=fn;},removeEventListener(name,fn){if(windowEvents[name]===fn)delete windowEvents[name];},dispatchEvent(event){dispatchedEvents.push(event.type);}},
     document:{documentElement:{lang:'cs',dataset:{}},getElementById:get,addEventListener(name,fn){if(name==='DOMContentLoaded')ready=fn;},createElement:()=>new Element('temp'),createElementNS:(ns,name)=>xml.createElementNS(ns,name)},DOMParser,XMLSerializer});
@@ -238,6 +238,30 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   const fixtures={servoSlow:servoSlowFixture,concurrent:concurrentFixture,concurrentFunction,pwmJingle};
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
+    workspace.clear();
+    const timed = (angle, color) => ({
+      type:"shieldio_servo_motion",
+      inputs:{ANGLE:{shadow:{type:"math_number",fields:{NUM:angle}}},VALUE:{shadow:{type:"math_number",fields:{NUM:2}}}},
+      next:{block:{type:"shieldio_led",fields:{COLOR:color,STATE:"HIGH"}}},
+    });
+    const first = {
+      type:"shieldio_barrier_close",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{
+        type:"shieldio_if_else",inputs:{
+          IF0:{block:{type:"shieldio_button",fields:{BTN:"BUTTON1"}}},
+          DO0:{block:timed(90,"LED_RED")},ELSE:{block:timed(0,"LED_RED")},
+        },
+      }}}}},
+    };
+    const other = {type:"shieldio_led",fields:{COLOR:"LED_GREEN",STATE:"HIGH"}};
+    Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:first}},workspace);
+    Blockly.serialization.blocks.append({type:"shieldio_setup",next:{block:other}},workspace);
+    fixtures.timedServo = regenerate();
+    assert.match(fixtures.timedServo,/shieldioUpdateServo\(\);[\s\S]*shieldioTask_0\(\);[\s\S]*shieldioTask_1\(\);/);
+    workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
+  }
+
+  {
+    const saved=Blockly.serialization.workspaces.save(workspace);
     const {loop}=roots();
     const open=make('shieldio_barrier_open'),close=make('shieldio_barrier_close');
     const display=make('shieldio_oled_print'),angle=make('shieldio_barrier_angle');
@@ -249,7 +273,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const code=regenerate();fixtures.barrier=code;
     assert.match(code,/#include <Servo.h>/);
     assert.match(code,/shieldioServo\.write\(0\);\s+shieldioServo\.attach\(SERVO_PIN\);/);
-    assert.match(code,/void loop\(\) \{\s+shieldioUpdateServo\(\);[\s\S]*shieldioStartServoMotion\(90, 0\.6f, false\);[\s\S]*shieldioServo\.read\(\)[\s\S]*shieldioStartServoMotion\(0, 0\.6f, false\);/);
+    assert.match(code,/void loop\(\) \{[\s\S]*shieldioWriteServo\(90\);[\s\S]*shieldioServo\.read\(\)[\s\S]*shieldioWriteServo\(0\);/);
     const readerOnly=roots().loop;
     const out=make('shieldio_oled_print'),reporter=make('shieldio_barrier_angle');
     readerOnly.getInput('LOOP').connection.connect(out.previousConnection);

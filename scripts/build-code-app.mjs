@@ -1,33 +1,53 @@
-import {cp,mkdir,writeFile,rm,access,readFile} from "node:fs/promises";
+import {cp,mkdir,writeFile,rm,access,readFile,readdir,stat} from "node:fs/promises";
 import {resolve,dirname,relative} from "node:path";
 const { version, label, channel } = JSON.parse(await readFile("assets/data/software-version.json", "utf8"));
 const { version: web } = JSON.parse(await readFile("assets/data/web-version.json", "utf8"));
 const { version: display } = JSON.parse(await readFile("assets/arduino/ShieldioDisplay.json", "utf8"));
 const { default: toolchain } = await import("../workers/avr-toolchain.generated.mjs");
 const sha = process.env.GITHUB_SHA || "local";
+const buildId = process.env.SHIELDIO_BUILD_ID || (process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT || "1"}` : sha);
+const assetBuild = /^[0-9a-f]{40}$/.test(sha) ? sha.slice(0, 12) : buildId;
+if (!/^[a-zA-Z0-9.-]{1,60}$/.test(assetBuild)) throw new Error("Invalid asset build ID");
 const stage = process.env.SHIELDIO_STAGE === "1";
 if (channel === "beta" && !stage) throw new Error("Beta Code builds must target CodeStage");
 const manifest = {
   sha, version, channel, label: label || `Shieldio Software ${version}`,
-  buildId: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT || "1"}` : sha,
+  buildId, assetBuild,
   builtAt: new Date().toISOString(),
   environment: stage ? "Beta" : "Production",
-  web, display, compiler: toolchain.version, arduinoCore: null,
+  web, display, compiler: toolchain.version, arduinoCore: `bundle AVR WASM ${toolchain.version}`, generator: version, blockly: "13.2.1",
 };
 const dest=resolve(".code-dist");
+const snapshots = resolve(".code-snapshots");
+const snapshot = resolve(snapshots, assetBuild);
+await mkdir(snapshot, { recursive:true });
+for (const kind of ["js", "css", "type"]) await cp(resolve("assets", kind), resolve(snapshot, kind), {recursive:true});
+await mkdir(resolve(snapshot, "arduino"), {recursive:true});
+await cp("assets/arduino/ShieldioDisplay.json", resolve(snapshot, "arduino/ShieldioDisplay.json"));
+await writeFile(resolve(snapshot, "build.json"), JSON.stringify(manifest) + "\n");
+const previous = [];
+for (const name of await readdir(snapshots)) {
+  if (name === assetBuild || !/^[a-zA-Z0-9.-]{1,60}$/.test(name)) continue;
+  const stamp = await stat(resolve(snapshots,name,"build.json")).catch(() => null);
+  if (stamp) previous.push({name, mtime:stamp.mtimeMs});
+}
+previous.sort((a,b) => b.mtime - a.mtime);
 await rm(dest,{recursive:true,force:true});await mkdir(dest,{recursive:true});
 const excluded=/^(?:images\/learn(?:\/|$)|(?:js|css)\/learn[^/]*|js\/plus-[^/]*|data\/learn-[^/]*\.json|.*(?:\/|^)\.DS_Store$)/;
 await cp("assets",resolve(dest,"assets"),{recursive:true,filter:src=>!excluded.test(relative(resolve("assets"),resolve(src)).replaceAll("\\","/"))});
+for (const name of [assetBuild, ...previous.slice(0, 2).map(item => item.name)]) {
+  await cp(resolve(snapshots, name), resolve(dest, "assets/builds", name), {recursive:true});
+}
 for(const p of ["instructions/blokovy-editor.html","moje-vytvory/index.html","favicon.ico","404.html"]){const out=resolve(dest,p);await access(p);await mkdir(dirname(out),{recursive:true});await cp(p,out);}
 {
   const p=resolve(dest,"instructions/blokovy-editor.html");
-  const assetBuild = sha.slice(0, 12);
   let page=await readFile(p,"utf8");
   const versionTag=/<span id="softwareVersion">[^<]*<\/span>/;
   if(!versionTag.test(page))throw Error("Missing editor version label");
-  page=page.replace(versionTag, `<span id="softwareVersion" data-build="${sha}">${manifest.label}</span>`);
+  page=page.replace(versionTag, `<span id="softwareVersion" data-build="${sha}" data-build-id="${buildId}">${manifest.label}</span>`);
   // Every build, including Stable, has unique asset URLs. Avoid old HTML/JS mixtures.
-  page=page.replace(/((?:src|href)="(?:\.\.\/|\/)?assets\/[^"?]+)(?:\?[^"]*)?"/g,(_,url)=>url+"?build="+assetBuild+'"');
+  page=page.replace(/((?:src|href)=")(?:\.\.\/|\/)?assets\/((?:js|css)\/[^"?]+)(?:\?[^"]*)?"/g,
+    (_,attr,file)=>`${attr}/assets/builds/${assetBuild}/${file}"`);
   if (stage) {
     page = page.replace('<span id="softwareVersion"', '<span id="codeStageLabel" style="font-weight:700;color:var(--ink)">CodeStage · ' + assetBuild + '</span><span id="softwareVersion"');
   }

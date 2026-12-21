@@ -15,7 +15,7 @@ const html=await fs.readFile(new URL('../instructions/blokovy-editor.html',impor
 const source=(await fs.readFile(new URL('../assets/js/arduino-programming.mjs',import.meta.url),'utf8')).replace(/^import .+;\n/gm,'').replaceAll('import.meta.url','"https://shieldio.cz/assets/js/arduino-programming.mjs"');
 const dictionary=JSON.parse(await fs.readFile(new URL('../assets/data/i18n.json',import.meta.url),'utf8'));
 for(const key of [...html.matchAll(/data-i18n(?:-title|-aria-label)?="([^"]+)"/g)].map(m=>m[1])) assert.ok(dictionary[key],key);
-function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",reloadView=null,exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,flashOverride=null,compileError=null,compileResult={}}={}){
+function model({mockPort=null,confirmReset=true,serial=false,portError=null,savedSource="",search="",reloadView=null,exampleText="void setup(){} void loop(){}",exampleFailure=false,flashSuccess=false,flashOverride=null,compileError=null,compileResult={}, firstUpload=false}={}){
   const elements=new Map();
   class Element{
     constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.attributes={};this.listeners={};this.options=[];this.children=[];this.style={setProperty(){}};this.selectionStart=0;this.selectionEnd=0;this.classList={toggle(){}};}
@@ -51,6 +51,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   let portRequests=0,compilations=0,fetches=0,uploads=0;
   const editorModes=[],editorBoards=[];
   const phaseStates=[],progressStates=[],downloads=[],buildMessages=[],windowEvents={},documentEvents={},storage=new Map([["shieldio-source-v1",savedSource]]);
+  if (!firstUpload) storage.set("shieldio-first-upload-complete", "1");
   if(reloadView) storage.set("shieldio-reload-view:/instructions/blokovy-editor"+search,JSON.stringify(reloadView));
   let blockSource="void setup(){} void loop(){}",cleared=0,persisted=0,reloads=0,confirmations=0;
   const serialEvents={};
@@ -148,7 +149,7 @@ function model({mockPort=null,confirmReset=true,serial=false,portError=null,save
   const error=Error('User cancelled');error.name='NotFoundError';
   const m=model({serial:true,portError:error});await m.get('connectBoardBtn').listeners.click();
   assert.equal(m.get('uploadStatus').dataset.error,'false');
-  assert.equal(m.get('uploadStatus').textContent,'Deska nebyla vybraná. Zkus Spustit na desce znovu a vyber její USB port.');
+  assert.equal(m.get('uploadStatus').textContent,'Deska nebyla vybraná. Pokud se její port neobjevil, zkus ověřený datový kabel a jiný USB port.');
   assert.equal(m.get('connectBoardBtn').disabled,false);
   assert.equal(m.get('boardConnection').dataset.connected,'false');
 }
@@ -347,7 +348,7 @@ console.log('Project actions: guarded reset, source persistence and reload; comp
   await m.get('serialConnectBtn').click();
   assert.equal(m.counts().portRequests, 1); assert.equal(port.baud, 115200);
   assert.equal(m.get('serialBaud').disabled, true);
-  assert.equal(m.get('serialConnectBtn').textContent, 'Zastavit příjem');
+  assert.equal(m.get('serialConnectBtn').textContent, 'Odpojit');
   m.get('serialSendInput').value='Ahoj';m.get('serialLineEnding').value='crlf';
   await m.get('serialSendBtn').click();assert.deepEqual(port.sent,['Ahoj\r\n']);
   assert.equal(m.get('serialSendInput').value,'');assert.equal(m.get('serialSendStatus').textContent,'Zpráva odeslána.');
@@ -481,7 +482,7 @@ for (const firstError of [null,'BOOTLOADER_SYNC','VERIFY_FAILED','SERIAL_TIMEOUT
   }});
   await m.get('uploadBtn').click();
   assert.deepEqual(rates,[115200,57600]);
-  assert.match(m.get('uploadStatus').textContent,/ani s jedním bootloaderem/);
+  assert.match(m.get('uploadStatus').textContent,/jiného USB portu/);
   assert.equal(m.get('compileBtn').disabled,false);
 }
 {
@@ -575,4 +576,20 @@ console.log('Compact status: reconnect action and language switching passed.');
  await network.get('compileBtn').listeners.click();
  assert.equal(network.get('programmingStudio').dataset.statusKey,'loadFailure');
  assert.match(network.get('compilerLog').textContent,/cc1plus.wasm; TIMEOUT/);
+}
+
+{
+  const m = model({serial:true, flashSuccess:true, firstUpload:true});
+  const first = m.get("uploadBtn").click();
+  assert.equal(m.get("usbGuide").hidden, false);
+  assert.equal(m.counts().portRequests, 0);
+  assert.equal(m.get("blocksPanel").inert, false);
+  m.get("usbGuideClose").click();
+  await first;
+  assert.equal(m.storage.has("shieldio-first-upload-complete"), false);
+  const next = m.get("uploadBtn").click();
+  m.get("usbGuideChoose").click();
+  await next;
+  assert.equal(m.storage.get("shieldio-first-upload-complete"), "1");
+  assert.equal(m.counts().uploads, 1);
 }

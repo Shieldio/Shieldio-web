@@ -200,7 +200,7 @@ test("the opted-in client reports a confirmed delivery and the authenticated ove
   const document = Object.assign(new EventTarget(), {
     documentElement: { lang: "cs" },
     getElementById(id) {
-      if (!elements.has(id)) elements.set(id, Object.assign(new EventTarget(), { open: false, showModal() { this.open = true; }, close() { this.open = false; } }));
+      if (!elements.has(id)) elements.set(id, Object.assign(new EventTarget(), { open: false, show() { this.open = true; }, showModal() { this.open = true; }, close() { this.open = false; } }));
       return elements.get(id);
     },
   });

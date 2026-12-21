@@ -36,12 +36,6 @@ try {
   if (Array.isArray(saved)) records = saved.slice(-50);
 } catch {}
 
-function browserInfo() {
-  const browser = navigator.userAgent.match(/(Edg|Chrome|Firefox|Version)\/(\d+)/);
-  const os = navigator.userAgentData?.platform || navigator.userAgent.match(/Windows|Macintosh|Android|Linux|iPhone|iPad/)?.[0] || null;
-  return { browser: browser ? {name:{Edg:"Edge",Version:"Safari"}[browser[1]] || browser[1],major:Number(browser[2])} : null, os };
-}
-
 function statistics() {
   const groups = new Map();
   for (const row of records) {
@@ -75,6 +69,17 @@ function paint() {
   if (manifest) {
     lines.push(manifest.label, `${manifest.environment} · ${manifest.buildId} · ${manifest.builtAt}`, manifest.sha);
     lines.push(`Web ${manifest.web} · Display ${manifest.display} · AVR WASM ${manifest.compiler}`);
+    lines.push(`Blockly ${manifest.blockly} · ${tr("Generátor", "Generator")} ${manifest.generator} · AVR Core ${manifest.arduinoCore || "—"}`);
+  }
+  const startup = window.SHIELDIO_STARTUP_TIMING?.();
+  if (startup) {
+    lines.push("", `${tr("Start editoru", "Editor startup")} · ${startup.state}`);
+    for (const [phase, ms] of Object.entries(startup)) {
+      if (phase !== "state" && phase !== "failures") lines.push(`${phase} · ${ms} ms`);
+    }
+  }
+  for (const [index, attempt] of (window.SHIELDIO_COMPILER_HEALTH?.().attempts || []).entries()) {
+    lines.push(`HTTP #${index + 1} · ${attempt.at} · ${attempt.status ?? attempt.result} · ${attempt.ms} ms${attempt.ray ? " · " + attempt.ray : ""}`);
   }
   const last = records.at(-1);
   if (last) {
@@ -109,6 +114,8 @@ function paint() {
   for (const group of statistics()) lines.push("", `${group.sha.slice(0, 12)} · ${group.successful}/${group.operations} · ${tr("medián","median")} ${Math.round(group.medianMs)} ms · P95 ${Math.round(group.p95Ms)} ms`);
   $("buildDiagnosticsSummary").textContent = lines.join("\n");
 }
+
+window.addEventListener("shieldio:compiler-health", () => { if ($("buildDiagnosticsDialog").open) paint(); });
 
 window.addEventListener("shieldio:operation-metrics", ({ detail }) => {
   const record = {
@@ -154,7 +161,7 @@ function save(data, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $("exportBuildJson").addEventListener("click", () => {
-  save(JSON.stringify({manifest, loadedBuild:build, ...browserInfo(), statistics:statistics(), operations:records}, null, 2), "application/json");
+  save(JSON.stringify({manifest, loadedBuild:build, startup:window.SHIELDIO_STARTUP_TIMING?.(), compilerAvailability:window.SHIELDIO_COMPILER_HEALTH?.(), statistics:statistics(), operations:records.map(({ variables, ...record }) => record)}, null, 2), "application/json");
 });
 $("clearBuildHistory").addEventListener("click", () => {
   if (!records.length || !window.SHIELDIO_CONFIRM_EDITOR) return;

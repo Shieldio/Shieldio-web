@@ -272,7 +272,7 @@ export function createEditorAnalytics({ context, supported }) {
     }
   });
   paintMeasurement();
-  if (!privacySignal && preference === null) prompt.showModal?.();
+  if (!privacySignal && preference === null) prompt.show?.();
   modeChanged();
   return { attempt, modeChanged, diagnostic, clearError() { lastError = null; feedbackAfterError.hidden = true; }, get enabled() { return optedIn; } };
 }

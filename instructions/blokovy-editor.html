@@ -11,6 +11,11 @@
 // when a required script, module dependency or stylesheet cannot be loaded.
 (() => {
   const failures=[];
+  const phases = {};
+  const mark = (name, value = performance.now()) => { phases[name] = Math.round(value); };
+  window.SHIELDIO_STARTUP_TIMING = () => ({
+    ...phases, failures: failures.length, state: ready() ? "ready" : expired || blocked ? "failed" : "loading",
+  });
   let expired=false, blocked=false, timer;
   const ready=()=>Boolean(window.SHIELDIO_BLOCKS_READY && window.SHIELDIO_PROGRAMMING_READY && !blocked);
   function paint() {
@@ -32,22 +37,26 @@
   }
   window.addEventListener("error",event=>{
     const url=event.target?.src || event.target?.href || event.filename;
-    if(url && /\/assets\/(?:js|css|vendor)\//.test(url)) {
+    if(url && /\/assets\/(?:builds\/[\w.-]+\/)?(?:js|css|vendor)\//.test(url)) {
       // Optional search/analytics/guide scripts must not invalidate an editor
       // that has completed both of its required initialization steps.
-      if (/\/assets\/(?:vendor\/blockly|css\/(?:style|arduino-programming)\.css|js\/(?:arduino-|avr-compiler|blockly-|shieldio-blocks|block-project-validation|red-oled-transition))/.test(url)) blocked=true;
-      failures.push(`${event.message || "RESOURCE_LOAD_ERROR (network, MIME or integrity)"}: ${url}`);
+      if (/\/assets\/(?:builds\/[\w.-]+\/)?(?:vendor\/blockly|css\/(?:style|arduino-programming)\.css|js\/(?:arduino-|avr-compiler|blockly-|shieldio-blocks|block-project-validation|red-oled-transition))/.test(url)) blocked=true;
+      try { failures.push("RESOURCE_LOAD_ERROR: " + new URL(url, location.href).pathname); } catch { failures.push("RESOURCE_LOAD_ERROR"); }
       paint();
     }
   },true);
-  document.addEventListener("DOMContentLoaded",paint);
-  window.addEventListener("shieldio:editor-ready",paint);
-  window.addEventListener("shieldio:programming-ready",paint);
+  document.addEventListener("DOMContentLoaded", () => { mark("dom"); paint(); });
+  window.addEventListener("load", () => {
+    const assets = performance.getEntriesByType("resource").filter(entry => /\/assets\/(js|vendor|css|builds)\//.test(entry.name));
+    if (assets.length) mark("resources", Math.max(...assets.map(entry => entry.responseEnd)));
+  });
+  window.addEventListener("shieldio:editor-ready", () => { mark("blocklyAndProject"); paint(); });
+  window.addEventListener("shieldio:programming-ready", () => { mark("programmingUI"); paint(); });
   timer=setTimeout(()=>{expired=true;paint();},45000);
 })();
 </script>
 <link rel="stylesheet" href="../assets/css/style.css?v=20261208-continuous-nav">
-<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.9-beta.1">
+<link rel="stylesheet" href="../assets/css/arduino-programming.css?v=1.0.10-rc.beta.a">
 
 <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
@@ -119,6 +128,15 @@
       <details id="editorStartupDetails" hidden><summary>Technické podrobnosti</summary><pre id="editorStartupLog"></pre></details>
       <noscript>Editor potřebuje povolený JavaScript.</noscript>
     </div>
+    <section class="programming-usb-guide" id="usbGuide" hidden aria-labelledby="usbGuideTitle">
+      <h2 id="usbGuideTitle" data-i18n="programming.usbGuide">Jak připojit desku?</h2>
+      <p data-i18n="programming.usbGuideCable">Použij datový kabel USB-A → USB-C. Pokud se nový port neobjeví, vyzkoušej jiný ověřený datový kabel nebo jiný USB port.</p>
+      <p data-i18n="programming.usbGuidePorts">Pokud vidíš více portů, zavři výběr, odpoj desku, otevři výběr a všimni si, který port zmizel. Po připojení desky vyber ten, který se objeví. Nevybírej automaticky první položku.</p>
+      <div>
+        <button type="button" class="btn btn-primary" id="usbGuideChoose" data-i18n="programming.usbChoose">Vybrat port</button>
+        <button type="button" class="btn btn-ghost" id="usbGuideClose" data-i18n="programming.closePanel">Zavřít panel</button>
+      </div>
+    </section>
     <div class="shieldio-commandbar">
       <div class="programming-utilitybar shieldio-menubar">
         <div class="shieldio-menu-group">
@@ -134,6 +152,9 @@
         <a href="?preset=parkovani" data-i18n="programming.sampleParking">Parkovací asistent</a>
         <a href="?preset=zavora" data-i18n="programming.templateBarrier">Automatická závora</a>
         <a href="?preset=theremin" data-i18n="programming.templateTheremin">Teremin</a>
+        <a href="?preset=rc_zavora" data-i18n="programming.rcBarrier">Test: plynulá závora</a>
+        <a href="?preset=rc_oled" data-i18n="programming.rcOled">Test: logo a text OLED</a>
+        <a href="?preset=rc_zvirata" data-i18n="programming.rcAnimals">Test: pět zvířat OLED</a>
       </div>
     </details>
               <button type="button" id="openExamplesBtn" class="blockly-toggle-code" data-i18n="programming.examplesTemplates">Příklady a šablony</button>
@@ -202,6 +223,7 @@
             <summary id="editorHelpLabel">Nápověda</summary>
             <div class="programming-popover shieldio-help-actions">
               <button type="button" disabled id="feedbackOpen" class="blockly-toggle-code" data-i18n="analytics.open">Nahlásit chybu</button>
+              <button type="button" class="blockly-toggle-code" id="openUsbGuide" data-i18n="programming.usbGuide">Jak připojit desku?</button>
               <p id="editorShortcutLabel">Ctrl / ⌘ + Enter: kontrola programu</p>
               <a href="/arduino-online-editor/">Jak programovat Arduino online</a>
             <button type="button" class="blockly-toggle-code" id="openBuildDiagnostics" data-i18n="programming.buildDiagnostics">Diagnostika sestavení</button>
@@ -301,6 +323,8 @@
       <p id="buildDiagnosticsStatus" role="status"></p>
       <div id="buildOverviewPanel" role="tabpanel" aria-labelledby="buildOverviewTab">
         <p id="buildOverviewInfo"></p>
+        <p id="compilerAvailability" role="status"></p>
+        <button type="button" class="btn btn-ghost" id="retryCompilerHealth" data-i18n="programming.compilerHealthRetry">Znovu ověřit kompilátor</button>
         <button type="button" id="recoverUploadBtn" class="btn btn-ghost" data-i18n="programming.recoverUpload">Obnovit nahrávání</button>
         <p data-i18n="programming.recoverUploadHint">Editor ukončí příjem, resetuje desku a zkusí znovu nahrát aktuální program.</p>
       </div>
@@ -383,7 +407,7 @@
         <strong id="uploadPercent" class="programming-upload-percent" hidden></strong>
         <button type="button" id="reconnectBoardBtn" class="programming-status-action programming-reconnect" hidden>Připojit znovu</button>
         <button type="button" id="feedbackAfterError" class="programming-status-action programming-report" hidden data-i18n="analytics.related">Nahlásit tuto chybu</button>
-      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><button id="editorStatusDetail" type="button" class="programming-status-action" data-i18n="programming.statusDetail">Detail</button><span id="editorSaveShort" aria-hidden="true" hidden></span><button id="editorZoomReset" type="button" class="programming-status-action" title="Obnovit měřítko bloků">95 %</button><div class="shieldio-build-identity"><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Code 1.0.9 Beta A</span></div></div>
+      </div><div class="shieldio-block-feedback"><p id="editorStatus" class="form-status"></p><p id="blockAutosaveStatus" class="form-status" role="status" aria-live="polite"></p></div><button id="compilerHealthStatus" type="button" class="programming-status-action" hidden></button><button id="editorStatusDetail" type="button" class="programming-status-action" data-i18n="programming.statusDetail">Detail</button><span id="editorSaveShort" aria-hidden="true" hidden></span><button id="editorZoomReset" type="button" class="programming-status-action" title="Obnovit měřítko bloků">95 %</button><div class="shieldio-build-identity"><strong id="blockFamilyLabel" class="programming-family-label">Shieldio RED</strong><span id="softwareVersion">Shieldio Code 1.0.10 RC Beta A</span></div></div>
     <dialog id="editorStatusDialog" class="shieldio-examples-dialog" aria-labelledby="editorStatusTitle">
       <form method="dialog"><button class="btn btn-ghost" value="close" data-i18n="programming.closePanel">Zavřít panel</button></form>
       <h2 id="editorStatusTitle" data-i18n="programming.details">Technické podrobnosti</h2>
@@ -391,29 +415,32 @@
     </dialog>
     <details class="programming-serial programming-aux-window" id="serialMonitorPanel" name="shieldio-serial">
       <summary data-i18n="programming.serialMonitor">Sériový monitor</summary>
-      <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
+      <button type="button" class="programming-aux-close" data-aux-close="serialMonitorPanel" data-i18n="programming.returnToEditor">Zpět do editoru</button>
       <div class="programming-serial-controls">
-        <label class="programming-expert" for="serialBaud" data-i18n="programming.serialBaud">Rychlost</label>
-        <select class="programming-expert" id="serialBaud"><option>300</option><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>250000</option></select>
+        <label for="serialBaud" data-i18n="programming.serialBaud">Rychlost</label>
+        <select id="serialBaud"><option>300</option><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>250000</option></select>
         <button type="button" id="serialConnectBtn" class="blockly-toggle-code" data-i18n="programming.serialStart">Spustit příjem</button>
         <button type="button" id="serialShowPlotter" class="blockly-toggle-code" data-i18n="programming.serialShowPlotter">Přejít na plotter</button>
-        <button type="button" id="serialClearBtn" class="blockly-toggle-code programming-expert" data-i18n="programming.serialClear">Vymazat výpis</button>
-        <label class="programming-serial-autoscroll programming-expert"><input type="checkbox" id="serialAutoscroll" checked><span data-i18n="programming.serialAutoscroll">Posouvat výpis</span></label>
+        <button type="button" id="serialClearBtn" class="blockly-toggle-code" data-i18n="programming.serialClear">Vymazat výpis</button>
+        <button type="button" id="serialPauseBtn" class="blockly-toggle-code" aria-pressed="false" data-i18n="programming.serialPause">Pozastavit výpis</button>
+        <label for="serialFontSize" data-i18n="programming.serialFont">Velikost textu</label>
+        <select id="serialFontSize"><option value="16" selected>16 px</option><option value="20">20 px</option><option value="24">24 px</option></select>
+        <label class="programming-serial-autoscroll"><input type="checkbox" id="serialAutoscroll" checked><span data-i18n="programming.serialAutoscroll">Posouvat výpis</span></label>
       </div>
-      <div class="programming-serial-send programming-expert">
+      <div class="programming-serial-send">
         <label for="serialSendInput" data-i18n="programming.serialSendLabel">Poslat do Arduina</label>
         <input id="serialSendInput" type="text" maxlength="4096" autocomplete="off" data-i18n-placeholder="programming.serialSendPlaceholder" placeholder="Zpráva nebo příkaz">
         <label class="visually-hidden" for="serialLineEnding" data-i18n="programming.serialLineEnding">Ukončení řádku</label>
         <select id="serialLineEnding"><option value="lf">LF (\n)</option><option value="crlf">CRLF (\r\n)</option><option value="none" data-i18n="programming.serialNoEnding">Bez ukončení</option></select>
         <button type="button" id="serialSendBtn" class="blockly-toggle-code" disabled data-i18n="programming.serialSend">Odeslat</button>
       </div>
-      <p id="serialSendStatus" class="programming-expert" role="status" aria-live="polite"></p>
+      <p id="serialSendStatus" role="status" aria-live="polite"></p>
       <p id="serialStatus" role="status" aria-live="polite"></p>
       <pre id="serialOutput" class="programming-serial-output" tabindex="0" role="region" aria-label="Přijatá sériová data" data-i18n-aria-label="programming.serialOutput"></pre>
     </details>
     <details class="programming-serial programming-plotter programming-expert programming-aux-window" id="serialPlotterPanel" name="shieldio-serial" hidden>
       <summary data-i18n="programming.serialPlotter">Sériový plotter</summary>
-      <button type="button" class="programming-aux-close" data-aux-close="serialPlotterPanel" data-i18n-aria-label="programming.closePanel" aria-label="Zavřít panel">×</button>
+      <button type="button" class="programming-aux-close" data-aux-close="serialPlotterPanel" data-i18n="programming.returnToEditor">Zpět do editoru</button>
       <div class="programming-serial-controls">
         <label for="plotBaud" data-i18n="programming.serialBaud">Rychlost</label>
         <select id="plotBaud"><option>300</option><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>250000</option></select>
@@ -527,11 +554,12 @@
   <a id="shareLoadExit" href="/instructions/blokovy-editor" class="btn btn-ghost" hidden>Zpět / Back</a>
 </dialog>
 
-<dialog id="editorConfirmDialog" class="shieldio-confirm-dialog" aria-labelledby="editorConfirmTitle" aria-describedby="editorConfirmMessage">
+<dialog id="editorConfirmDialog" class="shieldio-confirm-dialog" aria-labelledby="editorConfirmTitle" aria-describedby="editorConfirmMessage editorConfirmHoldHint">
   <form method="dialog">
     <div class="shieldio-confirm-symbol" aria-hidden="true">!</div>
     <h2 id="editorConfirmTitle">Potvrdit akci</h2>
     <p id="editorConfirmMessage"></p>
+    <p id="editorConfirmHoldHint" hidden></p>
     <div class="shieldio-confirm-actions">
       <button type="submit" value="cancel" class="btn btn-ghost" id="editorConfirmCancel" autofocus>Zrušit</button>
       <button type="submit" value="confirm" class="btn shieldio-confirm-danger" id="editorConfirmAccept">Potvrdit</button>
@@ -616,14 +644,14 @@
 <script src="../assets/js/project-assembly.js?v=20261203"></script>
 <script src="../assets/js/creative-entry.js?v=20261212-share1"></script>
 <script src="../assets/js/blockly-locale-en.js?v=13.2.1-20261210"></script>
-<script src="../assets/js/shieldio-blocks.js?v=1.0.9-beta.1"></script>
-<script src="../assets/js/block-project-validation.js?v=1.0.9-beta.1"></script>
-<script type="module" src="../assets/js/blockly-editor.js?v=1.0.9-beta.1"></script>
-<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.9-beta.1"></script>
-<script type="module" src="../assets/js/arduino-build-diagnostics.mjs?v=1.0.9-beta.1"></script>
-<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.9-beta.1"></script>
-<script type="module" src="../assets/js/project-sharing.mjs?v=1.0.9-beta.1"></script>
-<script src="../assets/js/animations.js"></script>
+<script src="../assets/js/shieldio-blocks.js?v=1.0.10-rc.beta.a"></script>
+<script src="../assets/js/block-project-validation.js?v=1.0.10-rc.beta.a"></script>
+<script type="module" src="../assets/js/blockly-editor.js?v=1.0.10-rc.beta.a"></script>
+<script type="module" src="../assets/js/arduino-programming.mjs?v=1.0.10-rc.beta.a"></script>
+<script type="module" src="../assets/js/arduino-build-diagnostics.mjs?v=1.0.10-rc.beta.a"></script>
+<script type="module" src="../assets/js/creative-editor.mjs?v=1.0.10-rc.beta.a"></script>
+<script type="module" src="../assets/js/project-sharing.mjs?v=1.0.10-rc.beta.a"></script>
+<script type="module" src="../assets/js/arduino-compiler-health.mjs?v=1.0.10-rc.beta.a"></script>
 <script src="../assets/js/navbar.js?v=20261125-flow"></script>
 <script src="../assets/js/theme.js?v=20261212-preferences2"></script>
 <script src="../assets/js/search.js?v=20261104-interactions1"></script>

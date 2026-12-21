@@ -10,7 +10,7 @@ test('startup watchdog times out, preserves retry and only hides after complete 
  const events={},nodes={};let timeout;
  const window={addEventListener:(name,fn)=>events[name]=fn};
  const document={documentElement:{lang:'cs'},getElementById:id=>nodes[id]??={hidden:false,dataset:{}},addEventListener:(name,fn)=>events[name]=fn};
- vm.runInNewContext(source,{window,document,setTimeout(fn,ms){assert.equal(ms,45000);timeout=fn;},clearTimeout(){}});
+ vm.runInNewContext(source,{window,document,performance,URL,location:{href:"https://code.shieldio.cz/"},setTimeout(fn,ms){assert.equal(ms,45000);timeout=fn;},clearTimeout(){}});
  events.DOMContentLoaded();assert.equal(nodes.editorStartup.hidden,false);
  timeout();assert.equal(nodes.editorStartup.dataset.state,'error');assert.match(nodes.editorStartupLog.textContent,/INITIALIZATION_TIMEOUT/);
  window.SHIELDIO_PROGRAMMING_READY=true;window.SHIELDIO_EDITOR={};events['shieldio:programming-ready']();
