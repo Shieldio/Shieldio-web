@@ -9,18 +9,13 @@ import { pathToFileURL } from 'node:url';
 test('AVR GCC compiles RED peripherals and example projects, and rejects invalid C++', { skip: !process.env.AVR_TOOLCHAIN_DIR }, async () => {
   const toolchain = path.resolve(process.env.AVR_TOOLCHAIN_DIR);
   const originalFetch = globalThis.fetch;
-  const compilerBase = '../arduino/avr-toolchain-0-2-0/';
   const localBase = pathToFileURL(toolchain + '/').href;
-  const source = (await fs.readFile(new URL('../assets/js/avr-compiler.mjs', import.meta.url), 'utf8'))
-    .replaceAll(compilerBase, localBase)
-    .replace('../arduino/avr-integrity-0-2-0.json', new URL('../workers/avr-toolchain.generated.mjs',import.meta.url).href)
-    .replace('./arduino-libraries.mjs', new URL('../assets/js/arduino-libraries.mjs',import.meta.url).href);
   globalThis.fetch = async (input, options) => {
     if (String(input).startsWith(localBase)) return new Response(await fs.readFile(path.join(toolchain, String(input).slice(localBase.length))));
     return originalFetch(input, options);
   };
   try {
-    const { buildFirmware, SENSOR, setAssetsBase } = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+    const { buildFirmware, SENSOR, setAssetsBase } = await import('../assets/js/avr-compiler.mjs?offline-compilation');
     setAssetsBase(localBase);
     const programs = {
       Experience: await fs.readFile(new URL("../assets/code/experience/experience.ino", import.meta.url), "utf8"),

@@ -239,16 +239,16 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
     workspace.clear();
-    const timed = (angle, color) => ({
+    const timed = (angle, state) => ({
       type:"shieldio_servo_motion",
       inputs:{ANGLE:{shadow:{type:"math_number",fields:{NUM:angle}}},VALUE:{shadow:{type:"math_number",fields:{NUM:2}}}},
-      next:{block:{type:"shieldio_led",fields:{COLOR:color,STATE:"HIGH"}}},
+      next:{block:{type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:state}}},
     });
     const first = {
       type:"shieldio_barrier_close",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{
         type:"shieldio_if_else",inputs:{
           IF0:{block:{type:"shieldio_button",fields:{BTN:"BUTTON1"}}},
-          DO0:{block:timed(90,"LED_RED")},ELSE:{block:timed(0,"LED_RED")},
+          DO0:{block:timed(90,"HIGH")},ELSE:{block:timed(0,"LOW")},
         },
       }}}}},
     };

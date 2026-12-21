@@ -1623,7 +1623,26 @@ void shieldioUpdateJingle() {
         helpers.push(`unsigned long shieldioServoBegan, shieldioServoDuration;
 uint8_t shieldioServoFrom, shieldioServoTarget;
 uint32_t shieldioServoCommand;
+#if defined(SHIELDIO_FIRMWARE_DIAGNOSTICS)
+void shieldioMotionDiagnostic() {
+  static unsigned long previous = millis(), windowStart = previous, largestGap;
+  const unsigned long now = millis();
+  const unsigned long gap = now - previous;
+  previous = now;
+  if (gap > largestGap) largestGap = gap;
+  if (now - windowStart >= 1000UL && Serial.availableForWrite() >= 38) {
+    Serial.print(F("tickMaxMs:")); Serial.print(largestGap);
+    ${features.display ? 'Serial.print(F(" oledRetry:")); Serial.print(shieldioDisplay.transferNeedsRetry());' : ''}
+    Serial.println();
+    largestGap = 0;
+    windowStart = now;
+  }
+}
+#endif
 void shieldioUpdateServo() {
+#if defined(SHIELDIO_FIRMWARE_DIAGNOSTICS)
+  shieldioMotionDiagnostic();
+#endif
   if (!shieldioServoDuration) return;
   const unsigned long elapsed = millis() - shieldioServoBegan;
   if (elapsed >= shieldioServoDuration) {
@@ -1905,6 +1924,11 @@ void shieldioSampleDistance() {
     if (variableStorage.size) defines.unshift("#define SHIELDIO_OPTIMIZE_VARIABLES 1");
     const preamble = [[...new Set(includes)].join("\n"), defines.join("\n"), globals.join("\n"), helpers.join("\n\n"), signatures, definitions]
       .filter(Boolean).join("\n\n");
+    if (features.servoMotion) setup.push(`#if defined(SHIELDIO_FIRMWARE_DIAGNOSTICS)
+Serial.begin(9600);
+Serial.print(F("MCUSR:"));
+Serial.println(MCUSR);
+#endif`);
     const autoSetup = setup.length ? setup.map(line => "  " + line).join("\n") + "\n" : "";
     const en = document.documentElement.lang === "en";
     const header = en

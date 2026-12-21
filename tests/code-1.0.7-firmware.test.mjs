@@ -207,11 +207,10 @@ int main() {
   for (; nowMs < 2020; ++nowMs) loop();
   assert(pins[LED_RED] && shieldioServo.read() == 90 && shieldioServo.updates > 50);
   pins[BUTTON1] = LOW;
-  pins[LED_RED] = LOW;
   for (; nowMs < 3000; ++nowMs) loop();
-  assert(!pins[LED_RED] && shieldioServo.read() > 0 && shieldioServo.read() < 90);
+  assert(pins[LED_RED] && shieldioServo.read() > 0 && shieldioServo.read() < 90);
   for (; nowMs < 4040; ++nowMs) loop();
-  assert(pins[LED_RED] && shieldioServo.read() == 0);
+  assert(!pins[LED_RED] && shieldioServo.read() == 0);
   uint32_t first = shieldioStartServoMotion(180, 2, false);
   assert(shieldioStartServoMotion(180, 2, false) == first);
   nowMs += 250;

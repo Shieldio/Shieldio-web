@@ -23,6 +23,12 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: security/package-lock.json
+      - name: Obnovit snapshoty předchozích sestavení CodeStage
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .code-snapshots
+          key: code-stage-assets-v1-${{ github.sha }}
+          restore-keys: code-stage-assets-v1-
       - name: Sestavit testovací verzi po úspěšných kontrolách
         run: |
           node scripts/generate-script-policy.mjs
@@ -42,3 +48,8 @@ jobs:
       - name: Otestovat živý editor v Chromium
         run: |
           node scripts/verify-code-stage-live.cjs
+      - name: Uchovat snapshoty úspěšného CodeStage
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .code-snapshots
+          key: code-stage-assets-v1-${{ github.sha }}

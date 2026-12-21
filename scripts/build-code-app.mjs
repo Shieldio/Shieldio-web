@@ -38,6 +38,7 @@ await cp("assets",resolve(dest,"assets"),{recursive:true,filter:src=>!excluded.t
 for (const name of [assetBuild, ...previous.slice(0, 2).map(item => item.name)]) {
   await cp(resolve(snapshots, name), resolve(dest, "assets/builds", name), {recursive:true});
 }
+for (const {name} of previous.slice(2)) await rm(resolve(snapshots,name), {recursive:true,force:true});
 for(const p of ["instructions/blokovy-editor.html","moje-vytvory/index.html","favicon.ico","404.html"]){const out=resolve(dest,p);await access(p);await mkdir(dirname(out),{recursive:true});await cp(p,out);}
 {
   const p=resolve(dest,"instructions/blokovy-editor.html");

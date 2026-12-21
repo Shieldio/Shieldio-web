@@ -76,10 +76,19 @@ test("noncanonical source trees are not served on the primary website", async ()
     assert.deepEqual(runtime.calls, [], "blocked paths must not reach the asset store");
   }
   for (const path of ["/", "/products/RED.html", "/assets/js/arduino-flasher.mjs"]) {
-    const runtime = env();
+    const runtime = path.endsWith(".mjs") ? env(200, "text/javascript") : env();
     const reply = await worker.fetch(new Request("https://shieldio.cz" + path), runtime);
     assert.equal(reply.status, 200, path);
     assert.deepEqual(runtime.calls, [path]);
+  }
+});
+
+test("HTML cannot stand in for versioned JavaScript or CSS", async () => {
+  for (const asset of ["/assets/builds/abc/js/blockly-editor.js", "/assets/builds/abc/css/arduino-programming.css"]) {
+    const response = await worker.fetch(new Request("https://shieldio.cz" + asset), env());
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.match(response.headers.get("Content-Type"), /^text\/plain/);
   }
 });
 
