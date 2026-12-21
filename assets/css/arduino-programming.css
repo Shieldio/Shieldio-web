@@ -1416,3 +1416,6 @@
 .programming-page .programming-analytics-prompt[open]:not(:modal) :is(p,.programming-analytics-actions) { margin: 0; max-width: none; }
 .programming-page .programming-analytics-prompt[open]:not(:modal) button { min-height: 32px; padding: 3px 8px; font-size: .82rem; }
 .programming-page #programmingStudio #serialOutput { max-height: none; }
+.programming-page #programmingStudio :is(#serialMonitorPanel,#serialPlotterPanel)[open]::details-content {
+  display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0;
+}

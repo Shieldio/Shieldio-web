@@ -171,6 +171,12 @@ function renderSerial() {
   plotPending = "";
   if (!plotPaused && pending && serialPlotter.append(pending)) schedulePlot();
   const output = $("serialOutput");
+  const lines = serialText.split("\n");
+  if (lines.length > 2000) {
+    const retained = lines.slice(-2000).join("\n");
+    monitorDisplayDropped += serialText.length - retained.length;
+    serialText = retained;
+  }
   if (monitorPaused) return;
   output.textContent = serialText;
   if ($("serialAutoscroll").checked) output.scrollTop = output.scrollHeight;

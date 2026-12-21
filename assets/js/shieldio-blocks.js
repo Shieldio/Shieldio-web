@@ -538,14 +538,12 @@
     if (input?.type !== "shieldio_text_join" || input.itemCount_ !== 2) return null;
     const label = input.getInputTargetBlock("A");
     const number = input.getInputTargetBlock("B");
-    if (label?.type !== "text" || !number?.outputConnection?.getCheck()?.includes("Number")) return null;
+    if (label?.type !== "text" || !label.isEnabled() || !number?.outputConnection?.getCheck()?.includes("Number")) return null;
     const prefix = label.getFieldValue("TEXT");
     // Up to 32 UTF-8 bytes plus the full AVR float rendering and terminator.
     if (new TextEncoder().encode(prefix).length > 32) return null;
-    return {
-      prefix: arduino.forBlock.text(label)[0],
-      value: arduino.valueToCode(input, "B", arduino.ORDER_NONE),
-    };
+    const value = arduino.valueToCode(input, "B", arduino.ORDER_NONE);
+    return value ? { prefix: arduino.forBlock.text(label)[0], value } : null;
   }
   const formatPrefixedNumber = ({prefix,value}) => `char shieldioValue[80];\n  strcpy_P(shieldioValue, PSTR(${prefix}));\n  shieldioFormatNumber((float)(${value}), shieldioValue + strlen(shieldioValue));`;
   arduino.forBlock["shieldio_oled_print"] = function (block) {
