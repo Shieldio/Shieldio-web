@@ -24,20 +24,21 @@ export function bindHoldToConfirm(button, enabled, submit) {
   });
   const activationKey = event => event.key === " " || event.key === "Enter";
   button.addEventListener("keydown", event => {
-    if (!activationKey(event)) return;
+    if (!enabled() || !activationKey(event)) return;
     event.preventDefault();
     if (!event.repeat) start("keyboard");
   });
   button.addEventListener("keyup", event => {
-    if (!activationKey(event)) return;
+    if (!enabled() || !activationKey(event)) return;
     event.preventDefault();
     stop();
   });
   for (const event of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture", "blur"]) button.addEventListener(event, stop);
   button.addEventListener("click", event => {
+    if (!enabled()) return;
     event.preventDefault();
     // Assistive technology may dispatch activation without pointer or key events.
-    if (!committed && event.detail === 0 && enabled() && !input) {
+    if (!committed && event.detail === 0 && !input) {
       start("assistive");
     }
   });
