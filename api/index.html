@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Veřejné API – Shieldio</title>
-<meta name="description" content="Dokumentace veřejných strojově dostupných rozhraní Shieldio a OpenAPI specifikace.">
+<meta name="description" content="Dokumentace veřejných strojově dostupných rozhraní Shieldio.">
 <link rel="canonical" href="https://shieldio.cz/api/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shieldio.cz/api/">
 <meta property="og:title" content="Veřejné API – Shieldio">
-<meta property="og:description" content="Dokumentace veřejných strojově dostupných rozhraní Shieldio a OpenAPI specifikace.">
+<meta property="og:description" content="Dokumentace veřejných strojově dostupných rozhraní Shieldio.">
 <meta property="og:locale" content="cs_CZ">
 <meta property="og:site_name" content="Shieldio">
 <meta property="og:image" content="https://shieldio.cz/assets/images/social-20261215-red.jpg">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Shieldio RED – elektronika a blokové programování">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Veřejné API – Shieldio">
-<meta name="twitter:description" content="Dokumentace veřejných strojově dostupných rozhraní Shieldio a OpenAPI specifikace.">
+<meta name="twitter:description" content="Dokumentace veřejných strojově dostupných rozhraní Shieldio.">
 <meta name="twitter:image" content="https://shieldio.cz/assets/images/social-20261215-red.jpg">
 <meta name="twitter:image:alt" content="Shieldio RED – elektronika a blokové programování">
 <!-- seo-generated:start -->
@@ -30,17 +30,8 @@
 <body>
 <main>
 <h1>Veřejná API Shieldio</h1>
-<p>Tato stránka dokumentuje rozhraní dostupná bez přihlášení. Aktuální strojově čitelný seznam je v <a href="/.well-known/api-catalog">API katalogu podle RFC 9727</a>.</p>
-<h2>Simulation Health API</h2>
-<p>Veřejné rozhraní pro kontrolu dostupnosti simulátoru. Je pouze pro čtení a nevyžaduje autentizaci.</p>
-<p><strong>Endpoint:</strong> <a href="https://simulation.shieldio.cz/api/health"><code>GET https://simulation.shieldio.cz/api/health</code></a></p>
-<p><strong>Odpověď:</strong> HTTP 200 a JSON s klíči <code>status</code> (hodnota <code>ok</code>), <code>app</code> (identifikátor <code>shieldio-simulation</code>) a <code>version</code> (textová verze aplikace).</p>
-<p><strong>OpenAPI:</strong> <a href="/api/simulation-openapi.json">simulation-openapi.json</a></p>
-<p>Označení <code>ok</code> potvrzuje odpověď health endpointu, nikoli funkčnost všech částí simulátoru nebo externích služeb.</p>
 <h2>Přístup AI agentů</h2>
 <p>Veřejné MCP rozhraní Shieldio a dokumentace jsou dostupné anonymně bez vydávání přihlašovacích údajů. Podrobnosti o podporovaných postupech a omezeních uvádí <a href="/auth.md">auth.md pro AI agenty</a>. OAuth registrace ani zápisová oprávnění nejsou aktuálně dostupné.</p>
-<h2>Další integrace</h2>
-<p>EduPage rozhraní na Learn není veřejně aktivní a serverový kompilátor ESP32 zatím není nasazen. Proto nejsou součástí katalogu veřejných API.</p>
 </main>
 </body>
 </html>

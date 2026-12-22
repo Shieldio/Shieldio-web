@@ -48,9 +48,6 @@
 
 ## Další veřejné subdomény
 
-- [Shieldio Sim](https://simulation.shieldio.cz/): interaktivní simulátor elektrických obvodů, číslicové logiky a FBD.
-- [Light](https://light.shieldio.cz/): iniciativy odpovědného venkovního osvětlení.
-- [Luxmaxing](https://luxmaxing.shieldio.cz/): světelné podmínky ve školách.
 - [Flight360](https://flight360.shieldio.cz/): 360° letecké prohlídky.
 
 - [Current editor workflow](https://shieldio.cz/instructions/programovani/#rezimy): simple/advanced modes, display blocks and board selection.

@@ -18,7 +18,6 @@ export default {
   "/company/terms.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/edu/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/edu/zviratko/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
-  "/esp32/index.html": "'sha256-F8byVAex4lntOgNvNwRvZz+Uf7x76NKA5myJMZHJZ14='",
   "/faq.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/instructions/baseline/green/reakcni-hra/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
@@ -59,7 +58,5 @@ export default {
   "/products/RED.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/products/YELLOW.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/products/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
-  "/secret/ibuh-4s/index.html": "'sha256-gPHYO/GSAzlEXafcf6x7REnBoCawUKKwGlx7XnH2W2g='",
-  "/secret/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='",
   "/start/index.html": "'sha256-0KCzTc+Zy+B9xs+zjFt/PAbSTOsrwcpKs3GAaecfn1o='"
 };

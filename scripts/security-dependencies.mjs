@@ -27,7 +27,6 @@ const wranglerVersions = new Set(fs.readdirSync(new URL(".github/workflows/", ro
     .matchAll(/wranglerVersion:\s*['"]([\d.]+)['"]/g)].map(match => match[1])));
 const extra = [
   ["@horang-corp/avr-gcc-wasm", versionIn("scripts/prepare-avr-toolchain.mjs", /const version = "([\d.]+)"/)],
-  ["eecircuit-engine", versionIn("experiments/simulation/prepare-vendor.mjs", /eecircuit-engine@([\d.]+)\//)],
   ["three", "0." + versionIn("assets/vendor/three/three.module.js", /REVISION\s*=\s*['"](\d+)['"]/) + ".0"],
   ...[...wranglerVersions].map(version => ["wrangler", version]),
 ];

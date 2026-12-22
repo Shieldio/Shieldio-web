@@ -23,7 +23,7 @@ result.userSecurity = await read("user", data => ({
   two_factor_authentication_locked: typeof data.two_factor_authentication_locked === "boolean" ? data.two_factor_authentication_locked : "not returned",
 }));
 result.members = await read(`accounts/${account}/members`, data => ({ count: data.length, roles: data.map(item => item.roles?.map(role => role.name) || []), mfaState: "not verified by this endpoint" }));
-for (const name of ["shieldio-web", "shieldio-learn", "shieldio-learn-stage", "shieldio-simulation"]) {
+for (const name of ["shieldio-web", "shieldio-learn", "shieldio-learn-stage"]) {
   result[name] = {
     settings: await read(`accounts/${account}/workers/scripts/${name}/settings`, data => ({
       compatibility_date: data.compatibility_date,

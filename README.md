@@ -1,6 +1,6 @@
 # Shieldio
 
-Web, programovací editor a návody k desce RED. V tomto repozitáři jsou také zdroje Learn, Simulation a Flight360.
+Web, programovací editor a návody k desce RED. V tomto repozitáři jsou také zdroje Learn a Flight360.
 
 **[shieldio.cz](https://shieldio.cz/)** · **[Editor](https://shieldio.cz/instructions/blokovy-editor.html)** · **[Projekty RED](https://shieldio.cz/instructions/baseline/red/)** · **[Dokumentace](docs/README.md)**
 
@@ -21,10 +21,7 @@ Jednoduchý editor RED má moduly v samostatných kategoriích a časování v s
 | Aplikace | Zdroj | Adresa |
 | --- | --- | --- |
 | Learn | [learn/](learn/) | [learn.shieldio.cz](https://learn.shieldio.cz/) |
-| Simulation | [experiments/simulation/](experiments/simulation/) | [simulation.shieldio.cz](https://simulation.shieldio.cz/) |
 | Flight360 | [experiments/flight360/](experiments/flight360/) | [flight360.shieldio.cz](https://flight360.shieldio.cz/) |
-| Light | [light/](light/) | [light.shieldio.cz](https://light.shieldio.cz/) |
-| Luxmaxing | [luxmaxing/](luxmaxing/) | [luxmaxing.shieldio.cz](https://luxmaxing.shieldio.cz/) |
 
 [Úplná mapa repozitáře](docs/development/repository-map.md) · [Nasazení](docs/deployment/README.md) · [Testy a přispívání](docs/development/contributing.md)
 
@@ -34,10 +31,10 @@ Jednoduchý editor RED má moduly v samostatných kategoriích a časování v s
 Hlavní web je statické HTML, CSS a JavaScript. Z kořene repozitáře spusť:
 
 ```bash
-python3 -m http.server 8080
+python3 -m http.server 3000
 ```
 
-Otevři **http://127.0.0.1:8080/**. Překlady vyžadují HTTP; přes `file://` nefungují. Tento server nenahrazuje Cloudflare Worker. Testy a jejich závislosti popisuje [příručka pro přispěvatele](docs/development/contributing.md).
+Otevři **http://127.0.0.1:3000/**. Překlady vyžadují HTTP; přes `file://` nefungují. Tento server nenahrazuje Cloudflare Worker. Testy a jejich závislosti popisuje [příručka pro přispěvatele](docs/development/contributing.md).
 
 </details>
 

@@ -19,13 +19,6 @@ const RESOURCES = Object.freeze([
     path: "/llms.txt",
   },
   {
-    uri: ROOT + "/api/simulation-openapi.json",
-    name: "Shieldio Simulation API description",
-    description: "Published OpenAPI description of the simulation health endpoint.",
-    mimeType: "application/json",
-    path: "/api/simulation-openapi.json",
-  },
-  {
     uri: "mcp://server-card.json",
     name: "MCP Server Card",
     description: "Canonical, versioned discovery information for this MCP server.",

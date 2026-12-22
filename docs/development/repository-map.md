@@ -8,10 +8,7 @@ Rozcestník současných cest a aplikací. Podrobnosti nasazení udržuje [Nasaz
 | Editor Shieldio | [`instructions/blokovy-editor.html`](../../instructions/blokovy-editor.html), `assets/js/blockly-editor.js`, `assets/js/shieldio-blocks.js`, moduly `assets/js/arduino-*.mjs`, `assets/arduino/` | Součást hlavního webu |
 | Projekty RED | [`instructions/baseline/red/index.html`](../../instructions/baseline/red/index.html), složky jednotlivých projektů, `assets/js/guide-engine.js` a `guide-data-*.js` | Součást hlavního webu |
 | Learn | `learn/index.html`, `learn/maturita/`, `learn/pc-sestava/`, `learn/edupage/`, `learn/shop/`, `learn/worker.js`; redakční pravidla `learn/CONTENT.md` | `wrangler.learn.jsonc`, staging `wrangler.stage.jsonc` |
-| Light | `light/index.html`, `light/app.js`, `light/styles.css`, `light/assets/` | `wrangler.light.jsonc` |
-| Simulation | `experiments/simulation/index.html`, moduly `.mjs`, `experiments/simulation/tests/`, `workers/simulation.mjs`; vlastní `README.md` a `THIRD_PARTY.md` | `wrangler.simulation.jsonc` |
 | Flight360 | `experiments/flight360/index.html`, `app.js`, `app.css`, `videos.json`, `workers/flight360.mjs`; vlastní `README.md` a `AGENTS.md` | `wrangler.flight360.jsonc` |
-| Luxmaxing | `luxmaxing/index.html`, `styles.css`, `pruvodce.txt`, vlastní `README.md` | `wrangler.luxmaxing.jsonc` |
 
 ## Sdílené soubory
 

@@ -14,9 +14,7 @@ body:
         - Návod nebo zapojení RED
         - Hlavní web a překlady
         - Learn
-        - Simulation
         - Flight360
-        - Light nebo Luxmaxing
         - Jinde
     validations:
       required: true

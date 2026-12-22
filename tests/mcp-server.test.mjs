@@ -14,7 +14,6 @@ const env = {
       calls.push(path);
       if (path === "/llms.txt") return new Response("# Shieldio\n- [RED programming](https://shieldio.cz/instructions/programovani/)", { headers: { "Content-Type": "text/plain" } });
       if (path === "/assets/data/search-index.json") return new Response(searchIndex);
-      if (path === "/api/simulation-openapi.json") return new Response('{"openapi":"3.1.0"}', { headers: { "Content-Type": "application/json" } });
       throw new Error("Unexpected ASSETS path: " + path);
     },
   },
@@ -67,7 +66,8 @@ test("MCP initialize, list and public tool calls work end-to-end", async () => {
   assert.equal(i.serverInfo.name, SERVER_INFO.name);
   const ts = (await (await rpc("tools/list")).json()).result.tools;
   assert.deepEqual(ts.map(t => t.name), ["get_shieldio_index", "find_shieldio_resources"]);
-  assert.equal((await (await rpc("resources/list")).json()).result.resources.length, 3);
+  const resources = (await (await rpc("resources/list")).json()).result.resources;
+  assert.deepEqual(resources.map(resource => resource.uri), [base + "/llms.txt", "mcp://server-card.json"]);
   assert.equal((await (await rpc("prompts/list")).json()).result.prompts.length, 1);
   const index = (await (await rpc("tools/call", { name: "get_shieldio_index", arguments: {} })).json()).result;
   assert.match(index.content[0].text, /RED programming/);

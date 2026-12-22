@@ -15,7 +15,6 @@
 
 - **Learn:** [paměti](learn/pameti-coverage.md), [RLC](learn/rlc-coverage.md), [obrazové zdroje RLC](learn/rlc-image-sources.md).
 - **Integrace:** [EduPage](integrations/edupage.md), [poznámky k omluvenkám](integrations/learn-notes.md).
-- **Simulation:** [přejímací kontrola](simulation/acceptance.md), [UX audit](simulation/ux-audit-2026-10-22.md), měřené charakteristiky ve stejné složce.
 
 ## Záznamy kontrol
 
@@ -24,4 +23,4 @@ Datované záznamy popisují stav v době kontroly. Aktuální postup vývoje a 
 - [Sjednocení webu – listopad 2026](reviews/site-2026-11.md)
 - [Revize fotografií – listopad 2026](reviews/photos-2026-11.md)
 
-Další pokyny jsou přímo u [Simulation](../experiments/simulation/README.md), [Flight360](../experiments/flight360/README.md) a [obsahu Learn](../learn/CONTENT.md).
+Další pokyny jsou přímo u [Flight360](../experiments/flight360/README.md) a [obsahu Learn](../learn/CONTENT.md).

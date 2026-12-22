@@ -189,35 +189,6 @@ export function addSecurityHeaders(headers, contentType = "", path = "/") {
   return headers;
 }
 
-// Public catalog of documented, deployed APIs (RFC 9727 / RFC 9264).
-// Do not list the disabled EduPage integration or the undeployed ESP32 compiler.
-// Web Linking (RFC 8288): expose the public, real API resources from
-// the homepage without requiring an HTML parser or JavaScript.
-const HOMEPAGE_DISCOVERY_LINKS = [
-  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
-  '</api/simulation-openapi.json>; rel="service-desc"; type="application/json"',
-  '</api/>; rel="service-doc"; type="text/html"',
-  '</llms.txt>; rel="describedby"; type="text/plain"',
-];
-const API_CATALOG_LINK = '</.well-known/api-catalog>; rel="api-catalog"';
-const API_CATALOG = JSON.stringify({
-  linkset: [{
-    anchor: "https://simulation.shieldio.cz/api/health",
-    "service-desc": [{
-      href: "https://shieldio.cz/api/simulation-openapi.json",
-      type: "application/json",
-    }],
-    "service-doc": [{
-      href: "https://shieldio.cz/api/",
-      type: "text/html",
-    }],
-    status: [{
-      href: "https://simulation.shieldio.cz/api/health",
-      type: "application/json",
-    }],
-  }],
-});
-
 const NONPUBLIC_PATH = /^\/(?:learn|services|esp32|api\/esp32)(?:\/|$)/i;
 const INTERNAL_ASSET = /^\/(?:wrangler[^/]*\.(?:jsonc?|toml)|(?:\.env|\.dev\.vars)(?:\.[^/]*)?|(?:security|workers|scripts|docs|tests)(?:\/.*)?|assets\/(?:js\/(?:learn[^/]*|plus-[^/]*)\.js|css\/learn[^/]*\.css|data\/learn-[^/]*\.json|images\/learn(?:\/.*)?))$/i;
 
@@ -246,14 +217,11 @@ export const sharedApplication = {
     if (share) return share;
     const analytics = await handleEditorAnalytics(request, env, url);
     if (analytics) return analytics;
-    // Keep Learn beta, compiler sources and ESP32 Studio off this public deployment.
+    // Keep restricted content and retired routes off this public deployment.
     if (NONPUBLIC_PATH.test(url.pathname) || INTERNAL_ASSET.test(url.pathname)) return deniedAsset();
     if (["GET", "HEAD"].includes(request.method)) {
       if (url.hostname === "www.shieldio.cz") {
         return Response.redirect("https://shieldio.cz" + url.pathname + url.search, 301);
-      }
-      if (["/experiments/simulation", "/experiments/simulation/", "/experiments/simulation/index.html"].includes(url.pathname)) {
-        return Response.redirect("https://simulation.shieldio.cz/" + url.search, 301);
       }
       const legacy = legacyContentPath(url);
       if (legacy) {
@@ -341,25 +309,6 @@ export const sharedApplication = {
         status: 200, headers,
       });
     }
-    if (url.pathname === "/.well-known/api-catalog") {
-      if (!["GET", "HEAD"].includes(request.method)) {
-        return new Response("Method not allowed", {
-          status: 405,
-          headers: addSecurityHeaders(new Headers({
-            "Content-Type": "text/plain; charset=utf-8",
-            "Allow": "GET, HEAD",
-          }), "text/plain"),
-        });
-      }
-      const type = 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"';
-      const headers = addSecurityHeaders(new Headers({
-        "Content-Type": type,
-        "Cache-Control": "public, max-age=300",
-        "Access-Control-Allow-Origin": "*",
-        "Link": API_CATALOG_LINK,
-      }), type);
-      return new Response(request.method === "HEAD" ? null : API_CATALOG, { status: 200, headers });
-    }
     if (url.pathname === "/assets/arduino/avr-integrity-" + avrIntegrity.version.replaceAll(".", "-") + ".json") {
       const headers = addSecurityHeaders(new Headers({
         "Content-Type": "application/json",
@@ -381,7 +330,8 @@ export const sharedApplication = {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }
     if (original.status === 200 && /^text\/html(?:\s*;|$)/i.test(type) && ["/", "/index.html"].includes(url.pathname)) {
-      for (const link of HOMEPAGE_DISCOVERY_LINKS) headers.append("Link", link);
+      headers.append("Link", '</api/>; rel="service-doc"; type="text/html"');
+      headers.append("Link", '</llms.txt>; rel="describedby"; type="text/plain"');
     }
     const originalResponse = () => new Response(
       [204, 205, 304].includes(original.status) || request.method === "HEAD" ? null : original.body,

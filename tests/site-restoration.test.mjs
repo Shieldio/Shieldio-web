@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {getGuide} from '../scripts/generate-readable-guides.mjs';
 const require=createRequire(import.meta.url),{JSDOM}=require(process.env.JSDOM_TEST_PACKAGE || 'jsdom');
@@ -52,7 +52,11 @@ test('Public HTML and interactive guide data contain no retired V3 board photogr
   };walk(guide);
   assert.ok(guide.steps.length>2,'All project steps remain');
  }
- const policy=read('.assetsignore');
- assert.match(policy,/\/assets\/images\/RED_\*\.jpg/);
- assert.match(policy,/58-cela-pcb-hotova\.jpg/);
+ const retired=JSON.parse(read('docs/reviews/v3-photo-removal.json')).removed_sources;
+ const generatorSource='/assets/images/shieldio-red-social.jpg';
+ for(const {path} of retired){
+  if(path===generatorSource) continue;
+  assert.equal(existsSync(new URL('..'+path,import.meta.url)),false,path);
+ }
+ assert.ok(read('.assetsignore').split('\n').includes(generatorSource));
 });

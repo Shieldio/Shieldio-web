@@ -47,13 +47,8 @@ The MCP server currently exposes read-only access to public learning information
 
 ## Step 3 — Other public resources
 
-- `GET https://shieldio.cz/api/` — public API documentation.
-- `GET https://shieldio.cz/.well-known/api-catalog` — machine-readable API catalog.
-- `GET https://shieldio.cz/api/simulation-openapi.json` — OpenAPI description.
-- `GET https://simulation.shieldio.cz/api/health` — separate public simulator health endpoint.
+- [Public API documentation](https://shieldio.cz/api/).
 - Public website pages support `Accept: text/markdown` through the main Cloudflare Worker where deployed.
-
-The health endpoint confirms a basic response, not complete simulator availability. It is not a user-account or credential-registration endpoint.
 
 ## Credential handling and errors
 
