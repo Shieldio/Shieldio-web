@@ -224,10 +224,6 @@
 .programming-memory-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:var(--ink-soft);}
 .programming-memory-heading strong{font-size:15px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;}
 .programming-memory-bytes{display:block;font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
-.programming-memory meter{display:block;width:100%;height:7px;margin:6px 0;border:0;border-radius:3px;background:var(--line);}
-.programming-memory meter::-webkit-meter-bar{height:7px;border:0;border-radius:3px;background:var(--line);}
-.programming-memory meter::-webkit-meter-optimum-value{background:var(--accent);}
-.programming-memory meter::-moz-meter-bar{background:var(--accent);}
 .programming-errors{padding:12px 14px;border-width:1px;border-left-width:3px;border-radius:6px;background:color-mix(in srgb,var(--code-error) 5%,var(--surface));max-height:240px;}
 .programming-errors .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .programming-errors .programming-error-location{font-size:11px;margin:5px 0;}
@@ -294,8 +290,6 @@
 .programming-page .programming-studio:not([data-busy="true"]) .programming-stages { display: none; }
 .programming-page .programming-memory { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0; border: 0; gap: 16px; font: 11px/1.3 var(--font-body, system-ui, sans-serif); }
 .programming-page .programming-memory-heading strong { font-size: 12px; }
-.programming-page .programming-memory meter { height: 5px; margin: 3px 0 0; }
-.programming-page .programming-memory meter::-webkit-meter-bar { height: 5px; }
 .programming-page .programming-memory-bytes { display: none; }
 .programming-page .programming-errors, .programming-page .programming-diagnostics { grid-column: 1 / -1; margin-top: 3px; }
 .programming-page .programming-errors { max-height: min(180px, 25dvh); }
@@ -952,8 +946,6 @@
 .programming-page #programmingStudio:is([data-tools="open"],[data-tools="closed"]) .programming-memory {grid-column:2;grid-row:2/span 2;align-self:end;gap:12px;margin:0;padding:0;border:0;font:11px/1.3 system-ui,sans-serif;}
 .programming-page #programmingStudio .programming-memory-heading {align-items:baseline;flex-wrap:nowrap;min-height:20px;}
 .programming-page #programmingStudio .programming-memory-heading strong {font-size:12px;}
-.programming-page #programmingStudio .programming-memory meter {height:8px;margin:4px 0 0;border-radius:4px;}
-.programming-page #programmingStudio .programming-memory meter::-webkit-meter-bar {height:8px;border-radius:4px;}
 .programming-page #programmingStudio .programming-memory-bytes {display:none;}
 .programming-page #programmingStudio .programming-errors {grid-column:1/-1;grid-row:4;}
 .programming-page #programmingStudio:not([data-busy="true"]) .programming-stages {display:none;}
@@ -1291,27 +1283,7 @@
   display:block;position:absolute;inset:0 6px;align-content:center;
   text-overflow:ellipsis;overflow:hidden;white-space:nowrap;
 }
-.programming-page #programmingStudio .programming-run [data-operation]::after {
-  content:"";position:absolute;inset:auto auto 2px 6px;height:2px;border-radius:2px;
-  width:clamp(0px,var(--operation-complete),calc(100% - 12px));background:currentColor;
-}
-.programming-page #programmingStudio .programming-run [data-indeterminate]::after {
-  width:30%;animation:shieldio-button-progress 1.15s ease-in-out infinite alternate;
-}
-@keyframes shieldio-button-progress {to {transform:translateX(185%);}}
-@media (prefers-reduced-motion:reduce) {
-  .programming-page #programmingStudio .programming-run [data-indeterminate]::after {animation:none;}
-}
 .programming-page .programming-procedure-preview {height:112px;position:relative;overflow:hidden;padding:0;}
-.programming-page #editorConfirmAccept {position:relative;}
-.programming-page #editorConfirmAccept[data-holding]::after {
-  content:"";position:absolute;inset:auto 8px 3px;height:2px;background:currentColor;
-  transform-origin:left;animation:shieldio-confirm-hold 750ms linear both;
-}
-@keyframes shieldio-confirm-hold {from {transform:scaleX(0);} to {transform:scaleX(1);}}
-@media (prefers-reduced-motion:reduce) {
-  .programming-page #editorConfirmAccept[data-holding]::after {animation:none;}
-}
 .programming-page #buildDiagnosticsTabs {
   --build-tab:0;--editor-motion:180ms;position:relative;isolation:isolate;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -1395,10 +1367,9 @@
 .programming-page #blocklyDiv .shieldio-disconnected-block > :is(.blocklyPath,.blocklyPathDark) { fill: #62676f; stroke: #494e55; }
 .programming-page #blocklyDiv .shieldio-disconnected-block > .blocklyPathLight { stroke: #959ba4; }
 .programming-page #blocklyDiv .shieldio-disconnected-block > .blocklyPath[fill="none"] { fill: none; }
-.programming-page #blocklyDiv .shieldio-disconnected-block > .blocklyText,
-.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyDropdownText { fill: white; }
-.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyEditableText > rect { fill: #444950; fill-opacity: 1; }
-.programming-page #blocklyDiv .shieldio-disconnected-block .blocklyEditableText > text { fill: white; }
+.programming-page #blocklyDiv .shieldio-disconnected-block :is(.blocklyText,.blocklyFieldText,.blocklyDropdownText) { fill: white; }
+.programming-page #blocklyDiv .shieldio-disconnected-block :is(.blocklyEditableText,.blocklyNonEditableText) > rect { fill: #444950; fill-opacity: 1; }
+.programming-page #blocklyDiv .shieldio-disconnected-block :is(.blocklyEditableText,.blocklyNonEditableText) > text { fill: white; }
 .programming-page #blocklyDiv .shieldio-disconnected-block .blocklyDropdownRect { fill: #444950; stroke: #a0a5ac; }
 .programming-page :is(.programming-usb-guide,.programming-aux-window) :is(button,input,select,summary):focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
@@ -1419,3 +1390,19 @@
 .programming-page #programmingStudio :is(#serialMonitorPanel,#serialPlotterPanel)[open]::details-content {
   display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0;
 }
+
+/* The native element supplies accessible values. One drawing path supplies both bars. */
+.programming-page .programming-memory meter {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  white-space:nowrap; clip-path:inset(50%); overflow:hidden;
+}
+.programming-page .programming-meter-track {
+  display:block; width:100%; height:8px; margin:4px 0 0;
+  border-radius:999px; overflow:hidden; background:var(--line);
+}
+.programming-page .programming-meter-fill {
+  display:block; width:var(--memory-used, 0%); height:100%;
+  border-radius:inherit; background:var(--accent);
+}
+.programming-page .programming-meter-fill[data-level="warning"] { background:var(--code-warning, #9b5800); }
+.programming-page .programming-meter-fill[data-level="critical"] { background:var(--code-error, #b22235); }

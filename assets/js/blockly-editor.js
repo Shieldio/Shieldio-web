@@ -109,6 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   localizeComments();
   document.addEventListener("shieldio-lang-change", localizeComments);
+  const blocklyStarted = typeof performance === "undefined" ? 0 : performance.now();
   const workspace = Blockly.inject(container, {
     toolbox: window.SHIELDIO_TOOLBOX,
     media: "/assets/vendor/blockly-13.2.1/media/",
@@ -120,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
     move: {scrollbars:true,drag:true,wheel:true},
     grid: { spacing: 22, length: 2, colour: isDarkNow ? "#30343b" : "#e5e5ea", snap: true },
   });
+  window.SHIELDIO_RECORD_STARTUP_PHASE?.("blocklyInit", performance.now() - blocklyStarted);
   const zoomReset = document.getElementById("editorZoomReset");
   function paintZoom() {
     const zoom = Math.round((workspace.scale ?? 0.95) * 100) + " %";
@@ -1293,6 +1295,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Each guide has its own saved project; opening it again keeps the visitor's edits.
+  const restoreStarted = typeof performance === "undefined" ? 0 : performance.now();
   {
     const initial = Blockly.serialization.workspaces.save(workspace);
     try {
@@ -1305,6 +1308,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch {workspace.clear();Blockly.serialization.workspaces.load(initial,workspace);}
   }
+  window.SHIELDIO_RECORD_STARTUP_PHASE?.("projectRestore", performance.now() - restoreStarted);
   // Guide links adjust the toolbox without replacing the visitor's existing blocks.
   const entryModule = entryParams.get("module"), entryProfile = entryParams.get("profile");
   if (["all","led","buttons","distance","servo","buzzer","oled"].includes(entryModule)) moduleSelect.value="red";
@@ -1462,8 +1466,7 @@ document.addEventListener("DOMContentLoaded", () => {
       random: types.has("math_random_int"),
       servo: ["shieldio_servo","shieldio_servo_slow","shieldio_servo_motion","shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle"].some(type => types.has(type)),
       barrier: ["shieldio_barrier_open","shieldio_barrier_close","shieldio_barrier_angle"].some(type => types.has(type)),
-      servoSlow: types.has("shieldio_servo_slow"),
-      servoMotion: types.has("shieldio_servo_motion"),
+      servoMotion: types.has("shieldio_servo_motion") || types.has("shieldio_servo_slow"),
       buzzer: types.has("shieldio_buzzer") || types.has("shieldio_buzzer_seconds") || types.has("shieldio_buzzer_melody") || types.has("shieldio_buzzer_note"),
       timer: types.has("shieldio_timer") || types.has("shieldio_timer_reset"),
       textLetter: types.has("shieldio_text_letter"),
@@ -1630,9 +1633,14 @@ void shieldioMotionDiagnostic() {
   const unsigned long gap = now - previous;
   previous = now;
   if (gap > largestGap) largestGap = gap;
-  if (now - windowStart >= 1000UL && Serial.availableForWrite() >= 38) {
+  ${features.display ? `static bool previousOledFailure;
+  static uint16_t oledFaults;
+  const bool oledFailure = shieldioDisplay.transferNeedsRetry();
+  if (oledFailure && !previousOledFailure) ++oledFaults;
+  previousOledFailure = oledFailure;` : ""}
+  if (now - windowStart >= 1000UL && Serial.availableForWrite() >= 48) {
     Serial.print(F("tickMaxMs:")); Serial.print(largestGap);
-    ${features.display ? 'Serial.print(F(" oledRetry:")); Serial.print(shieldioDisplay.transferNeedsRetry());' : ''}
+    ${features.display ? 'Serial.print(F(" oledFaults:")); Serial.print(oledFaults); oledFaults = 0;' : ''}
     Serial.println();
     largestGap = 0;
     windowStart = now;
@@ -1678,23 +1686,6 @@ uint32_t shieldioStartServoMotion(float target, float timing, bool useSpeed) {
 }`);
       }
     }
-    if (features.servoSlow) {
-      helpers.push(`void shieldioMoveServo(float requested, float seconds) {
-  if (!isfinite(requested) || !isfinite(seconds)) return;
-  ${features.servoMotion ? "shieldioServoDuration = 0;" : ""}
-  int target = (int)constrain(requested, 0.0f, 180.0f);
-  int start = shieldioServo.read();
-  unsigned long duration = (unsigned long)(constrain(seconds, 0.0f, 3600.0f) * 1000.0f);
-  if (!duration) { shieldioServo.write(target); return; }
-  unsigned long began = millis();
-  while ((unsigned long)(millis() - began) < duration) {
-    unsigned long elapsed = millis() - began;
-    shieldioServo.write(start + (int)((target - start) * ((float)elapsed / duration)));
-    delay(15);
-  }
-  shieldioServo.write(target);
-}`);
-    }
     if (features.display) {
       includes.push("#include <ShieldioDisplay.h>");
       globals.push((features.graphics ? "ShieldioCanvas" : "ShieldioDisplay") + " shieldioDisplay;");
@@ -1702,7 +1693,9 @@ uint32_t shieldioStartServoMotion(float target, float timing, bool useSpeed) {
     }
     // Wrap UTF-8 into cells of the bundled 8x8 font. Exported sketches using
     // degrees need the same degree-capable ShieldioDisplay font patch.
-    if ([setupBody, loopBody, ...functions.map(fn => fn.body)].some(body => (body.includes("shieldioPrintWrapped(") || body.includes("shieldioPrintValueAt(")))) {
+    const bodies = [setupBody, loopBody, ...functions.map(fn => fn.body)];
+    const positionedText = bodies.some(body => body.includes("shieldioPrintValueAt("));
+    if (positionedText || bodies.some(body => body.includes("shieldioPrintWrapped("))) {
       helpers.push(String.raw`uint8_t shieldioTextByte(const char *p, bool flash) {
   return flash ? pgm_read_byte(p) : (uint8_t)*p;
 }
@@ -1772,8 +1765,9 @@ void shieldioPrintWrapped(uint8_t col, uint8_t row, const char *value, uint8_t *
     if (widths) widths[row] = len;
     shieldioDisplay.text(col, row++, line);
   }
-}
-void shieldioPrintValueAt(uint8_t col, uint8_t row, const char *value, uint8_t *region, bool flash = false) {
+}`);
+    }
+    if (positionedText) helpers.push(String.raw`void shieldioPrintValueAt(uint8_t col, uint8_t row, const char *value, uint8_t *region, bool flash = false) {
   // Each positioned value owns only the cells it wrote on its previous update.
   static const char spaces[] PROGMEM = "                ";
   for (uint8_t y = 0; y < 8; ++y) {
@@ -1783,8 +1777,6 @@ void shieldioPrintValueAt(uint8_t col, uint8_t row, const char *value, uint8_t *
   region[8] = col;
   shieldioPrintWrapped(col, row, value, region, flash);
 }`);
-    }
-    const bodies = [setupBody, loopBody, ...functions.map(fn => fn.body)];
     const numberText = bodies.some(body => body.includes("shieldioNumberText("));
     const appendNumber = bodies.some(body => body.includes("shieldioAppendNumber("));
     if (numberText || appendNumber || bodies.some(body => body.includes("shieldioFormatNumber("))) {
@@ -1878,6 +1870,8 @@ void shieldioSampleDistance() {
     if (features.buzzer) {
       defines.push("#define BUZZER 10");
       setup.push("pinMode(BUZZER, OUTPUT);");
+    }
+    if (bodies.some(body => body.includes("shieldioTone("))) {
       includes.push("#include <math.h>");
       helpers.push(`void shieldioTone(uint8_t pin, float frequency, float duration) {
   // Validate floats before conversion to AVR's 16-bit frequency / 32-bit time.
@@ -1982,7 +1976,7 @@ ${features.ledBreathing ? "  shieldioUpdateBreathing();\n" : ""}${features.jingl
 
   // Compile a branch into bounded steps. Every case yields to the next task.
   // Local static storage is independent for each task; no heap or scheduler recursion.
-  function scheduledTask(root, index, gen, resumable, branches, externalStop, cooperativeServo) {
+  function scheduledTask(root, index, gen, resumable, branches, externalStop) {
     const states = [], locals = [], returns = [];
     let loops = [];
     const baseVariableName = gen.variableName;
@@ -2119,20 +2113,12 @@ ${features.ledBreathing ? "  shieldioUpdateBreathing();\n" : ""}${features.jingl
         for(const note of notes.reverse()) pc=wait(note[3],pc,`tone(BUZZER,${note[1]},${note[2]});`);
         return pc;
       }
-      if (type === "shieldio_servo_motion" || (type === "shieldio_servo_slow" && cooperativeServo)) {
+      if (type === "shieldio_servo_motion" || type === "shieldio_servo_slow") {
         const name = "shServoCommand" + locals.length;
         locals.push(`static uint32_t ${name};`);
         const resume = state(`if (${name} == shieldioServoCommand && shieldioServoDuration) return; ${jump(end)}`);
-        const command = type === "shieldio_servo_motion" ? gen.blockToCode(b, true).trim().replace(/;$/, "") :
-          `shieldioStartServoMotion(${value(b, "ANGLE", "90")}, ${value(b, "SECONDS", "1")}, false)`;
+        const command = gen.blockToCode(b, true).trim().replace(/;$/, "");
         return state(`${name} = ${command}; shPC = ${name} ? ${resume} : ${end}; return;`);
-      }
-      if (type === "shieldio_servo_slow") {
-        waits=true;
-        const name="shServo"+locals.length, start=name+"Start", target=name+"Target";
-        locals.push(`static int ${start}, ${target};`);
-        const resume=state(`unsigned long elapsed=millis()-shWaitStart; if(elapsed>=shWaitDuration) { shieldioServo.write(${target}); ${jump(end)} } shieldioServo.write(${start}+(int)((${target}-${start})*((float)elapsed/shWaitDuration))); return;`);
-        return state(`float requested = ${value(b,"ANGLE","90")}; if (!isfinite(requested)) { ${jump(end)} } ${start}=shieldioServo.read(); ${target}=(int)constrain(requested,0.0f,180.0f); ${delayInit(`constrain((float)(${value(b,"SECONDS","1")}),0.0f,3600.0f)*1000.0f`)} ${jump(resume)}`);
       }
       // Other statement blocks are finite primitives. Reject unknown control
       // structures rather than silently running a blocking nested program.
@@ -2184,10 +2170,9 @@ ${features.ledBreathing ? "  shieldioUpdateBreathing();\n" : ""}${features.jingl
         const branches = new Map(active.map((root, index) => [root.id, index]));
         const externalStop = executable.some(block => ["shieldio_stop_other_branches", "shieldio_stop_selected_branch"].includes(block.type));
         if (externalStop) arrays.push(`static bool shStopped[${branches.size}];`);
-        const tasks = active.map((root,i)=>scheduledTask(root,i,gen,resumable,branches,externalStop,features.servoMotion));
+        const tasks = active.map((root,i)=>scheduledTask(root,i,gen,resumable,branches,externalStop));
         functions.push(...tasks);
         loopBody = tasks.map((_,i)=>"shieldioTask_"+i+"();").join("\n");
-        features.servoSlow = false;
       } else {
         const setupStart = active[0].getNextBlock();
         const loopStart = connectedLoop.getInputTargetBlock("LOOP");

@@ -186,7 +186,7 @@
       this.appendDummyInput().appendField("s");
       this.setPreviousStatement(true); this.setNextStatement(true);
       this.setStyle("shieldio_hardware"); this.setInputsInline(true);
-      this.setTooltip(en ? "Moves from the last commanded angle and waits until finished." : "Pohybuje se od posledního nastaveného úhlu a počká na dokončení.");
+      this.setTooltip(en ? "Moves from the last commanded angle. This branch waits while other branches continue." : "Pohybuje se od posledního nastaveného úhlu. Tato větev čeká, ostatní běží dál.");
     }
   };
 
@@ -487,7 +487,7 @@
   arduino.forBlock.shieldio_servo_slow = block => {
     const angle = arduino.valueToCode(block, "ANGLE", arduino.ORDER_NONE) || "90";
     const seconds = arduino.valueToCode(block, "SECONDS", arduino.ORDER_NONE) || "1";
-    return `shieldioMoveServo(${angle}, ${seconds});\n`;
+    return `shieldioStartServoMotion(${angle}, ${seconds}, false);\n`;
   };
 
   arduino.forBlock["shieldio_buzzer"] = function (block) {

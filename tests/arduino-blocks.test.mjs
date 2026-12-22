@@ -220,6 +220,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     assert.match(pwmJingle,/shieldioSetBrightness\(LED_RED, 128, 255\);/);
     assert.match(pwmJingle,/shieldioStartBreathing\(LED_GREEN, 2\);/);
     assert.match(pwmJingle,/shieldioStartJingle\(true\);/);
+    assert.doesNotMatch(pwmJingle,/void shieldioTone/);
     assert.doesNotMatch(pwmJingle,/\bdelay\(/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
@@ -230,8 +231,9 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
     const slow=make('shieldio_servo_slow');
     loop.getInput('LOOP').connection.connect(slow.previousConnection);
     const code=regenerate(); servoSlowFixture=code;
-    assert.match(code,/void shieldioMoveServo\(float requested, float seconds\)/);
-    assert.match(code,/shieldioMoveServo\(90, 1\)/);
+    assert.match(code,/shieldioUpdateServo\(\);/);
+    assert.match(code,/shieldioStartServoMotion\(90, 1, false\)/);
+    assert.doesNotMatch(code,/shieldioMoveServo|delay\(15\)/);
     assert.match(code,/#include <Servo.h>/);
     workspace.clear(); Blockly.serialization.workspaces.load(saved,workspace); regenerate();
   }
@@ -239,16 +241,16 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   {
     const saved=Blockly.serialization.workspaces.save(workspace);
     workspace.clear();
-    const timed = (angle, state) => ({
-      type:"shieldio_servo_motion",
-      inputs:{ANGLE:{shadow:{type:"math_number",fields:{NUM:angle}}},VALUE:{shadow:{type:"math_number",fields:{NUM:2}}}},
+    const timed = (angle, state, legacy = false) => ({
+      type:legacy ? "shieldio_servo_slow" : "shieldio_servo_motion",
+      inputs:{ANGLE:{shadow:{type:"math_number",fields:{NUM:angle}}},[legacy ? "SECONDS" : "VALUE"]:{shadow:{type:"math_number",fields:{NUM:2}}}},
       next:{block:{type:"shieldio_led",fields:{COLOR:"LED_RED",STATE:state}}},
     });
     const first = {
       type:"shieldio_barrier_close",next:{block:{type:"shieldio_loop",inputs:{LOOP:{block:{
         type:"shieldio_if_else",inputs:{
           IF0:{block:{type:"shieldio_button",fields:{BTN:"BUTTON1"}}},
-          DO0:{block:timed(90,"HIGH")},ELSE:{block:timed(0,"LOW")},
+          DO0:{block:timed(90,"HIGH")},ELSE:{block:timed(0,"LOW",true)},
         },
       }}}}},
     };
@@ -617,6 +619,7 @@ export async function runBlockTests(blocklyDir,domPackage,{search="",expectedMod
   assert.ok(fixtures.mixedDisplay.includes("if (end == point + 1) *point = '\\0';"));
   assert.ok(!fixtures.mixedDisplay.includes('String('));
   assert.ok(fixtures.mixedDisplay.includes('char shieldioValue[48];'));
+  assert.doesNotMatch(fixtures.mixedDisplay,/void shieldioPrintValueAt/);
   const displayToolbox=api.SHIELDIO_CREATE_TOOLBOX({module:'oled',pro:true});
   assert.deepEqual(Array.from(displayToolbox.contents.filter(c=>c.name.startsWith('Displej')).map(c=>c.name)),['Displej']);
   assert.deepEqual(Array.from(displayToolbox.contents.find(c=>c.name==='Displej').contents.filter(c=>c.kind==='label').map(c=>c.text)),['Více textů a hodnot najednou','Celý displej','Zvířátka','Kreslení']);

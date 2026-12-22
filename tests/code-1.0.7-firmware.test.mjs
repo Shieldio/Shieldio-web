@@ -7,8 +7,8 @@ import {execFileSync} from 'node:child_process';
 
 test('emitted helpers and bundled SSD1306 render degrees, replace shrinking values, reject invalid tones and recover 20 times',async()=>{
  const fixtures=JSON.parse(await fs.readFile(process.env.BLOCKLY_FIXTURES,'utf8'));
- const source=fixtures.mixedDisplay;
  const functions=['shieldioTextByte','shieldioTextGlyph','shieldioPrintWrapped','shieldioPrintValueAt','shieldioFormatNumber','shieldioTone'].map(name=>{
+  const source = name === 'shieldioTone' ? fixtures.buzzerSeconds : name === 'shieldioPrintValueAt' ? fixtures.positionedText : fixtures.mixedDisplay;
   const match=source.match(new RegExp('(?:uint8_t|char|void) '+name+'\\([^]*?\\n}'));
   assert.ok(match,`actual generated ${name}`);return match[0];
  }).join('\n');

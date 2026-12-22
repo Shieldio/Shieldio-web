@@ -178,7 +178,7 @@ const runtimeLabels = {
   http: "HTTP / typ souboru", timeout: "Časový limit", network: "Připojení",
   totalMs: "Celkem", generation: "Generování", initialize: "Inicializace", compileTotal: "Překlad", usbSelection: "Výběr portu",
   reset: "Reset", write: "Zápis", verify: "Ověření zápisu", flash: "Flash", sram: "Statická SRAM",
-  dom: "DOM", resources: "Zdroje", blocklyAndProject: "Blockly a projekt", programmingUI: "Programovací rozhraní",
+  dom: "DOM", resources: "Zdroje", blocklyAndProject: "Blockly a projekt", blocklyInit: "Inicializace Blockly", projectRestore: "Obnovení projektu", programmingUI: "Programovací rozhraní",
 };
 
 function renderBuild(build) {
@@ -188,8 +188,9 @@ function renderBuild(build) {
     ["Čas sestavení (UTC)", build.builtAt], ["Generátor", build.generator],
     ["AVR WASM", build.compiler], ["Shieldio Display", build.display],
     ["Blockly", build.blockly], ["AVR Core", build.arduinoCore],
+    ...Object.entries(build.arduinoLibraries || {}).slice(0,20),
   ];
-  return `<dl class="build-info">${entries.map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value || "—")}</dd></div>`).join("")}</dl>`;
+  return `<dl class="build-info">${entries.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value || "—")}</dd></div>`).join("")}</dl>`;
 }
 
 function renderRuntime(stats, build) {
@@ -202,8 +203,11 @@ function renderRuntime(stats, build) {
   }).join("");
   const rows = stats.runtime.map(row => {
     const sample = JSON.parse(row.sample);
-    const detail = row.kind !== "compiler" ? Object.entries(sample).map(([key, value]) =>
-      `<li>${esc(runtimeLabels[key])} · ${integer.format(value)} ${["flash", "sram"].includes(key) ? "B" : "ms"}</li>`) :
+    const detail = row.kind !== "compiler" ? Object.entries(sample).filter(([key]) => key !== "flashLimit").map(([key, value]) => {
+      const capacity = key === "flash" ? sample.flashLimit : key === "sram" ? 2048 : null;
+      const unit = key === "flash" || key === "sram" ? "B" : "ms";
+      return `<li>${esc(runtimeLabels[key])} · ${integer.format(value)} ${unit}${capacity ? ` (${pct(value, capacity)})` : ""}</li>`;
+    }) :
       sample.map((attempt, index) => `<li>Pokus ${index + 1} · ${esc(runtimeLabels[attempt.result])} · ${integer.format(attempt.ms)} ms${attempt.http === null ? "" : ` · HTTP ${attempt.http}`}${attempt.ray ? ` · Ray ${esc(attempt.ray)}` : ""}</li>`);
     return `<tr><td>${timestamp.format(row.ts)}</td><th scope="row">${runtimeLabels[row.kind]}</th><td>${runtimeLabels[row.status]}</td>
       <td>${esc(row.version)}<br><code>${esc(row.build)}</code></td><td>${detail.length ? `<ul class="runtime-detail">${detail.join("")}</ul>` : "—"}</td></tr>`;

@@ -119,12 +119,12 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  await page.evaluate(()=>{window.SHIELDIO_EDITOR.persist();window.scrollTo(0,0);});
  // 07-004/005/006 computed geometry throughout all phases at required viewports.
  await fs.mkdir('/tmp/shieldio-1.0.7-renders',{recursive:true});
- for(const [width,height]of [[390,844],[768,1024],[1024,600],[1440,900]])for(const theme of ['light','dark']){
+ for(const [width,height]of [[390,844],[768,1024],[1024,600],[1093,614],[1366,768],[1440,900],[1536,864],[1920,1080]])for(const theme of ['light','dark']){
   await page.setViewportSize({width,height});
   await page.evaluate(t=>{document.documentElement.dataset.theme=t;window.dispatchEvent(new CustomEvent('shieldio:theme-change',{detail:{theme:t}}));},theme);
   let first;
   for(const phase of ['compiling','write','verify','done','error']){
-   await page.evaluate(phase=>{const studio=document.querySelector('#programmingStudio');studio.dataset.busy=String(!['done','error'].includes(phase));studio.dataset.status=phase;document.querySelector('#memoryUsage').hidden=phase==='compiling';document.querySelector('#flashPercent').textContent='100 %';document.querySelector('#ramPercent').textContent='100 %';document.querySelector('#uploadProgress').hidden=false;document.querySelector('#uploadStatus').textContent='Průběh programu';document.querySelector('#compilerErrors').hidden=phase!=='error';},phase);
+   await page.evaluate(phase=>{const studio=document.querySelector('#programmingStudio');studio.dataset.busy=String(!['done','error'].includes(phase));studio.dataset.status=phase;document.querySelector('#memoryUsage').hidden=phase==='compiling';document.querySelector('#flashPercent').textContent='42 %';document.querySelector('#flashMeterFill').style.setProperty('--memory-used','42%');document.querySelector('#ramPercent').textContent='68 %';document.querySelector('#ramMeterFill').style.setProperty('--memory-used','68%');document.querySelector('#uploadProgress').hidden=false;document.querySelector('#uploadStatus').textContent='Průběh programu';document.querySelector('#compilerErrors').hidden=phase!=='error';},phase);
    await page.waitForTimeout(50);
    const geometry=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return {panel:rect('.programming-status'),bar:rect('#uploadProgress'),memory:rect('#memoryUsage'),overflow:document.documentElement.scrollWidth>innerWidth};});
    assert.equal(geometry.overflow,false,`${width}/${theme}/${phase}`);
@@ -140,6 +140,22 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
     assert.ok(geometry.memory.w<=320,JSON.stringify(geometry));
     const fits=await page.locator('#memoryUsage').evaluate(el=>[...el.querySelectorAll('.programming-memory-heading')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().top>=el.closest('.programming-status').getBoundingClientRect().top));
     assert.ok(fits,'Memory labels and percentages fit inside the strip');
+    const bars=await page.locator('.programming-meter-track').evaluateAll(tracks=>tracks.map(track=>{
+      const fill=track.firstElementChild, outer=track.getBoundingClientRect(), inner=fill.getBoundingClientRect();
+      const visual=node=>{const style=getComputedStyle(node);return [
+        style.borderTopLeftRadius,style.borderTopRightRadius,style.borderBottomRightRadius,style.borderBottomLeftRadius,
+      ];};
+      return {corners:[...visual(track),...visual(fill)],clip:getComputedStyle(track).overflowX,
+        fraction:inner.width/outer.width,trackHeight:outer.height,fillHeight:inner.height};
+    }));
+    assert.equal(bars.length,2);
+    for(const [index,bar] of bars.entries()){
+      assert.equal(new Set(bar.corners).size,1,'Track and fill have the same four rounded corners');
+      assert.ok(parseFloat(bar.corners[0])>=bar.trackHeight/2);
+      assert.equal(bar.clip,'hidden');
+      assert.equal(bar.trackHeight,bar.fillHeight);
+      assert.ok(Math.abs(bar.fraction-[.42,.68][index])<.02,JSON.stringify(bar));
+    }
    }
   }
   await page.evaluate(()=>{document.querySelector('#uploadStatus').textContent='Bloky byly úspěšně uloženy do nového projektu s dlouhým názvem, všechny změny jsou uložené.';document.querySelector('#blockAutosaveStatus').textContent='Bloky byly uloženy do tohoto prohlížeče.';document.querySelector('#compilerErrors').hidden=true;});
@@ -154,7 +170,29 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
   await page.keyboard.press('Escape');
   await page.screenshot({path:`/tmp/shieldio-1.0.7-renders/${width}-${theme}.png`});
  }
- console.log('07-004/005/006 eight viewport/theme renders, fixed phases, compact meters, full messages');
+ console.log('T12/T15 fixed status geometry and matching paint on all four corners, sixteen viewport/theme renders');
+ // T08: labels inside a disconnected numeric field must keep contrast with the gray fill.
+ const loose = await page.evaluate(()=>{
+  const ws=Blockly.getMainWorkspace();
+  const block=Blockly.serialization.blocks.append({type:'shieldio_servo_slow',inputs:{
+   ANGLE:{shadow:{type:'math_number',fields:{NUM:73}}},
+  }},ws);
+  block.moveBy(430,80);
+  return block.id;
+ });
+ await page.waitForFunction(id=>Blockly.getMainWorkspace().getBlockById(id).getSvgRoot().classList.contains('shieldio-disconnected-block'),loose);
+ for (const theme of ['light','dark']) {
+  await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
+  const state=await page.evaluate(id=>{
+   const block=Blockly.getMainWorkspace().getBlockById(id);
+   const child=block.getInputTargetBlock('ANGLE');
+   const field=child.getSvgRoot().querySelector('text.blocklyFieldText');
+   return {text:getComputedStyle(field).fill,background:getComputedStyle(child.pathObject.svgPath).fill,
+    gray:child.getSvgRoot().classList.contains('shieldio-disconnected-block'),
+    generated:window.SHIELDIO_EDITOR.getCode().includes('shieldioStartServoMotion(73')};
+  },loose);
+  assert.deepEqual(state,{text:'rgb(255, 255, 255)',background:'rgb(98, 103, 111)',gray:true,generated:false},theme);
+ }
  await page.reload();
  await page.waitForFunction(()=>window.SHIELDIO_PROGRAMMING_READY && window.SHIELDIO_BLOCKS_READY);
  const originalRoots = await page.evaluate(()=>{
@@ -189,14 +227,45 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  assert.ok(await page.locator('#buildEmptyHistory').isVisible());
  await page.keyboard.press('Escape');
  await page.evaluate(()=>document.querySelector('#clearProjectBtn').click());
- await page.locator('#editorConfirmAccept').click();
+ const confirm=page.locator('#editorConfirmAccept');
+ await page.clock.install();
+ await confirm.click();
  assert.ok(await page.locator('#editorConfirmDialog').isVisible(),'A quick pointer click must not clear a project');
- await page.locator('#editorConfirmAccept').focus();
+ await confirm.press('Enter');
+ assert.ok(await confirm.isVisible(),'An early key release preserves the project');
+ await confirm.focus();
  await page.keyboard.down('Enter');
- await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.hasContent());
+ const fill=await confirm.evaluate(button=>{
+  const animation=button.getAnimations({subtree:true}).find(animation=>animation.animationName==='shieldio-hold-fill');
+  animation.pause();animation.currentTime=375;
+  const style=getComputedStyle(button,'::after');
+  return {height:parseFloat(style.height),clip:style.clipPath,button:button.clientHeight};
+ });
+ assert.ok(fill.height>=fill.button-1 && fill.button>20,'The fill covers the face of the button');
+ assert.match(fill.clip,/inset\(0px 50%/);
+ await page.screenshot({path:'/tmp/shieldio-1.0.7-renders/hold-half.png'});
  await page.keyboard.up('Enter');
+ assert.equal(await confirm.getAttribute('data-holding'),null);
+ await confirm.evaluate(button=>{
+  const input={pointerType:'touch',pointerId:5,isPrimary:true,button:0};
+  button.dispatchEvent(new PointerEvent('pointerdown',input));
+  button.dispatchEvent(new PointerEvent('pointercancel',input));
+ });
+ await page.clock.runFor(780);
+ assert.ok(await confirm.isVisible(),'Touch cancellation keeps the dialog open');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await confirm.focus();
+ await page.keyboard.down('Space');
+ const reduced=await confirm.evaluate(button=>getComputedStyle(button,'::after').animationName);
+ assert.equal(reduced,'none');
+ await page.clock.runFor(750);
+ assert.ok(await confirm.locator('.shieldio-hold-confirmed').isVisible(),'Show confirmation before submitting');
+ await page.screenshot({path:'/tmp/shieldio-1.0.7-renders/hold-confirmed.png'});
+ await page.keyboard.up('Space');
+ await page.clock.runFor(240);
+ await page.clock.resume();
  await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.hasContent());
- console.log('1.0.9 protected start-stack copy, code panel keyboard collapse, diagnostics tabs and hold confirmation passed.');
+ console.log('T16 full-button fill, cancellation, keyboard and reduced motion passed');
  assert.deepEqual(errors,[]);
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

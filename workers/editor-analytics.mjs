@@ -17,8 +17,8 @@ const isStageVersion = value => typeof value === "string" && value.length <= 48 
 const BUILD = /^[a-f0-9]{7,40}$|^\d{1,20}\.\d{1,6}$/;
 const durationMs = value => Number.isInteger(value) && value >= 0 && value <= 120000;
 const runtimeStages = ["startup", "compiler", "compile", "upload"];
-const startupPhases = ["dom", "resources", "blocklyAndProject", "programmingUI"];
-const operationPhases = ["totalMs", "generation", "initialize", "compileTotal", "usbSelection", "reset", "write", "verify", "flash", "sram"];
+const startupPhases = ["dom", "resources", "blocklyAndProject", "programmingUI", "blocklyInit", "projectRestore"];
+const operationPhases = ["totalMs", "generation", "initialize", "compileTotal", "usbSelection", "reset", "write", "verify", "flash", "flashLimit", "sram"];
 const HOST = "shieldio.cz";
 const CONTROL = "/control-center/";
 const INGEST = "/api/editor-feedback/";
@@ -283,8 +283,8 @@ export async function getStageBuild(env) {
   try {
     const response = await env.ASSETS.fetch(new Request("https://test.code.shieldio.cz/assets/data/code-build-manifest.json"));
     if (response.ok) {
-      const { sha, version, label, buildId, compiler, display, generator, blockly, arduinoCore, builtAt } = await response.json();
-      return { sha, version, label, buildId, compiler, display, generator, blockly, arduinoCore, builtAt };
+      const { sha, version, label, buildId, compiler, display, generator, blockly, arduinoCore, arduinoLibraries, builtAt } = await response.json();
+      return { sha, version, label, buildId, compiler, display, generator, blockly, arduinoCore, arduinoLibraries, builtAt };
     }
   } catch {}
   return null;

@@ -107,10 +107,10 @@ export function createEditorAnalytics({ context, supported }) {
   function sendRuntime(kind, sample) {
     if (!isStage || !optedIn || !sample) return;
     if (kind === "startup") {
-      const { state, dom, resources, blocklyAndProject, programmingUI } = sample;
+      const { state, dom, resources, blocklyAndProject, programmingUI, blocklyInit, projectRestore } = sample;
       if (state === "loading" || startupSent === state) return;
       startupSent = state;
-      const phases = Object.fromEntries(Object.entries({ dom, resources, blocklyAndProject, programmingUI })
+      const phases = Object.fromEntries(Object.entries({ dom, resources, blocklyAndProject, programmingUI, blocklyInit, projectRestore })
         .filter(([, value]) => Number.isInteger(value) && value >= 0 && value <= 120000));
       void send("runtime", { id: crypto.randomUUID(), kind, status: state, phases, version: editorVersion, build: identity.buildId }).catch(() => {});
       return;
@@ -243,7 +243,7 @@ export function createEditorAnalytics({ context, supported }) {
         if (!permittedAtStart || revisionAtStart !== consentRevision) return;
         events([compileResult, uploadResult].filter(Boolean));
         if (isStage && metrics?.ok && (compileResult || uploadResult)) {
-          const values = { totalMs: metrics.totalMs, flash: metrics.memory?.flash, sram: metrics.memory?.sram };
+          const values = { totalMs: metrics.totalMs, flash: metrics.memory?.flash, flashLimit: metrics.memory?.flashLimit, sram: metrics.memory?.sram };
           for (const phase of ["generation", "initialize", "compileTotal", "usbSelection", "reset", "write", "verify"]) {
             values[phase] = metrics.phases[phase];
           }

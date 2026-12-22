@@ -13,6 +13,9 @@
   const failures=[];
   const phases = {};
   const mark = (name, value = performance.now()) => { phases[name] = Math.round(value); };
+  window.SHIELDIO_RECORD_STARTUP_PHASE = (name, value) => {
+    if (name === "blocklyInit" || name === "projectRestore") mark(name, value);
+  };
   window.SHIELDIO_STARTUP_TIMING = () => ({
     ...phases, failures: failures.length, state: ready() ? "ready" : expired || blocked ? "failed" : "loading",
   });
@@ -391,8 +394,8 @@
       <p id="projectNext" class="programming-next" hidden></p>
       <progress id="uploadProgress" hidden max="100" value="0" aria-label="Průběh nahrávání" data-i18n-aria-label="programming.progress"></progress>
       <div id="memoryUsage" class="programming-memory" hidden>
-        <div class="programming-memory-item"><div class="programming-memory-heading"><span>Flash</span><strong id="flashPercent"></strong></div><meter id="flashUsage" min="0" max="30720" value="0" aria-label="Flash"></meter><span id="flashBytes" class="programming-memory-bytes"></span></div>
-        <div class="programming-memory-item"><div class="programming-memory-heading"><span id="ramLabel">RAM / statická</span><strong id="ramPercent"></strong></div><meter id="ramUsage" min="0" max="2048" value="0" aria-label="RAM / statická"></meter><span id="ramBytes" class="programming-memory-bytes"></span></div>
+        <div class="programming-memory-item"><div class="programming-memory-heading"><span>Flash</span><strong id="flashPercent"></strong></div><meter id="flashUsage" min="0" max="30720" value="0" aria-label="Flash"></meter><span class="programming-meter-track" aria-hidden="true"><span id="flashMeterFill" class="programming-meter-fill"></span></span><span id="flashBytes" class="programming-memory-bytes"></span></div>
+        <div class="programming-memory-item"><div class="programming-memory-heading"><span id="ramLabel">RAM / statická</span><strong id="ramPercent"></strong></div><meter id="ramUsage" min="0" max="2048" value="0" aria-label="RAM / statická"></meter><span class="programming-meter-track" aria-hidden="true"><span id="ramMeterFill" class="programming-meter-fill"></span></span><span id="ramBytes" class="programming-memory-bytes"></span></div>
       </div>
       <p id="compileConfirmation" class="programming-build-confirmation" role="status" hidden></p>
       <div id="compilerErrors" class="programming-errors" role="alert" aria-atomic="true" hidden>
@@ -567,7 +570,7 @@
     <p id="editorConfirmHoldHint" hidden></p>
     <div class="shieldio-confirm-actions">
       <button type="submit" value="cancel" class="btn btn-ghost" id="editorConfirmCancel" autofocus>Zrušit</button>
-      <button type="submit" value="confirm" class="btn shieldio-confirm-danger" id="editorConfirmAccept">Potvrdit</button>
+      <button type="submit" value="confirm" class="btn shieldio-confirm-danger" id="editorConfirmAccept"><span id="editorConfirmAction" class="shieldio-hold-label">Potvrdit</span><span id="editorConfirmDone" class="shieldio-hold-confirmed" aria-hidden="true"></span></button>
     </div>
   </form>
 </dialog>

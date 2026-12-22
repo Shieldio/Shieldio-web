@@ -1,5 +1,11 @@
 # Shieldio Software
 
+## Shieldio Code 1.0.10 RC Beta A revize 2
+
+- Sjednocené konce ukazatelů Flash a statické SRAM a čitelné hodnoty v odpojených šedých blocích. Tlačítka kompilace a nahrávání zobrazují slovní stav.
+- Potvrzení podržením vyplňuje celou plochu tlačítka, zobrazuje stav Potvrzeno a reaguje na zrušení myší, dotykem i klávesnicí.
+- Časovaný pohyb v Basicu používá stejný kooperativní plánovač jako v Pro. Diagnostika měří inicializaci Blockly a obnovu projektu zvlášť.
+
 ## Shieldio Code 1.0.10 RC Beta A s monitoringem
 
 - Oddělený Shieldio Control Center pro CodeStage. Přehled dobrovolných měření rozlišuje start editoru, dostupnost kompilátoru, překlad a ověřené nahrání. Zobrazuje build, časy fází, Flash, statickou SRAM a dostupné Ray ID.

@@ -1,49 +1,56 @@
+const HOLD_MS = 750;
+const CONFIRMED_MS = 220;
+
 export function bindHoldToConfirm(button, enabled, submit) {
-  let timer, input = null, committed = false;
-  function stop() {
-    clearTimeout(timer);
+  const view = button.ownerDocument?.defaultView;
+  let holdTimer, confirmationTimer, input = null, committed = false;
+  function cancel() {
+    clearTimeout(holdTimer);
+    view?.removeEventListener("blur", cancel);
     input = null;
     button.removeAttribute("data-holding");
   }
   function start(nextInput) {
-    if (input !== null || !enabled()) return;
-    committed = false;
+    if (input !== null || committed || !enabled()) return;
     input = nextInput;
     button.setAttribute("data-holding", "");
-    timer = setTimeout(() => {
-      if (!enabled()) { stop(); return; }
+    view?.addEventListener("blur", cancel);
+    holdTimer = setTimeout(() => {
+      cancel();
+      if (!enabled()) return;
       committed = true;
-      button.removeAttribute("data-holding");
       button.setAttribute("data-confirmed", "");
-      submit();
-    }, 750);
+      confirmationTimer = setTimeout(() => { if (enabled()) submit(); }, CONFIRMED_MS);
+    }, HOLD_MS);
   }
   button.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !event.isPrimary) return;
-    start("pointer");
+    start(event.pointerId);
   });
   const activationKey = event => event.key === " " || event.key === "Enter";
   button.addEventListener("keydown", event => {
     if (!enabled() || !activationKey(event)) return;
     event.preventDefault();
-    if (!event.repeat) start("keyboard");
+    if (!event.repeat) start(event.key);
   });
   button.addEventListener("keyup", event => {
     if (!enabled() || !activationKey(event)) return;
     event.preventDefault();
-    stop();
+    if (input === event.key) cancel();
   });
-  for (const event of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture", "blur"]) button.addEventListener(event, stop);
+  for (const event of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) {
+    button.addEventListener(event, pointer => { if (input === pointer.pointerId) cancel(); });
+  }
+  button.addEventListener("blur", cancel);
   button.addEventListener("click", event => {
     if (!enabled()) return;
     event.preventDefault();
-    // Assistive technology may dispatch activation without pointer or key events.
-    if (!committed && event.detail === 0 && !input) {
-      start("assistive");
-    }
+    // Accessibility activation can arrive without a pointer or a key event.
+    if (event.isTrusted && event.detail === 0) start("assistive");
   });
   return () => {
-    stop();
+    cancel();
+    clearTimeout(confirmationTimer);
     committed = false;
     button.removeAttribute("data-confirmed");
   };

@@ -15,7 +15,16 @@ const manifest = {
   buildId, assetBuild,
   builtAt: new Date().toISOString(),
   environment: stage ? "Beta" : "Production",
-  web, display, compiler: toolchain.version, arduinoCore: `bundle AVR WASM ${toolchain.version}`, generator: version, blockly: "13.2.1",
+  web, display, compiler: toolchain.version, generator: version, blockly: "13.2.1",
+  // Source pinned by @horang-corp/avr-gcc-wasm@0.2.0 package gitHead.
+  arduinoCore: "1.8.7",
+  arduinoLibraries: {
+    Servo: "1.3.0", Wire: "1.0 (AVR Core 1.8.7)", SPI: "1.0 (AVR Core 1.8.7)",
+    Firmata: "2.5.9", "Adafruit BMP085": "1.2.4", "DHT sensor library": "1.4.7",
+    "Adafruit GFX": "1.12.6", "Adafruit SSD1306": "2.5.16", VL53L0X: "1.3.1",
+    "Adafruit BusIO": "1.17.4", "Adafruit Unified Sensor": "1.1.15",
+  },
+  toolchainSource: "https://github.com/horang-corp/avr-gcc-wasm/blob/e3a563f765b041623734991125d5640c7e56053e/scripts/prepare-assets.mjs",
 };
 const dest=resolve(".code-dist");
 const snapshots = resolve(".code-snapshots");

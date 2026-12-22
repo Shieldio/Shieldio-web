@@ -565,6 +565,7 @@ function paintMemory() {
     $(kind+"Bytes").textContent=bytes(value)+" / "+bytes(max)+" B";
     $(kind+"Usage").max=max;
     $(kind+"Usage").value=value;
+    $(kind+"MeterFill").style.setProperty("--memory-used", Math.max(0, Math.min(100, value / max * 100)) + "%");
     $(kind+"Usage").setAttribute("aria-valuetext",bytes(value)+" / "+bytes(max)+" B");
     $(kind+"Percent").title=bytes(value)+" / "+bytes(max)+" B";
   }
@@ -581,7 +582,9 @@ function paintMemory() {
     : `Static headroom ${bytes(2048 - staticRam)} B` + (oled ? ` · OLED heap ${bytes(oled)} B` : "");
   $("ramUsage").setAttribute("title", reserve + " · " + t("ramDetail"));
   $("ramBytes").title = reserve;
-  $("ramPercent").dataset.level = percent >= 0.9 ? "critical" : percent >= 0.75 ? "warning" : "normal";
+  const level = percent >= 0.9 ? "critical" : percent >= 0.75 ? "warning" : "normal";
+  $("ramPercent").dataset.level = level;
+  $("ramMeterFill").dataset.level = level;
 }
 function paintCompileConfirmation() {
   const panel = $("compileConfirmation");
@@ -610,8 +613,6 @@ function paint() {
     const button = $(id);
     const active = operationButton === id && busy;
     button.toggleAttribute("data-operation", active);
-    button.toggleAttribute("data-indeterminate", active && statusPercent === null);
-    button.style.setProperty("--operation-complete", (statusPercent || 0) + "%");
     const indicator = button.querySelector(".programming-operation-label");
     if (indicator && active) {
       const short = ["loadingCompiler", "compiling", "reset", "write", "verify", "bootloaderFallback", "retry", "compilerRetry"].includes(statusKey);
@@ -1304,7 +1305,9 @@ function confirmEditorAction(message, heading, accept, action, { hold = false } 
   $("editorConfirmMessage").textContent = message;
   $("editorConfirmCancel").textContent = t("cancel");
   const en = document.documentElement.lang === "en";
-  confirmAccept.textContent = hold ? (en ? "Hold: " : "Podrž: ") + accept : accept;
+  $("editorConfirmAction").textContent = hold ? (en ? "Hold: " : "Podrž: ") + accept : accept;
+  $("editorConfirmDone").textContent = en ? "✓ Confirmed" : "✓ Potvrzeno";
+  confirmAccept.classList.toggle("shieldio-hold", hold);
   confirmDialog.toggleAttribute("data-requires-hold", hold);
   const hint = $("editorConfirmHoldHint");
   hint.hidden = !hold;

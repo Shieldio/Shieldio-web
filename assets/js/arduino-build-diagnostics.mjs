@@ -70,6 +70,7 @@ function paint() {
     lines.push(manifest.label, `${manifest.environment} · ${manifest.buildId} · ${manifest.builtAt}`, manifest.sha);
     lines.push(`Web ${manifest.web} · Display ${manifest.display} · AVR WASM ${manifest.compiler}`);
     lines.push(`Blockly ${manifest.blockly} · ${tr("Generátor", "Generator")} ${manifest.generator} · AVR Core ${manifest.arduinoCore || "—"}`);
+    for (const [library, version] of Object.entries(manifest.arduinoLibraries || {})) lines.push(`${library} · ${version}`);
   }
   const startup = window.SHIELDIO_STARTUP_TIMING?.();
   if (startup) {
