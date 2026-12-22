@@ -1,6 +1,5 @@
 .git
 .github
-.agents
 .gitleaksignore
 .codex
 .wrangler
@@ -10,8 +9,6 @@ AGENTS.md
 README.md
 wrangler*.jsonc
 wrangler*.toml
-learn/worker.js
-learn/CONTENT.md
 workers
 scripts
 docs
@@ -21,12 +18,6 @@ node_modules
 package.json
 package-lock.json
 security
-learn
-/assets/js/learn*.js
-/assets/css/learn*.css
-/assets/data/learn-*.json
-/assets/images/learn/
-/assets/js/plus-*.js
 .env
 .env.*
 .dev.vars

@@ -60,7 +60,6 @@ jobs:
       - run: node --test tests/site-restoration.test.mjs
       - run: node --test tests/site-seo.test.mjs
       - run: node --test tests/readable-guides.test.mjs
-      - run: node --test tests/subdomain-seo.test.mjs
       - run: node --test tests/main-web-markdown.test.mjs
       - run: node --test tests/auth-md-discovery.test.mjs
       - run: node --test tests/site-ai-discovery.test.mjs

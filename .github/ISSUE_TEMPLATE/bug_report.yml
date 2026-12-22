@@ -13,8 +13,6 @@ body:
         - Editor a spuštění programu
         - Návod nebo zapojení RED
         - Hlavní web a překlady
-        - Learn
-        - Flight360
         - Jinde
     validations:
       required: true

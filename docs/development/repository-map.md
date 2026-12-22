@@ -7,8 +7,6 @@ Rozcestník současných cest a aplikací. Podrobnosti nasazení udržuje [Nasaz
 | Hlavní web | [`index.html`](../../index.html), `products/`, `instructions/`, `company/`, `edu/`, `aktuality/`; sdílené `assets/` | `wrangler.jsonc` |
 | Editor Shieldio | [`instructions/blokovy-editor.html`](../../instructions/blokovy-editor.html), `assets/js/blockly-editor.js`, `assets/js/shieldio-blocks.js`, moduly `assets/js/arduino-*.mjs`, `assets/arduino/` | Součást hlavního webu |
 | Projekty RED | [`instructions/baseline/red/index.html`](../../instructions/baseline/red/index.html), složky jednotlivých projektů, `assets/js/guide-engine.js` a `guide-data-*.js` | Součást hlavního webu |
-| Learn | `learn/index.html`, `learn/maturita/`, `learn/pc-sestava/`, `learn/edupage/`, `learn/shop/`, `learn/worker.js`; redakční pravidla `learn/CONTENT.md` | `wrangler.learn.jsonc`, staging `wrangler.stage.jsonc` |
-| Flight360 | `experiments/flight360/index.html`, `app.js`, `app.css`, `videos.json`, `workers/flight360.mjs`; vlastní `README.md` a `AGENTS.md` | `wrangler.flight360.jsonc` |
 
 ## Sdílené soubory
 

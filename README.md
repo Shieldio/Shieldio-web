@@ -1,6 +1,6 @@
 # Shieldio
 
-Web, programovací editor a návody k desce RED. V tomto repozitáři jsou také zdroje Learn a Flight360.
+Web, programovací editor a návody k desce RED.
 
 **[shieldio.cz](https://shieldio.cz/)** · **[Editor](https://shieldio.cz/instructions/blokovy-editor.html)** · **[Projekty RED](https://shieldio.cz/instructions/baseline/red/)** · **[Dokumentace](docs/README.md)**
 
@@ -15,13 +15,6 @@ Jednoduchý editor RED má moduly v samostatných kategoriích a časování v s
 | Projekty a návody | [Přehled RED](instructions/baseline/red/index.html) · [vykreslování návodů](assets/js/guide-engine.js) |
 | Texty a překlady | [i18n.json](assets/data/i18n.json) · [pravidla překladů](docs/development/contributing.md#překlady-hlavního-webu) |
 | Vzhled a značka | [Sdílené styly](assets/css/style.css) · [pravidla značky](docs/development/brand.md) |
-
-## Další aplikace
-
-| Aplikace | Zdroj | Adresa |
-| --- | --- | --- |
-| Learn | [learn/](learn/) | [learn.shieldio.cz](https://learn.shieldio.cz/) |
-| Flight360 | [experiments/flight360/](experiments/flight360/) | [flight360.shieldio.cz](https://flight360.shieldio.cz/) |
 
 [Úplná mapa repozitáře](docs/development/repository-map.md) · [Nasazení](docs/deployment/README.md) · [Testy a přispívání](docs/development/contributing.md)
 

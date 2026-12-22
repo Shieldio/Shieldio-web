@@ -12,7 +12,7 @@ Stav změn: 25. listopadu 2026. Tento dokument není prohlášení o úplném so
 
 ## Vyřazený Learn
 
-`wrangler.learn.jsonc` a `wrangler.stage.jsonc` nasazují pouze odpověď 410 bez statického úložiště. Beta login, EduPage a sdílené podklady se neobsluhují. Workers.dev a preview adresy jsou vypnuté. Hlavní web nenabízí archivní Learn assets. Starý zdroj je zachovaný pro případné budoucí zpracování, nesmí se znovu nasadit bez samostatné kontroly přístupu, relací, školních rolí a ochrany údajů.
+Produkční Learn a staging vracejí stav 410. Archiv zdrojů a vyřazovacích konfigurací je oddělený od Shieldio Webu. Obnovení archivního Workeru vyžaduje samostatnou kontrolu přístupu, relací, školních rolí a ochrany údajů.
 
 Durable Object class a migrace produkčního Learn zůstávají zachované. Nasazení nemaže data ani existující secrets. Případná likvidace se plánuje až po ověření obsahu, účelu uchování a potřeby zálohy. Nepoužívané soukromé secrets lze potom odvolat; jejich hodnoty se nezapisují do issue, logu ani dokumentace. Starý localStorage žáků na jejich zařízeních se serverovým nasazením nevymaže.
 

@@ -41,14 +41,7 @@
 - [About](https://shieldio.cz/company/about.html): the author and development status.
 - [FAQ](https://shieldio.cz/faq.html), [news](https://shieldio.cz/aktuality/), [contact](https://shieldio.cz/company/contact.html).
 
-## Shieldio Learn
-
-- [AI index studijních materiálů](https://learn.shieldio.cz/llms.txt): veřejné maturitní materiály a Markdown reprezentace na samostatné subdoméně.
-- [Maturita – automatizace](https://learn.shieldio.cz/maturita/automatizace/): veřejné okruhy. Elektronika v beta režimu není veřejně přístupná.
-
-## Další veřejné subdomény
-
-- [Flight360](https://flight360.shieldio.cz/): 360° letecké prohlídky.
+## Editor resources
 
 - [Current editor workflow](https://shieldio.cz/instructions/programovani/#rezimy): simple/advanced modes, display blocks and board selection.
 - [Serial connection tutorial](https://shieldio.cz/instructions/programovani/#seriova-linka): receiving, plotting and sending commands, with an example sketch.

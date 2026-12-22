@@ -5,7 +5,6 @@ const manifest = JSON.parse(fs.readFileSync(new URL("security/package.json", roo
 const dependencies = Object.entries(manifest.devDependencies);
 const sourceFiles = fs.readdirSync(new URL("instructions/jak-to-funguje/", root), { withFileTypes: true })
   .filter(entry => entry.isDirectory()).map(entry => `instructions/jak-to-funguje/${entry.name}/index.html`);
-sourceFiles.push("assets/js/learn.js");
 for (const path of sourceFiles) {
   const source = fs.readFileSync(new URL(path, root), "utf8");
   for (const match of source.matchAll(/katex@([\d.]+)\//g)) {
