@@ -260,11 +260,33 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  assert.equal(reduced,'none');
  await page.clock.runFor(750);
  assert.ok(await confirm.locator('.shieldio-hold-confirmed').isVisible(),'Show confirmation before submitting');
+ assert.ok(await page.locator('#editorConfirmCancel').isDisabled());
  await page.screenshot({path:'/tmp/shieldio-1.0.7-renders/hold-confirmed.png'});
  await page.keyboard.up('Space');
- await page.clock.runFor(240);
+ await page.keyboard.press('Escape');
+ assert.ok(await confirm.isVisible(),'An already committed action keeps its confirmed state');
+ await page.clock.runFor(340);
  await page.clock.resume();
  await page.waitForFunction(()=>!window.SHIELDIO_EDITOR.hasContent());
+ await page.evaluate(()=>{
+  window.dispatchEvent(new CustomEvent('shieldio:operation-metrics',{detail:{type:'compile',ok:true,totalMs:100,phases:{}}}));
+  document.querySelector('#openBuildDiagnostics').click();
+ });
+ await page.locator('#buildHistoryTab').click();
+ const clearHistory=page.locator('#clearBuildHistory');
+ await clearHistory.click();
+ await page.keyboard.press('Escape');
+ await clearHistory.waitFor();
+ assert.ok(await clearHistory.isEnabled(),'Cancelling returns to the history with its original entry');
+ assert.equal(await clearHistory.evaluate(el=>document.activeElement===el),true);
+ assert.equal(await page.locator('#buildHistoryList li').count(),1);
+ await clearHistory.click();
+ await confirm.focus();
+ await page.keyboard.down('Enter');
+ await page.waitForFunction(()=>document.querySelector('#editorConfirmAccept').hasAttribute('data-confirmed'));
+ await page.keyboard.up('Enter');
+ await page.locator('#buildEmptyHistory').waitFor();
+ assert.equal(await clearHistory.isDisabled(),true);
  console.log('T16 full-button fill, cancellation, keyboard and reduced motion passed');
  assert.deepEqual(errors,[]);
  }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -344,14 +344,16 @@ function workCard(work, refresh, status) {
   }));
   entries.append(duplicate, exportBlocks, exportCode);
   const remove = button(t("Smazat výtvor", "Delete creation"), () => {
-    const dialog = el("dialog", {class:"creative-delete-dialog", "aria-labelledby":"creativeDeleteTitle"});
+    const dialog = el("dialog", {class:"shieldio-confirm-dialog creative-delete-dialog", "aria-labelledby":"creativeDeleteTitle", "aria-describedby":"creativeDeleteDescription creativeDeleteHoldHint"});
     const title = el("h2", {id:"creativeDeleteTitle"}, t("Smazat výtvor", "Delete creation"));
-    const description = el("p", {}, t("Smazat místní výtvor „","Delete the local creation “") + work.title + (document.documentElement.lang === "en" ? "”?" : "“?"));
+    const description = el("p", {id:"creativeDeleteDescription"}, t("Smazat místní výtvor „","Delete the local creation “") + work.title + (document.documentElement.lang === "en" ? "”?" : "“?"));
     const cancel = button(t("Zrušit", "Cancel"), () => dialog.close());
-    const hint = el("p", {id:"creativeDeleteHoldHint"}, t("Podrž 0,75 s. Puštěním dříve akci zrušíš.", "Hold for 0.75 seconds. Release early to cancel."));
-    const confirm = el("button", {type:"button",class:"btn btn-ghost shieldio-hold","aria-describedby":"creativeDeleteHoldHint"});
+    cancel.setAttribute("data-hold-cancel", "");
+    const hint = el("p", {id:"creativeDeleteHoldHint",class:"shieldio-confirm-hint"}, t("Drž, dokud se tlačítko nevyplní. Puštěním akci zrušíš.", "Hold until the button fills. Release to cancel."));
+    const label = t("Podržet a smazat výtvor", "Hold to delete creation");
+    const confirm = el("button", {type:"button",class:"btn shieldio-hold","aria-describedby":"creativeDeleteHoldHint","data-hold-label":label});
     confirm.append(
-      el("span", {class:"shieldio-hold-label"}, t("Potvrdit podržením", "Hold to confirm")),
+      el("span", {class:"shieldio-hold-label"}, label),
       el("span", {class:"shieldio-hold-confirmed","aria-hidden":"true"}, t("✓ Potvrzeno", "✓ Confirmed")),
     );
     const stop = bindHoldToConfirm(confirm, () => dialog.open, () => dialog.close("delete"));
@@ -366,7 +368,7 @@ function workCard(work, refresh, status) {
         document.querySelector(".creative-new-cta")?.focus();
       })();
     }, {once:true});
-    dialog.append(title, description, hint, group(cancel, confirm));
+    dialog.append(title, description, hint, el("div", {class:"shieldio-confirm-actions"}, cancel, confirm));
     document.body.append(dialog);
     dialog.showModal();
     cancel.focus();

@@ -166,16 +166,21 @@ $("exportBuildJson").addEventListener("click", () => {
 });
 $("clearBuildHistory").addEventListener("click", () => {
   if (!records.length || !window.SHIELDIO_CONFIRM_EDITOR) return;
-  $("buildDiagnosticsDialog").close();
+  const dialog = $("buildDiagnosticsDialog");
+  dialog.close();
+  function showHistory() {
+    dialog.showModal();
+    paint();
+    (records.length ? $("clearBuildHistory") : tabs[selectedTab]).focus();
+  }
   const title = tr("Smazat historii", "Clear history");
   window.SHIELDIO_CONFIRM_EDITOR(
     tr("Smazat všechny místní záznamy o sestavení a nahrávání?", "Clear all local build and upload records?"),
     title, title, () => {
       records = [];
       try { localStorage.removeItem(storageKey); } catch {}
-      $("buildDiagnosticsDialog").showModal();
-      paint();
-    }, {hold:true}
+      showHistory();
+    }, {hold:true,onCancel:showHistory}
   );
 });
 $("exportBuildCsv").addEventListener("click", () => {

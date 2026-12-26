@@ -289,32 +289,89 @@
     transition:transform 150ms ease-out;
   }
 }
-.creative-delete-dialog {
-  width:min(28rem, calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;
-  padding:16px;border:1px solid var(--line);border-radius:8px;
-  color:var(--ink);background:var(--surface);
+.shieldio-confirm-dialog {
+  --confirm-ink:#a32730;
+  --confirm-fill:#b02a35;
+  --confirm-on-fill:#fff;
+  box-sizing:border-box;
+  width:min(410px,calc(100% - 24px));
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  padding:clamp(16px,4vw,24px);
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--surface);
+  color:var(--ink);
+  box-shadow:0 20px 70px #0005;
 }
-.creative-delete-dialog::backdrop {background:#0007;}
-.creative-delete-dialog h2 {margin:0;font-size:1.15rem;}
-.creative-delete-dialog p {overflow-wrap:anywhere;}
-.creative-delete-dialog .creative-actions {display:flex;flex-wrap:wrap;gap:8px;}
-/* The confirmation fill is clipped to the entire button surface. */
-.shieldio-hold {
-  position:relative; isolation:isolate; overflow:hidden; touch-action:manipulation;
-  --hold-fill:color-mix(in srgb, currentColor 20%, transparent);
+:root[data-theme="dark"] .shieldio-confirm-dialog {
+  --confirm-ink:#ff9da5;
+  --confirm-fill:#b02a35;
+  --confirm-on-fill:#fff;
+}
+.shieldio-confirm-dialog::backdrop {background:#0008;}
+.shieldio-confirm-dialog h2 {margin:0 0 8px;font-size:1.2rem;line-height:1.25;}
+.shieldio-confirm-dialog p {margin:0;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere;}
+.shieldio-confirm-dialog .shieldio-confirm-hint {margin-top:8px;color:var(--ink-soft);font-size:.82rem;}
+.shieldio-confirm-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px;}
+.shieldio-confirm-actions .btn {
+  justify-content:center;
+  min-height:44px;
+  max-width:100%;
+  padding:9px 16px;
+  border-radius:10px;
+  font-size:.875rem;
+  line-height:1.25;
+  text-align:center;
+  white-space:normal;
+  transition:background-color .15s ease,border-color .15s ease;
+}
+.shieldio-confirm-actions .btn:hover,.shieldio-confirm-actions .btn:active {transform:none;}
+.shieldio-confirm-actions .btn-ghost {background:var(--surface);}
+.shieldio-confirm-actions .btn-ghost:hover {background:var(--paper-2);}
+.shieldio-confirm-actions .btn:focus-visible {outline:2px solid var(--accent-deep);outline-offset:3px;}
+:root[data-theme="dark"] .shieldio-confirm-actions .btn:focus-visible {outline-color:var(--accent-soft);}
+.shieldio-confirm-dialog .shieldio-confirm-danger {background:var(--confirm-fill);color:var(--confirm-on-fill);}
+.shieldio-confirm-dialog .shieldio-confirm-danger:hover {background:color-mix(in srgb,var(--confirm-fill) 90%,black);}
+.shieldio-confirm-dialog .shieldio-hold {
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  touch-action:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  color:var(--confirm-ink);
+  border-color:currentColor;
+  background:var(--surface);
+}
+.shieldio-confirm-dialog .shieldio-hold:hover {
+  background:color-mix(in srgb,var(--confirm-ink) 9%,var(--surface));
+}
+.shieldio-hold::after,.shieldio-hold-confirmed {
+  position:absolute;
+  inset:0;
+  place-items:center;
+  padding-inline:16px;
+  pointer-events:none;
 }
 .shieldio-hold::after {
-  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:var(--hold-fill); border-radius:inherit; clip-path:inset(0 100% 0 0);
+  content:attr(data-hold-label) / "";
+  display:grid;
+  background:var(--confirm-fill);
+  color:var(--confirm-on-fill);
+  border-radius:inherit;
+  clip-path:inset(0 100% 0 0);
 }
-.shieldio-hold[data-holding]::after { animation:shieldio-hold-fill 750ms linear both; }
-.shieldio-hold[data-confirmed]::after { clip-path:inset(0); }
-.shieldio-hold-confirmed { display:none; }
-.shieldio-hold[data-confirmed] .shieldio-hold-label { visibility:hidden; }
-.shieldio-hold[data-confirmed] .shieldio-hold-confirmed {
-  display:grid; position:absolute; inset:0; place-items:center; pointer-events:none;
-}
+.shieldio-hold[data-holding]::after { animation:shieldio-hold-fill var(--hold-duration) linear both; }
+.shieldio-hold[data-confirmed]::after {content:"";clip-path:inset(0);}
+.shieldio-hold-confirmed {display:none;}
+.shieldio-hold[data-confirmed] .shieldio-hold-label {opacity:0;}
+.shieldio-hold[data-confirmed] .shieldio-hold-confirmed {display:grid;z-index:1;color:var(--confirm-on-fill);}
 @keyframes shieldio-hold-fill { to { clip-path:inset(0); } }
+@media (max-width:440px) {
+  .shieldio-confirm-actions .btn {flex:1 1 11rem;}
+}
 @media (prefers-reduced-motion:reduce) {
-  .shieldio-hold[data-holding]::after { animation:none; clip-path:inset(0 50% 0 0); }
+  .shieldio-confirm-actions .btn {transition:none;}
+  .shieldio-hold[data-holding]::after {animation:none;clip-path:inset(0 66% 0 0);}
 }

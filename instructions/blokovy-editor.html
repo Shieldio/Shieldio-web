@@ -564,12 +564,11 @@
 
 <dialog id="editorConfirmDialog" class="shieldio-confirm-dialog" aria-labelledby="editorConfirmTitle" aria-describedby="editorConfirmMessage editorConfirmHoldHint">
   <form method="dialog">
-    <div class="shieldio-confirm-symbol" aria-hidden="true">!</div>
     <h2 id="editorConfirmTitle">Potvrdit akci</h2>
     <p id="editorConfirmMessage"></p>
-    <p id="editorConfirmHoldHint" hidden></p>
+    <p id="editorConfirmHoldHint" class="shieldio-confirm-hint" hidden></p>
     <div class="shieldio-confirm-actions">
-      <button type="submit" value="cancel" class="btn btn-ghost" id="editorConfirmCancel" autofocus>Zrušit</button>
+      <button type="submit" value="cancel" class="btn btn-ghost" id="editorConfirmCancel" data-hold-cancel autofocus>Zrušit</button>
       <button type="submit" value="confirm" class="btn shieldio-confirm-danger" id="editorConfirmAccept"><span id="editorConfirmAction" class="shieldio-hold-label">Potvrdit</span><span id="editorConfirmDone" class="shieldio-hold-confirmed" aria-hidden="true"></span></button>
     </div>
   </form>

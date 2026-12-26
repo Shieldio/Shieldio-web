@@ -1286,17 +1286,18 @@ const confirmDialog = $("editorConfirmDialog");
 const confirmAccept = $("editorConfirmAccept");
 let pendingConfirmation = null;
 const cancelConfirmHold = bindHoldToConfirm(
-  confirmAccept, () => confirmDialog.hasAttribute("data-requires-hold"), () => confirmDialog.close("confirm"),
+  confirmAccept, () => confirmDialog.open && confirmDialog.hasAttribute("data-requires-hold"), () => confirmDialog.close("confirm"),
 );
 confirmDialog.addEventListener("close", () => {
   cancelConfirmHold();
-  const action = confirmDialog.returnValue === "confirm" ? pendingConfirmation : null;
+  const action = confirmDialog.returnValue === "confirm" ? pendingConfirmation?.action : pendingConfirmation?.onCancel;
   pendingConfirmation = null;
   if (!busy) action?.();
 });
-function confirmEditorAction(message, heading, accept, action, { hold = false } = {}) {
+function confirmEditorAction(message, heading, accept, action, { hold = false, onCancel } = {}) {
   if (typeof confirmDialog.showModal !== "function") {
     if (window.confirm(message)) action();
+    else onCancel?.();
     return;
   }
   if (confirmDialog.open) return;
@@ -1305,14 +1306,18 @@ function confirmEditorAction(message, heading, accept, action, { hold = false } 
   $("editorConfirmMessage").textContent = message;
   $("editorConfirmCancel").textContent = t("cancel");
   const en = document.documentElement.lang === "en";
-  $("editorConfirmAction").textContent = hold ? (en ? "Hold: " : "Podrž: ") + accept : accept;
+  const label = hold ? (en ? "Hold to " : "Podržet a ") + accept.toLocaleLowerCase(en ? "en" : "cs") : accept;
+  $("editorConfirmAction").textContent = label;
+  confirmAccept.dataset.holdLabel = label;
   $("editorConfirmDone").textContent = en ? "✓ Confirmed" : "✓ Potvrzeno";
   confirmAccept.classList.toggle("shieldio-hold", hold);
   confirmDialog.toggleAttribute("data-requires-hold", hold);
   const hint = $("editorConfirmHoldHint");
   hint.hidden = !hold;
-  hint.textContent = hold ? (en ? "Hold for 0.75 seconds. Release early to cancel." : "Podrž 0,75 s. Puštěním dříve akci zrušíš.") : "";
-  pendingConfirmation = action;
+  if (hold) confirmAccept.setAttribute("aria-describedby", hint.id);
+  else confirmAccept.removeAttribute("aria-describedby");
+  hint.textContent = hold ? (en ? "Hold until the button fills. Release to cancel." : "Drž, dokud se tlačítko nevyplní. Puštěním akci zrušíš.") : "";
+  pendingConfirmation = { action, onCancel };
   confirmDialog.returnValue = "";
   confirmDialog.showModal();
 }

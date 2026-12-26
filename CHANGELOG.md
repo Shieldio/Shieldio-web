@@ -1,5 +1,12 @@
 # Shieldio Software
 
+## Shieldio Code 1.0.10 RC Beta A revize 3
+
+- Vymazání bloků, kódu a historie i smazání uloženého výtvoru mají společné potvrzovací rozhraní. Výplň prochází celou plochou tlačítka se stálým kontrastem textu a po potvrzení zobrazí fajfku bez posunu ovládání.
+- Odjetí prstem mimo tlačítko ruší podržení. Zrušení mazání historie vrátí uživatele do přehledu se zachovanými záznamy.
+- Moje výtvory používají CSS a JavaScript ze stejného verzovaného sestavení jako editor.
+- Živá kontrola CodeStage ověřuje i výplň a předčasné zrušení. Pokud start editoru selže, zaznamená jeho stav a chyby.
+
 ## Shieldio Code 1.0.10 RC Beta A revize 2
 
 - Sjednocené konce ukazatelů Flash a statické SRAM a čitelné hodnoty v odpojených šedých blocích. Tlačítka kompilace a nahrávání zobrazují slovní stav.

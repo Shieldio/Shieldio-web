@@ -55,13 +55,18 @@ for(const p of ["instructions/blokovy-editor.html","moje-vytvory/index.html","fa
   const versionTag=/<span id="softwareVersion">[^<]*<\/span>/;
   if(!versionTag.test(page))throw Error("Missing editor version label");
   page=page.replace(versionTag, `<span id="softwareVersion" data-build="${sha}" data-build-id="${buildId}" data-editor-version="${version}" data-environment="${manifest.environment}">${manifest.label}</span>`);
-  // Every build, including Stable, has unique asset URLs. Avoid old HTML/JS mixtures.
-  page=page.replace(/((?:src|href)=")(?:\.\.\/|\/)?assets\/((?:js|css)\/[^"?]+)(?:\?[^"]*)?"/g,
-    (_,attr,file)=>`${attr}/assets/builds/${assetBuild}/${file}"`);
   if (stage) {
     page = page.replace('<span id="softwareVersion"', '<span id="codeStageLabel" style="font-weight:700;color:var(--ink)">CodeStage · ' + assetBuild + '</span><span id="softwareVersion"');
   }
   await writeFile(p,page);
+}
+// Keep both Code entry points on the same CSS and JS snapshot.
+for (const path of ["instructions/blokovy-editor.html","moje-vytvory/index.html"]) {
+  const file=resolve(dest,path);
+  const html=await readFile(file,"utf8");
+  const versioned=html.replace(/((?:src|href)=")(?:\.\.\/|\/)?assets\/((?:js|css)\/[^"?]+)(?:\?[^"]*)?"/g,
+    (_,attr,file)=>`${attr}/assets/builds/${assetBuild}/${file}"`);
+  await writeFile(file,versioned);
 }
 await writeFile(resolve(dest,"assets/data/deployed-build.json"),JSON.stringify({sha,version})+"\n");
 await writeFile(resolve(dest,"assets/data/code-build-manifest.json"), JSON.stringify(manifest) + "\n");

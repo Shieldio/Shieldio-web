@@ -560,13 +560,26 @@ const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascrip
   const copy = page.locator('.creative-card').filter({hasText:'Přechod B1 – kopie'});
   await copy.getByText('Správa výtvoru',{exact:true}).click();
   await copy.getByRole('button',{name:'Smazat výtvor',exact:true}).click();
-  const hold = page.getByRole('button',{name:'Potvrdit podržením',exact:true});
+  const hold = page.getByRole('button',{name:'Podržet a smazat výtvor',exact:true});
+  const geometry = await hold.evaluate(button => {
+    const face = getComputedStyle(button, '::after');
+    const buttonStyle = getComputedStyle(button);
+    return {faceHeight:parseFloat(face.height),
+      width:parseFloat(face.width)+parseFloat(face.paddingLeft)+parseFloat(face.paddingRight),height:button.clientHeight,
+      innerWidth:button.clientWidth,rest:buttonStyle.backgroundColor,fill:face.backgroundColor,clip:face.clipPath};
+  });
+  assert.equal(geometry.faceHeight,geometry.height);
+  assert.ok(Math.abs(geometry.width-geometry.innerWidth)<1);
+  assert.notEqual(geometry.fill,geometry.rest);
+  assert.match(geometry.clip,/inset\(0px 100%/);
   await hold.click();
   assert.equal(await page.locator('.creative-card').count(),2,'Early release keeps the creation');
   await hold.press('Enter');
   assert.equal(await page.locator('.creative-card').count(),2,'A key tap keeps the creation');
   await hold.focus();
   await page.keyboard.down('Enter');
+  await hold.locator('.shieldio-hold-confirmed').waitFor();
+  assert.equal(await hold.evaluate(button=>getComputedStyle(button,'::after').clipPath),'inset(0px)');
   await copy.waitFor({state:'detached'});
   await page.keyboard.up('Enter');
   assert.equal(await page.locator('.creative-card').count(),1,'Only the chosen copy is removed');

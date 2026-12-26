@@ -48,7 +48,16 @@ if(require.main===module)(async()=>{
   }
   await page.goto(base+"/instructions/blokovy-editor?build="+sha);
   assert.equal(new URL(page.url()).origin,base,"must remain on CodeStage");
-  await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode(),{},{timeout:30000});
+  try {
+    await page.waitForFunction(()=>window.SHIELDIO_EDITOR?.getCode() &&
+      document.querySelector("#editorStartup")?.hidden,null,{timeout:47000});
+  } catch (error) {
+    console.error("Live editor startup",await page.evaluate(()=>({
+      timing:window.SHIELDIO_STARTUP_TIMING?.(),
+      failedAssets:document.querySelector("#editorStartupLog")?.textContent,
+    })),errors);
+    throw error;
+  }
   assert.equal(await page.locator("#softwareVersion").textContent(),label || "Shieldio Software "+expected);
   assert.match(await page.locator("#codeStageLabel").textContent(),new RegExp(sha.slice(0,12)));
   const idle=await page.evaluate(()=>{
@@ -76,6 +85,12 @@ if(require.main===module)(async()=>{
   assert.equal(manifest.version, expected);
   assert.equal(manifest.environment, "Beta");
   assert.ok(manifest.buildId && Number.isFinite(Date.parse(manifest.builtAt)));
+  const creations = await page.request.get(base + "/moje-vytvory/");
+  assert.equal(creations.status(),200);
+  const creationsHtml = await creations.text();
+  for (const asset of ["css/creative.css","js/creative-pages.mjs"]) {
+    assert.ok(creationsHtml.includes(`/assets/builds/${manifest.assetBuild}/${asset}"`),`My Creations uses this build's ${asset}`);
+  }
   const statusPage = await page.request.get(base + "/stav/?verify=" + sha);
   assert.equal(statusPage.status(),200,"CodeStage operational checks");
   const statusHtml = await statusPage.text();
@@ -123,6 +138,22 @@ if(require.main===module)(async()=>{
   assert.equal((source.match(/void setup\(\) \{/g)||[]).length,1);
   assert.equal((source.match(/void loop\(\) \{/g)||[]).length,1);
   await compileReal("two startup hats and independent LED cycles");
+  await page.evaluate(()=>document.querySelector("#clearProjectBtn").click());
+  const confirm=page.locator("#editorConfirmAccept");
+  await confirm.click();
+  await confirm.focus();
+  await page.keyboard.down("Space");
+  const fill=await confirm.evaluate(button=>{
+    const face=getComputedStyle(button,"::after");
+    return {duration:face.animationDuration,height:parseFloat(face.height),buttonHeight:button.clientHeight};
+  });
+  assert.equal(fill.duration,"0.75s");
+  assert.equal(fill.height,fill.buttonHeight,"Hold fills the button face on the live build");
+  await page.keyboard.up("Space");
+  await page.waitForFunction(()=>!document.querySelector("#editorConfirmAccept").hasAttribute("data-holding"));
+  await page.keyboard.press("Escape");
+  await page.locator("#editorConfirmDialog").waitFor({state:"hidden"});
+  assert.equal(await page.evaluate(()=>window.SHIELDIO_EDITOR.getCode()),source);
   // Move an existing connected stack under the new event hat and back.
   const migrated=await page.evaluate(()=>{
     const ws=Blockly.getMainWorkspace(),root=ws.getTopBlocks(false).find(b=>b.type==="shieldio_setup");
