@@ -254,6 +254,7 @@ const root=path.resolve(__dirname,'..'),blocklyDir=process.env.BLOCKLY_TEST_DIR|
  await page.clock.runFor(780);
  assert.ok(await confirm.isVisible(),'Touch cancellation keeps the dialog open');
  await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
  await confirm.focus();
  await page.keyboard.down('Space');
  const reduced=await confirm.evaluate(button=>getComputedStyle(button,'::after').animationName);
